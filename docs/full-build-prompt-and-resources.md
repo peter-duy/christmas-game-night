@@ -1,0 +1,250 @@
+# Christmas Game Night — Full Build Prompt, Add-Ons, and Resources
+
+Locked Dec 14, 2026. This is the complete package: what to gather before prompting, the one-shot build prompt, the announcer addendum, and the acceptance checklist. Nothing else is needed.
+
+---
+
+## PART 1 — RESOURCES YOU NEED BEFORE PROMPTING
+
+### A. Player photos (send all before building)
+For each player, one photo that is:
+- Just them, nobody else in frame
+- Face clearly visible, looking at the camera
+- Head and shoulders, not full-body from far away
+- Good light, no sunglasses, no hat covering the face
+- Original photo, not a screenshot of a photo
+- JPG or PNG preferred, HEIC acceptable
+- Everyone pictured has agreed to become a 3D-style character on the TV
+
+### B. Player info (copy, paste, fill in)
+```text
+Player 1 name:
+Say it like: (only if tricky to pronounce)
+Photo attached: yes
+
+Player 2 name:
+Say it like:
+Photo attached: yes
+
+(Repeat for every player. 6–12 players is the sweet spot, 16 max, even number cleanest.)
+
+Keep together: (must be same team, or "none")
+Keep apart: (must be opposite teams, or "none")
+Anyone need seated versions of the physical games: (names or "none")
+Kids playing: yes / no
+Are you playing too, or only hosting: playing / hosting
+TV connection: AirPlay mirroring / HDMI / not sure
+Hosting: private version only I can open / GitHub Pages link
+```
+
+### C. Props to have in the room
+- 1 cup
+- Candy canes, including mini ones for tossing
+- Christmas ornaments
+- 6 boxes or cups labeled A through F
+- A bucket or stocking
+- Painter's tape for the floor line
+- A microphone or mic prop
+- Tape measure
+- Optional: small prize for the winning team
+
+### D. Tech you need
+- iPhone (runs the app, plays the announcer voice)
+- TV with AirPlay mirroring or HDMI
+- Nothing else: no QR codes, no guest phones, no accounts, no downloads, no API keys
+
+### E. Stack and cost (already decided)
+- HTML + CSS + JavaScript single-page web app, no backend, no database
+- Web Speech API for the announcer, WebAudio for sound effects
+- localStorage for game state, IndexedDB for photos/renders
+- Player renders generated before the build and bundled as WebP assets
+- $0 to run: free hosting, free device voice, generated sound effects
+- Works offline after first load; guests just watch the TV and play
+
+---
+
+## PART 2 — THE ONE-SHOT BUILD PROMPT
+
+Copy everything between BEGIN PROMPT and END PROMPT, attach the player photos and filled-in player info, and send it as one message.
+
+----- BEGIN PROMPT -----
+
+Build a complete Christmas Game Night Host Console as one polished single-page web app in HTML, CSS, and JavaScript. No backend, no database, no API keys, no login, no follow-up questions, no dead ends. I will run it from one iPhone mirrored or HDMI-connected to a TV. It must work offline after first load and start to finish with no setup instructions. Do not deliver a plan, mockup, or partial demo. Choose the defaults below whenever anything is ambiguous and deliver the finished, tested app.
+
+I am attaching one photo per player plus their names before this build. Generate one consistent 3D-style Christmas character render per player during the build, bundle them as local WebP assets keyed by player ID, and show me the full cast for approval before finalizing. No QR code anywhere. Guests never use their own phones.
+
+PRODUCTION IDENTITY
+- Original show identity, working title The North Pole Games. Calm, formal, unhurried announcer. Full TV production immersion: title cards, player numbers, rules read aloud, dramatic pauses, persistent point tracker. No copied Squid Game branding, music, costumes, or lines, only the production grammar.
+- The announcer narrates EVERY step, not just round titles: setup, positions, rules, penalties, scoring, standings, countdown, live play, result, points, and next step. Every screen change has a spoken line plus a giant matching caption. If the screen changes and nothing speaks, that is a bug. The full Announcer Script Bible is included below and is mandatory.
+- Persistent lower-third point tracker during play: Team Holly vs Team Snowflake, current score, points available this round, who is leading. Score changes animate only after the result reveal pause. Player status stamps on character cards: ACTIVE, SITTING OUT, FROZEN, WINNER. MVP standings stay hidden until the finale.
+
+PRODUCT SHAPE
+- Support 4 to 16 players. Teams are TEAM HOLLY (red, holly icon, diagonal-stripe trim) and TEAM SNOWFLAKE (green, snowflake icon, dotted trim). Never identify a team by color alone; always pair color with label, icon, and pattern, and keep every screen unambiguous in grayscale.
+- Two display states. STAGE MODE is public and TV-safe: current game, prompt, captions, avatars, teams, score, timer, and one obvious primary action. HOST MODE holds setup, corrections, roster changes, skip/reset, and private information. On a mirrored device, Host Mode opens only by press-and-holding a corner control for 800ms and auto-closes after 10 seconds idle. Opening Host Mode must never reveal a secret; any secret peek requires press-and-hold and re-blurs on release.
+- Design: deep green, cream, red, and gold game-show look. Clean and premium, not clip-art. At 1920x1080 the main prompt is at least 112px, captions at least 40px, score numerals at least 72px, player names at least 30px. On phones the main prompt is at least 44px and captions at least 18px. Essential text contrast at least 7:1. Keep critical content inside a 4vw/4vh TV safe area. Use 100dvh and safe-area insets. Layouts must work at 320x568, 390x844, 844x390, 768x1024, 1280x720, and 1920x1080. Never force a rotate-your-phone screen.
+- One-handed host operation: the primary action on every gameplay screen sits in the bottom 22% of the viewport, is at least 72px tall on phones, and is labeled with its consequence, for example "Award 2 Points to Maya" or "Reveal Answer." Secondary controls at least 56px. Player-award tiles at least 64px and always show avatar plus full name plus team label. No drag-only interactions; team swaps are tap-player, tap-destination. Destructive actions never sit beside Next, Play, or Award.
+
+SEAMLESS FLOW
+1. Start screen: title, Tap to Start, TV + sound check, mute, Reduce Motion toggle. The Start tap must create/resume the AudioContext inside the gesture, play a confirmation tone, and speak "Sound check. Santa is ready." Show one audio status: Voice ready, Sound effects only, or Captions only. Never block the game because text-to-speech is missing. Warn that Bluetooth audio can lag and the on-screen command is the official timing signal.
+2. Cold open: lights-down screen, show title, chime, announcer: "Welcome, players. Six games. Sixty points. One winning team."
+3. Player introductions: each player introduced individually with their 3D render: "Player 01. Kevin." Player setup supports bulk-adding names, add/remove/edit, optional photo, optional "say it like" pronunciation. Duplicate names are allowed and disambiguated visibly.
+4. Team draft ceremony: optional keep-together and keep-apart pairs entered before drafting; satisfy them or report impossibility before generating. Renders flip one at a time into Team Holly or Team Snowflake while the announcer names each assignment. Team sizes differ by at most one. Re-roll and tap-to-swap only before Lock Teams. Final rosters are read back before locking. After locking and starting Game 1, nobody changes teams except through the late-join/dropout rules.
+5. Game hub: Round X of 6, both teams with all renders, live score, next game, supplies needed, and one big Start button.
+6. Each game follows the universal beat sheet in the Script Bible: Title Card, Setup, Positions, Rules, Penalty, Scoring, Standings, Countdown, Live Play, Result, Points, Next Step.
+7. Finale: winning team's renders on a podium, confetti unless reduced motion is on, final score spoken, round-by-round summary that reconciles with the score ledger, MVP, and only awards whose criteria were actually tracked. Buttons: Play Again With Same Teams, Reshuffle Teams, Start Over, each explained aloud before the host taps.
+
+3D CHARACTER RENDERS
+- Primary path: photos are attached before the build, so generate one 3D-style character per player during the build and bundle them as local assets keyed by player ID. If a player is added live at the party, place their uploaded photo immediately in a polished 3D-tilt Christmas character card with depth, shine, frame, shadow, and team lighting, and do not label it a generated 3D render. Illustrated initial avatars are the final fallback. Never pretend a static page can generate 3D likenesses at runtime without a real image-generation endpoint.
+- Avatar creation is never blocking. The host can draft teams and start within 10 seconds of adding the last player. If generation is pending, failed, or exceeds 20 seconds, use the photo card or illustrated fallback and continue.
+- Visual spec: one person, head-and-shoulders, centered, facing camera, eyes in upper third, cheerful expression, soft studio lighting, consistent stylized 3D animated-film rendering, team-neutral deep-green background, red/cream/gold Christmas sweater or scarf. Preserve hairstyle, hair color, skin tone, facial hair, glasses, and approximate age. No text, logos, extra people, props covering the face, or baked-in team color. Square 1:1 asset; the app adds team ring, name plate, glow, and podium treatment. Host approves each render with Use, Regenerate (maximum two), or Use Photo Instead.
+- Before the first live photo upload, require one unchecked attestation: "I have permission from each person pictured, or their parent/guardian, to use their photo in this game." Process photos locally: orientation-correct, square crop editor with pan/zoom and face-safe preview, resize to maximum 768x768, re-encode WebP with JPEG fallback, target at most 180KB per avatar, strip EXIF/GPS. Never upload a photo to a third party without a separate explicit host action. No face recognition. Do not persist raw uploads after processing. If a format such as HEIC cannot be decoded, show a specific recovery message, never a blank avatar.
+- One reusable PlayerAvatar component with roster, draft, VS, spotlight, scoreboard, and podium variants referencing the same stored asset. Preload and decode avatars before the draft and finale. Animate only transform and opacity. Respect prefers-reduced-motion. Faces are never cropped. Every avatar always displays the player's full name.
+
+AUDIO HOST
+- One central AudioDirector state machine owns all speech and sound effects. No game module calls speechSynthesis or WebAudio directly. It exposes speak(text, priority, interrupt), playSfx(name), cancelAll(reason), and replayLastInstruction(). Every utterance gets a monotonically increasing token; new instruction, mute, pause, skip, freeze, replay, or leaving a screen increments the token, cancels pending speech and timers, and stale callbacks are ignored. Audio never overlaps itself.
+- Choose voices dynamically, never hard-code a required voice. Prefer a local en-US voice, then any local English voice, then default. Voice picker from actually available voices, test button, rate 0.85x to 1.10x defaulting to 0.97x, pitch 0.9 to 1.05. Intelligibility beats a fake Santa voice. Sentence-sized chunks of about 140 characters maximum; caption shows the chunk being spoken. Numbers spoken as words in standings. Player names use the "say it like" pronunciation when provided.
+- Captions are authoritative: every instruction, command, countdown state, word reveal, and winner announcement appears simultaneously in large high-contrast text and stays until replaced. If audio and captions disagree, captions win.
+- All sound effects generated locally with WebAudio: entrance chime, transition whoosh, countdown pulse, success sting, fail tone, buzzer, confetti pop. No external audio files. Master gain with limiter. Duck non-essential effects at least 12dB under speech. Only the final countdown tone, buzzer, and host mute/skip may interrupt speech. Separate Voice and Effects toggles plus master Mute. Master Mute cancels current and pending speech immediately; unmuting never replays stale commands.
+- Countdown "Begin" is a WebAudio tone plus visual flash, never TTS. Replay repeats only the current step's explanation and never restarts a live timer, regenerates a word, reshuffles a secret, or creates a second scoring chance. Skip jumps past narration already heard. Short-rules mode on repeat nights.
+- If TTS is unavailable or stalls over 1200ms, switch to captions-plus-beep mode with an on-screen notice and keep playing. Never block the game on voice.
+
+SCORING ECONOMY
+- Fixed 60-point night: each of the six games has a maximum 10-point pool and may never award outside it. Display the pool before each game and exact points on Score Confirm. No comeback multipliers or rule changes after teams lock. Before Grab the Mic, if the championship is already clinched, announce it and keep scoring unchanged; finale stakes become MVP and pride.
+- Separate MVP ledger that never changes team score: Santa grab 1; RPS match win 1 and championship bonus 2; Match the Cup pair 1 to the host-selected decision-maker; Sniper hit 1; Touchdowns placement 3/2/1 for first/second/third; Mic correct 1 and final-round correct 2. MVP ties are shared. If team scores tie after Grab the Mic, sudden-death Mic word: each team nominates one singer, first clean grab plus correct line wins, wrong or late loses immediately, simultaneous grab replays with a new word.
+
+GAME RULES
+1. SANTA SAYS, 10 points: exactly five scoring grabs worth 2 points each. One cup, one candy cane, and one ornament in the center; players at approximately equal distances, seated table mode allowed if chosen before starting. Each sequence starts hands on heads, four to seven non-grab commands, then one "Santa says grab" naming one item. Commands scheduled only after the current utterance ends or a watchdog expires, plus a randomized 700 to 1800ms gap. No command repeats consecutively, grab items balanced across the five sequences, visual command is the official start signal. Command pool: hands on heads, hands on knees, touch your nose, touch your shoulders, hands in the air, touch the floor, spin around, clap twice, point at Santa, freeze. First clean hand contact with the named item wins. Grabbing on a fake-out or the wrong item makes that player ineligible only for the next scoring grab, then they return automatically; show that state on their avatar. If first contact cannot be determined, award nothing and replay that grab. After every grab, items return to center and hands return to heads. Host taps the winning player; the app derives team and MVP credit.
+2. CHRISTMAS ROCK PAPER SCISSORS, 10 points: Santa is a closed fist, Reindeer is an open hand with fingers spread as antlers, Elf is two raised fingers as pointed ears. Santa beats Elf, Elf beats Reindeer, Reindeer beats Santa. Single-elimination bracket, seeds shuffled, teammates separated in round one as much as mathematically possible, byes random and visibly labeled. Best of three, first to two throw wins; ties do not count. Throw simultaneously on "Shoot"; a visibly late throw loses that throw. After three consecutive ties, both players must change gestures. Host taps throw winner or Tie; app tracks throw score, advances winners, shows VS screens with both renders, records MVP credit. Team points by placement: champion's team 5, runner-up's team 3, each losing semifinalist's team 1. Eliminated players get a visible judge or consolation role that never affects score.
+3. MATCH THE CUP, 10 points: six boxes labeled A through F hide three pairs: two candy canes, two ornaments, two cups, shown as icons. No real drinks. The app is the single source of truth and secretly randomizes pairs once. Physical boxes are empty labeled props unless Physical Mode is chosen before the game; in Physical Mode the app privately shows a placement map to one designated placer, requires "Hidden - Hide Map," and that placer cannot vote or communicate guesses. Teams alternate turns even after a match. The trailing team chooses first or second; if tied, the team that did not start the previous turn-based game chooses. On a turn the active team selects exactly two boxes; the app reveals both, removes and scores a matched pair for 3 points, or closes both after a miss. Game ends when all three pairs are found. Team with the most pairs gets 1 bonus point. The secret is never rendered visibly in Stage Mode before reveal and survives refresh unchanged.
+4. CANDY CANE SNIPER, 10 points: underhand toss into a bucket or stocking. Host sets and locks one throwing line and target before play; default distance 6 feet, shortened for the whole field before the first throw if needed. Every active player gets exactly three mini candy canes in alternating-team snake order. A hit counts only if the cane lands in the target and remains there at rest; bounce-ins count, rim-outs do not. Foot crossing before release is a fault: one retry per player, then it counts as a miss. Nobody retrieves until both players in the throwing pair finish. Lane clear, underhand only, never throw toward a person. Record Hit or Miss per attempt, never free-form totals. Distribute the 10 points in proportion to team hit rate, rounded by largest remainder; a 0-0 tie awards 5 each.
+5. CHRISTMAS TOUCHDOWNS, 10 points: both feet planted behind the tape line, no jumping, sliding, kneeling, or hand contact with the floor. Seated mode with chair front legs behind the line allowed if chosen before starting. The player places, never drops or throws, one ornament beyond the line; it must remain upright and stationary for three seconds. Measure inches from the tape line to the ornament's nearest edge. Every active player gets two attempts and keeps their best valid distance. A fall, foot crossing, hand touch, dropped ornament, or roll-back invalidates the attempt. Order alternates teams; second-attempt order reverses the first. A spotter stands behind each player. Distances entered in Host Mode, inches with one decimal, validated, review row with Edit and Confirm, hidden from Stage Mode until everyone finishes, then revealed in ascending order. Team score uses the average of every active teammate's best distance: winning average 7 points, losing average 3, or 5 each if averages are within 1 inch.
+6. GRAB THE MIC, 10 points: eight regular rounds worth 1 point plus a final hard round worth 2. Before each reveal, hands on knees and the mic sits centered at approximately equal distance. Countdown first, then reveal the word and start the 10-second timer in the same frame; never speak the word before it is visible. First clean hand contact with the mic gives that player five seconds to begin singing at least four consecutive words from a real song including the exact displayed word. Plurals, tense changes, and homophones count only if displayed as acceptable before the round. No song may repeat all night. Correct scores the round points. Wrong, too slow, or reused song freezes that singer for the next round and gives the opposing team one five-second steal attempt without grabbing; if the steal fails, nobody scores. Grabbing before reveal freezes that player for the current round. Simultaneous contact replays with a new word. Host must tap Correct, Wrong, Too Slow, or Simultaneous Grab before advancing. Rounds 1-4 easy, 5-8 medium, final hard. Built-in filtered deck of at least 90 mostly general singable words, no repeats, persisted used-word set. Easy: love, night, home, star, dance, heart, light, baby, dream, fire, blue, gold, free, run, sing, happy, world, girl, boy, day, rain, sun, moon, kiss, hold, stay, fall, shine, sweet, true. Medium: forever, magic, winter, wonder, electric, gravity, memory, midnight, golden, falling, chasing, broken, lonely, beautiful, tonight, tomorrow, together, believe, remember, dancing, burning, higher, closer, secret, summer, thunder, wildfire, halo, angel, hero. Hard: avalanche, kaleidoscope, serendipity, labyrinth, constellation, velvet, mercury, porcelain, hurricane, carousel, moonlight, evergreen, firefly, horizon, symphony, parachute, silhouette, ultraviolet, wanderlust, reverie, crimson, sapphire, twilight, echo, ember, willow, harbor, compass, lantern, jubilee.
+
+HOST CONTROLS AND DISPUTES
+- Every gameplay screen shows Round X of 6, game name, current phase, whose turn or matchup it is, current score, Pause/Menu, Freeze/Challenge, Replay, Skip Narration, Mute, and Undo labeled with the action it reverses.
+- Freeze/Challenge stops timers, commands, animations, and speech within 100ms and opens a ruling sheet: Award Player A, Award Player B, Award Both, Award Neither, Replay Round, Resume, plus Mic-specific Song Counts, Song Does Not Count, and Steal Opportunity. Every ruling is logged and undoable. The host can correct any score, hit, distance, or result from this sheet without leaving the game.
+- Host Is Playing mode: Santa timing and Mic words are automated and cannot be previewed, the host cannot peek at the cup secret while guessing, and the host's own turn shows a neutral pass-control screen for another player to record the result. Overrides remain available and are labeled in the log.
+- Roster changes work mid-night from Pause/Menu. A late joiner gets a placeholder avatar immediately, joins the smaller team or the trailing team if equal, and is eligible from the next game, never inserted into a running bracket or turn order. Mark dropouts inactive instead of deleting; preserve points, history, and MVP credit, remove them from future turns, and advance cleanly if they were active. If active team sizes differ by more than one, pause and require the host to rebalance inactive status, add a substitute, or explicitly continue with normalized scoring. Never move a player automatically after play starts.
+- Any pass-the-phone moment uses a handoff screen: "Pass to [Name]" with their render, one large "I'm Ready" button, and no visible answers, admin controls, or prior guesses.
+
+ARCHITECTURE
+- Explicit finite-state machine, not unrelated booleans. AppPhase is one of BOOT, START, PLAYER_SETUP, AVATAR_REVIEW, TEAM_DRAFT, HUB, ROUND_INTRO, ROUND_PLAY, ROUND_RESULT, FINALE. Each game has typed substates, for example SantaPhase IDLE/CALLING/AWAITING_WINNER/COMPLETE and MicPhase READY/COUNTDOWN/AWAITING_CLAIMANT/COMPLETE, with equivalents for every game. Every game also follows Setup, Intro, Ready, Live, Resolve, Score Confirm, Transition. Define allowed transitions and guards; reject illegal transitions in the reducer, not just by hiding buttons. Next is disabled during Live and Resolve until a valid outcome is recorded or Skip is explicitly confirmed. Browser Back must not silently move the game backward. Every transition that starts audio, timers, randomization, or scoring is idempotent.
+- Stable UUIDs for every entity; never use names as identifiers. Minimum model: Player {id, displayName, normalizedName, pronunciation, teamId, active, avatar {source, assetId, version, status}}; Team {id, playerIds[]}; Session {id, schemaVersion, status, currentRoundIndex, createdAt, updatedAt}; Round {id, gameType, status, startedAt, completedAt, resultSummary}; Turn {id, roundId, playerId, teamId, sequence, status}; Attempt {id, turnId, sequence, outcome, numericValue, unit}; ContributionEvent for MVP credit. A player belongs to exactly one team after drafting. Player deletion only during setup; after drafting, name and avatar edits allowed, deletion is not, dropout means inactive.
+- Scores derived from an append-only ScoreEvent ledger, never authoritative mutable totals. Each event: {id, sessionId, roundId, gameType, type AWARD/REVERSAL/MANUAL_ADJUSTMENT, teamId, playerId, pointsDelta, reasonCode, sourceActionId, reversesEventId, createdAt}. Every scoring tap generates one stable sourceActionId; the reducer ignores duplicates and the control disables immediately. Undo appends a reversal and reverses the complete last event, including score, bracket position, turn order, elimination status, pair removal, and MVP credit. Undo never rerandomizes secrets, un-reveals a cup, or undoes team drafting after Game 1. Manual corrections require team, signed non-zero integer points, and a reason.
+- Undoable action log of the last 20 meaningful actions and restorable snapshots before destructive actions, keeping the last 10 in Host Mode. After every award show an 8-second Undo banner naming recipient, team, points, and new score. Skip Game, Reshuffle, Reset Round, and Start Over require a consequence-specific confirmation stating exactly what will be lost, then press-and-hold 1.2 seconds with a visible progress ring. Skip marks the round SKIPPED, awards nothing unless the host explicitly chooses Keep Points Earned So Far, excludes it from MVP, and a skipped game cannot be replayed after the next game starts.
+- Pause is global: freeze countdowns, Santa caller, turn timers, and queued speech; show a paused overlay; require explicit Resume; never reset remaining time. One TimerManager using deadline timestamps, not decrementing counters. On visibility hidden, phone lock, or interruption during a competitive phase, auto-pause and show "Paused - Resume when ready" on return. Request Screen Wake Lock during gameplay where supported.
+- All consequential randomization generated once, persisted immediately, and reused after refresh: team draft, RPS seeding and byes, cup secret, Mic deck and current word, Santa command history. Fisher-Yates shuffles. Refresh, pause, undo, or navigation must never become a reroll button or change anything already revealed.
+- Persist small JSON state in localStorage under christmas-game-night:state and image Blobs in IndexedDB database christmas-game-night, store assets, keyed by assetId. Saved state includes schemaVersion, savedAt, session, players, teams, rounds, scoreEvents, contributionEvents, decks, secrets, and uiRecovery. Keep christmas-game-night:state:backup as last known-good. Validate on load; if corrupt, quarantine it under a timestamped key, restore backup if available, and show Restore Backup, Export Raw State, and Start Over. Migrations are pure functions per schemaVersion; never silently discard a session. On quota or IndexedDB failure, keep playing in memory, warn "Photos could not be saved on this device; keep this tab open," and never lose scores or teams. Protect against two tabs with a session revision number; if another tab saves a newer revision, pause and show Reload Latest State.
+- Refresh recovery restores the exact game, turn, score, active players, bracket, attempts, measurements, current word, and unresolved outcome into a paused recovery state: "Recovered mid-round - tap Resume." Never auto-restart speech, the Santa caller, or a countdown. Persist timer deadlines as deadlineEpochMs plus remainingMsWhenPaused; if a deadline expired while closed, restore to timeout/awaiting-host-decision, never silently award or restart.
+- Reset scopes are exact. Play Again With Same Teams creates a new sessionId and clears rounds, score events, MVP credit, decks, secrets, and used songs, keeping players, avatars, and teams. Reshuffle Teams keeps players and avatars, clears teams and all session results, and returns to TEAM_DRAFT. Start Over requires confirmation and clears players, teams, session, and stored assets, including a visible Delete All Players, Photos, and Game Data control. No reset partially clears state if storage deletion fails.
+- Validate in the reducer, not only the UI: names trimmed 1-24 characters; Touchdown distance numeric, greater than zero, inches, one decimal, warn if more than 24 inches beyond current best; Sniper hits cannot exceed attempts; manual adjustments are non-zero integers in a defined range. Every error states what happened, preserves state, and offers a specific recovery action.
+- Accessibility is mandatory: Reduce Motion replaces flying avatars, flips, shakes, parallax, and confetti with fades of 150ms or less; never flash more than three times per second or use a full-screen white flash; every audio cue has a visual equivalent; visible keyboard/TV-remote focus with arrow keys, Enter/Space, Esc for Pause, U for Undo, M for Mute; descriptive accessible labels and a polite live region that does not duplicate TTS. Dim Stage toggle lowers background brightness without dropping essential text below contrast minimums. Seated and adapted equivalents are chosen before a game starts and scored consistently; nobody is eliminated solely for being unable to hear, stand, reach, or sing.
+
+ACCEPTANCE TESTS
+Before delivery, run and report pass/fail evidence for: 4, 5, 7, 8, 12, and 16 players; odd-team balancing; keep-together/keep-apart draft; avatar success, failure, timeout, and photo-card fallback; HEIC/undecodable photo; storage quota failure; illegal team swap after lock; double-tapping every scoring button; undoing a score, attempt, measurement, bracket advancement, and pair removal; skipping with and without keeping points; pause/resume during Santa Says and Mic countdown; Freeze/Challenge ruling; late joiner and dropout mid-night; refreshing during every game and after the cup secret is generated but before reveal; RPS byes, same-team avoidance, and tied throws; Santa fake-out ineligibility and return; Mic deck exhaustion, steal, and sudden-death tie; corrupt-state recovery; speech unavailable; two-tab conflict; Play Again, Reshuffle, and Start Over; reduced motion; grayscale team identification; every screen has a spoken line plus matching caption with no silent screen changes; and one full six-game playthrough whose finale totals reconcile exactly with the score ledger. State machine, ledger, migration, scoring-economy, and randomization logic must have automated unit tests. Manually verify phone portrait, phone landscape, and TV widths, including a simulated 10-foot viewing distance. Fix every failure before calling it done.
+
+----- END PROMPT -----
+
+---
+
+## PART 3 — ADD-ON: ANNOUNCER SCRIPT BIBLE
+
+Paste this section into the prompt above, right after the AUDIO HOST section. It is the exact narration spec the builder must implement.
+
+# Christmas Game Night — Announcer Script Bible (addendum to the final build prompt)
+
+Locked Dec 14, 2026, per Kevin: full TV production immersion. The announcer narrates **every step**, not just round titles. Paste this section into the final prompt before building. No QR code anywhere; Kevin sends all player photos before the build so 3D-style renders are pre-generated and approved as a cast first.
+
+## Production identity
+- Original show identity (working title: **The North Pole Games**). Calm, formal, unhurried announcer. No copied Squid Game branding, music, costumes, or lines — only the production grammar: title cards, player numbers, rules read aloud, dramatic pauses, persistent point tracker.
+- Every screen change has a spoken line + giant caption. If the screen changes and nothing speaks, that is a bug.
+- Captions are authoritative: exact spoken text on screen, readable across the room, never color-only.
+
+## Announcer system requirements
+- One central AudioDirector owns all speech + SFX. No module calls speechSynthesis/WebAudio directly.
+- Utterance tokens: new instruction / mute / pause / skip / replay cancels stale speech; stale callbacks ignored. Speech never overlaps itself.
+- Sentence-sized chunks (≤ ~140 chars), caption shows the chunk being spoken. Replay restarts the current step's full explanation. Skip jumps past narration already heard. Short-rules mode on repeat nights.
+- Numbers spoken as words in standings ("twenty-six to twenty-one"). Player names use the host-supplied "say it like" pronunciation when provided; display name never changes.
+- Countdown "Begin" is a WebAudio tone + visual flash, not TTS (TTS latency is unfair). Voice rate 0.85–1.10×, default 0.97×; near-natural pitch, intelligibility over Santa-voice gimmick.
+- If TTS is unavailable or stalls >1,200 ms: captions-plus-beep mode, game continues, on-screen notice. Never block play on voice.
+- Persistent lower-third point tracker during play: Team Holly vs Team Snowflake, current score, points available this round, who's leading. Score changes animate only after the result reveal pause.
+
+## The universal beat sheet (every game, no exceptions)
+1. **Title card** — "Round {n} of six. {Game name}."
+2. **Setup** — exact props and placement, spoken step by step.
+3. **Positions** — where players stand/sit, who is active, who sits out this turn.
+4. **Rules** — full rules read aloud, one rule per caption chunk.
+5. **Penalty / invalid play** — what voids a turn, stated before play starts.
+6. **Scoring** — points available and how they are earned.
+7. **Standings** — current score and leader before the round begins.
+8. **Countdown** — "Ready." [pause] tone + flash "Begin."
+9. **During play** — every command, turn call by player number + name, warning, and timer state.
+10. **Result** — who won/did what, after a deliberate reveal pause.
+11. **Points** — points awarded and new score, spoken in words.
+12. **Next step** — reset instructions and what props to grab for what's next.
+
+## Cold open + introductions
+- Lights-down screen, show title, chime: "Welcome, players. Six games. Sixty points. One winning team."
+- Each player introduced individually with their 3D render: "Player {01}. {Name}."
+- Team draft ceremony: renders flip one at a time into Team Holly / Team Snowflake; announcer names each assignment; final rosters read back before Lock Teams.
+
+## Per-game script triggers (exact lines, {vars} filled live)
+### 1. Santa Says (10 pts: 5 grabs × 2)
+- Setup: "Place one cup, one candy cane, and one ornament in the center."
+- Positions: "Players, stand at your markers. Hands on heads."
+- Rules: "Move only when Santa says. Grab only when Santa says grab."
+- Penalty: "Grab early, and you will sit out the next grab."
+- Scoring: "Five grabs. Two points each. Ten points are available."
+- Play: each command spoken + shown at utterance start; ≥2 non-grab commands before first grab, never two grabs back-to-back, grabs ≈1 in 4 commands, 700–1,800 ms gap after each utterance ends.
+- Result: "Player {07}, {Kevin}, grabbed the {ornament} first."
+- Points: "Two points to Team {Holly}. The score is now {twenty-six} to {twenty-one}."
+- Next: "Return the items to the center. Hands on heads. Prepare for grab {two}."
+
+### 2. Christmas Rock Paper Scissors (10 pts)
+- Rules + gestures: "Santa is a fist. Reindeer is spread fingers. Elf is two fingers. Santa beats Elf. Elf beats Reindeer. Reindeer beats Santa. Best of three. Winners advance."
+- Each matchup called by number + name with VS renders; count "Santa, Reindeer, Elf, shoot" (tone on shoot).
+- Each throw winner, tie replays ("Tie. Throw again."), advancement, and champion announced; champion's team points stated.
+
+### 3. Match the Cup (10 pts)
+- Rules: "Six boxes hide three matching pairs. Teams take turns choosing two boxes. Match a pair to score."
+- Turn call by team, each box pick narrated, pause before reveal, match/miss + points announced. Secret assignment never rendered in DOM or spoken before reveal; Host Mode peek is press-and-hold and re-blurs.
+
+### 4. Candy Cane Sniper (10 pts)
+- Rules: "Three underhand tosses each. Every hit counts. Team hit rate decides the points."
+- Each player called to the line by number + name; tosses counted aloud; hit/miss announced; running hit-rate tracker updated on the lower third.
+
+### 5. Christmas Touchdowns (10 pts)
+- Rules repeated per player: "Feet behind the tape line. Place your ornament as far as you can without falling or touching the floor."
+- Two attempts each, best counts; distances withheld until all players finish, then revealed in ascending order for drama; team average → points announced.
+
+### 6. Grab the Mic finale (10 pts)
+- Rules: "A word will appear. First to grab the mic and sing a real song line containing that word scores. A wrong line gives the other team a steal."
+- Eight regular words + final hard word worth 2; word reveal, 10-second countdown with buzzer, claimant named, valid/invalid ruling, steal chance announced, points + standings after each word.
+- Tie after finale: "The score is tied. One final word will decide the night." Sudden-death Mic word.
+
+## Finale
+- Winning team's renders on podium, confetti (respect reduced-motion), final score spoken, MVP + fun awards computed only from recorded player-level contributions (skip an award rather than invent a winner).
+- Closing line + Play Again With Same Teams / Reshuffle Teams / Start Over, each explained aloud before the host taps.
+
+## Host controls (always available, never narrated over)
+Replay (current step), Skip narration, Freeze (stops timers + voice instantly; ruling: award one / both / neither / replay), Pause/Resume, Mute (cancels current + pending speech, captions continue; unmute never replays stale commands), Undo last score, manual correction. Destructive controls never sit beside Next/Award.
+
+## Acceptance additions
+- Walk every screen: each has a spoken line + matching caption; no silent screen changes.
+- Santa Says fairness: command shown at utterance start, no overlap, no back-to-back grabs, refresh mid-round restores paused (no auto-resume of speech/timers).
+- TTS missing/stalled, Bluetooth lag warning shown, captions-only full playthrough possible.
+- Standings spoken correctly at 0–0, tied, and after every award; ledger totals reconcile with spoken score.
+
+
+---
+
+## PART 4 — BEFORE YOU HIT SEND, CHECK
+
+- [ ] All player photos attached, one per person, faces clear
+- [ ] Player info template filled in, including keep-together / keep-apart
+- [ ] Hosting choice picked: private version or GitHub Pages link
+- [ ] Props in the house: cup, candy canes, ornaments, 6 labeled boxes, bucket/stocking, tape, mic prop, tape measure
+- [ ] TV mirroring tested once: phone screen and announcer voice both come through the TV
+- [ ] Everyone pictured is cool with becoming a 3D character on the TV
+
+That is everything. Send Part 2 plus Part 3 with the photos, approve the cast renders when they come back, and the build starts from locked requirements.
