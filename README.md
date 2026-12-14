@@ -59,7 +59,7 @@ Tie after Grab the Mic: one sudden-death Mic word. MVP is tracked separately fro
 - Refresh recovery: the game restores paused, never auto-restarts a countdown.
 - One-handed host controls: big bottom buttons labeled with their consequence.
 - No QR codes, no guest phones, no accounts, no downloads.
-- Player photos and 3D renders are never posted publicly without permission. Hosting (private vs GitHub Pages) is Kevin's call before the build ships.
+- Player photos are never committed or posted publicly. This repo is public (Kevin's call, Dec 14, 2026), so 3D renders only get committed with every pictured player's permission — otherwise they stay local and out of git.
 
 ## Backdrops (9 total)
 
