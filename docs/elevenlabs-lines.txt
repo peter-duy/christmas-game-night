@@ -1,0 +1,598 @@
+THE NORTH POLE GAMES — ELEVENLABS LINES
+Generate one voiceover per cue block. Name each file audio/<cue-id>.mp3 (lowercase), e.g. audio/intro-01.mp3.
+
+VOICE DIRECTION: Warm, playful, mischievous TV narrator. Big smile, game-show energy, betrayal-teasing grin. Short punchy lines. Honor ellipses as dramatic pauses. Land 'betrayal', team names, and point reveals. Never flat, never rushed.
+RECOMMENDED SETTINGS: Eleven Multilingual v2 or Turbo v2.5 for speed; Stability 35-45 (expressive), Similarity 75-85, Style exaggeration 30-50, Speaker boost on, Speed ~1.0. Generate 2-3 takes for INTRO and FINALE cues and pick the most mischievous.
+PLACEHOLDERS in {braces} are filled by the app at runtime. For name/score cues, either generate per-player/per-score variants, or leave those cues to device TTS and generate only the fixed lines here.
+CAPTIONS: every line below is also the on-screen subtitle, word for word.
+
+OPEN-01
+Hi! Welcome to the North Pole Games.
+
+OPEN-02
+Contestants… your host is waiting. Press start when you're ready to be identified.
+
+OPEN-03
+Tonight will be filled with laughter, fun, and most importantly… betrayal.
+
+ENTRY-01
+We will start the night by identifying all of you contestants.
+
+ENTRY-02
+One at a time. Step up, and give us your full name.
+
+ENTRY-03
+Scanning… scanning…
+
+ENTRY-04
+Identity confirmed. Welcome, {nickname}!
+
+ENTRY-05
+Or should we call you… {nickname}?
+
+ENTRY-06
+{nickname} it is. Take your place in the lineup.
+
+ENTRY-07
+You don't look like {entered_name}?
+
+ENTRY-08
+Nice try. Full name, contestant. Who are you really?
+
+ENTRY-09
+{nickname} is already in the lineup. One of you is lying… and honestly, we love that.
+
+ENTRY-10
+Look at this lineup. Heroes. Villains. And at least one future traitor.
+
+ENTRY-11
+Next contestant. Step into the scanner.
+
+ENTRY-12
+We have enough contestants to begin… but the scanner stays open. Who else dares?
+
+ENTRY-13
+No show? No problem. The Games wait for no one.
+
+ENTRY-14
+Contestants identified. Every single one of you… accounted for.
+
+READY-01
+Host, scan the code when your contestants are ready. No pressure. Everyone is watching.
+
+READY-02
+Any moment now. The betrayal isn't going to schedule itself.
+
+READY-03
+Ready! Then let the North Pole Games… begin!
+
+READY-04
+Three… two… one…
+
+READY-05
+Welcome, contestants. To the night you'll be talking about until next Christmas.
+
+INTRO-01
+Hi! Welcome to the North Pole Games. Tonight will be filled with laughter, fun, and most importantly… betrayal.
+
+INTRO-02
+We will start the night by identifying all of you contestants. You will be delegated to either Team Grinch or Team Santa!
+
+INTRO-03
+Throughout the games, you will be swapping between teammates creating challenges for yourself.
+
+INTRO-04
+Leaderboards will be shown and contestants can choose to sell their games for the betterment of their teams or try to win it all.
+
+INTRO-05
+Six games. Sixty points. Ten points in every game. Nobody runs away with this night.
+
+INTRO-06
+And one of you will be named Most Valuable Player. Yes, we're keeping receipts.
+
+INTRO-07
+Now… the delegation. When your name is called, your team is chosen. No appeals. Santa has spoken.
+
+INTRO-08
+{nickname}… Team Santa!
+
+INTRO-09
+{nickname}… Team Grinch!
+
+INTRO-10
+Team Santa. Team Grinch. Look around. These are your people… for now.
+
+INTRO-11
+Teams are locked. Points are real. Friendships are… negotiable.
+
+BOARD-01
+To the leaderboard. Let's see who's thriving… and who's plotting.
+
+BOARD-02
+Team Santa, {santa_points_words}. Team Grinch, {grinch_points_words}.
+
+BOARD-03
+Team Santa leads. Enjoy it. The Grinch is patient.
+
+BOARD-04
+Team Grinch leads. Santa is checking his list… twice.
+
+BOARD-05
+Dead even. Nobody blink.
+
+BOARD-06
+It's close. One game changes everything. One betrayal changes more.
+
+BOARD-07
+A commanding lead. Which, in these Games, is exactly when it gets interesting.
+
+SWAP-01
+But wait. Before the next game… a swap is on the table.
+
+SWAP-02
+Teammates can change. Loyalties can move. Choose carefully, {nickname}.
+
+SWAP-03
+It's official. {nickname} changes sides! Yesterday's teammate, today's problem.
+
+SWAP-04
+No swap. Loyalty holds… this time.
+
+SWAP-05
+The window closes. Teams stand as they are.
+
+SELL-01
+Now, a choice. You can sell this game… for the betterment of your team.
+
+SELL-02
+Sell, and your team gains. Or refuse, and try to win it all yourself. {offer_text}
+
+SELL-03
+Sold! {nickname} takes the deal. Smart? Selfless? Suspicious? All three.
+
+SELL-04
+No deal! {nickname} wants it all. Greedy. Glorious. Very Christmas.
+
+SELL-05
+The clock is ticking, {nickname}. Sell… or swing?
+
+SELL-06
+Teammates, you may plead your case. Briefly. And with feeling.
+
+GAME1-TITLE-01
+Game one. Santa Says.
+
+GAME1-SETUP-01
+In the center: a cup, a candy cane, and an ornament. Guard them with your dignity.
+
+GAME1-POS-01
+Everyone around. Hands on heads. Equal distance. No creeping.
+
+GAME1-RULES-01
+Santa will give commands. Move only when Santa says.
+
+GAME1-RULES-02
+But if Santa doesn't say it… freeze. That was a trap. There will be many.
+
+GAME1-RULES-03
+When you hear 'Santa says grab'… grab that item. First clean hand on it wins.
+
+GAME1-PEN-01
+Grab early, or grab the wrong thing, and you sit out the next grab. Just the next one. Santa forgives.
+
+GAME1-SCORE-01
+Five grabs. Two points each. Ten points on the table.
+
+GAME1-READY-01
+Hands on heads. Eyes on Santa. Trust no one.
+
+GAME1-COUNT-01
+Ready… begin!
+
+GAME1-LIVE-01
+Santa says… hands on heads.
+
+GAME1-LIVE-02
+Santa says… touch your nose.
+
+GAME1-LIVE-03
+Santa says… hands in the air.
+
+GAME1-LIVE-04
+Santa says… clap twice.
+
+GAME1-LIVE-05
+Grab the cup!
+
+GAME1-LIVE-06
+Santa says grab… the candy cane!
+
+GAME1-LIVE-07
+Santa says grab… the cup!
+
+GAME1-LIVE-08
+Santa says grab… the ornament!
+
+GAME1-RESULT-01
+{nickname} got it! Two points to Team {team}!
+
+GAME1-RESULT-02
+Ohh, {nickname} grabbed early. Santa saw that. Sit out the next grab.
+
+GAME1-RESULT-03
+Wrong item, {nickname}! So close. Next grab, you watch.
+
+GAME1-RESULT-04
+Too close to call. No points. We replay that grab. Hands on heads.
+
+GAME1-RESULT-05
+Items back to the center. Hands on heads. Again.
+
+GAME1-END-01
+That's Santa Says. Obedience tested. Reflexes exposed.
+
+GAME1-END-02
+Team Santa takes {santa_game_points_words}. Team Grinch takes {grinch_game_points_words}.
+
+GAME2-TITLE-01
+Game two. Christmas Rock Paper Scissors.
+
+GAME2-SETUP-01
+A single-elimination bracket. Win, and advance. Lose, and judge everyone else.
+
+GAME2-RULES-01
+Santa is a fist. Jolly. Immovable.
+
+GAME2-RULES-02
+Reindeer is an open hand, fingers spread. Antlers up.
+
+GAME2-RULES-03
+Elf is two fingers. Pointed ears. Sneaky.
+
+GAME2-RULES-04
+Santa beats Elf. Elf beats Reindeer. Reindeer beats Santa. Yes, really.
+
+GAME2-RULES-05
+Best of three throws. First to two. Ties don't count.
+
+GAME2-PEN-01
+Throw late, and you lose that throw. Santa rewards the bold, not the copycats.
+
+GAME2-RULES-06
+Three ties in a row? Both of you must change gestures. No hiding.
+
+GAME2-SCORE-01
+Champion's team, five points. Runner-up, three. Semifinalists, one each.
+
+GAME2-READY-01
+Find your opponent. Shake out those hands. Betrayal is a hand gesture now.
+
+GAME2-LIVE-01
+{player_a} versus {player_b}. Step up.
+
+GAME2-LIVE-02
+Rock… paper… scissors… shoot!
+
+GAME2-RESULT-01
+{nickname} takes the throw!
+
+GAME2-RESULT-02
+Tie! Throw again.
+
+GAME2-RESULT-03
+{nickname} advances! The bracket trembles.
+
+GAME2-RESULT-04
+{nickname} is out. Your judging era begins.
+
+GAME2-RESULT-05
+{nickname} gets a bye. Lucky. Suspiciously lucky.
+
+GAME2-LIVE-03
+Semifinal. One win from the final. No pressure.
+
+GAME2-LIVE-04
+The final. Two contestants. One champion. Hands ready.
+
+GAME2-END-01
+Champion! {nickname} rules the bracket!
+
+GAME2-END-02
+Five to the champion's team, three to the runner-up, one to each semifinalist. Leaderboard, please.
+
+GAME3-TITLE-01
+Game three. Match the Cup.
+
+GAME3-SETUP-01
+Six boxes. A through F. Inside: two candy canes, two ornaments, two cups. In pairs. Hidden.
+
+GAME3-RULES-01
+Teams take turns. Pick two boxes. Find a matching pair, and score.
+
+GAME3-RULES-02
+No match? The boxes close. And everyone pretends they'll remember.
+
+GAME3-RULES-03
+Teams alternate every turn, even after a match. No hogging the vault.
+
+GAME3-PEN-01
+No peeking. No hints. The vault keeps its secrets, and so will you.
+
+GAME3-SCORE-01
+Three points per pair. Most pairs earns one bonus point. Ten total.
+
+GAME3-READY-01
+Memories ready? Friendships ready to be tested by cardboard?
+
+GAME3-LIVE-01
+Team {team}, your turn. Pick two boxes.
+
+GAME3-LIVE-02
+Box {letter}. Locked in. And the second?
+
+GAME3-LIVE-03
+Two boxes chosen. Let's see what the vault gives you…
+
+GAME3-RESULT-01
+It's a match! Three points to Team {team}!
+
+GAME3-RESULT-02
+No match. The vault laughs quietly.
+
+GAME3-RESULT-03
+One pair left. Everyone knows. Nobody say it.
+
+GAME3-END-01
+All pairs found. The vault is empty, the secrets are out.
+
+GAME3-END-02
+Most pairs bonus goes to Team {team}. Leaderboard, reveal yourselves.
+
+GAME4-TITLE-01
+Game four. Candy Cane Sniper.
+
+GAME4-SETUP-01
+One throwing line. One bucket. Mini candy canes. Six feet of destiny.
+
+GAME4-POS-01
+Everyone throws. Three canes each. Teams alternate, snake order.
+
+GAME4-RULES-01
+Underhand toss. It has to land in, and stay in. Bounce-ins count.
+
+GAME4-RULES-02
+Rim out? That's a miss. The bucket has standards.
+
+GAME4-PEN-01
+Foot over the line before you release? Fault. One retry per player. Then it counts as a miss.
+
+GAME4-RULES-03
+Nobody retrieves until both throwers finish. Underhand only. Never toward a person.
+
+GAME4-SCORE-01
+Ten points split by team hit rate. Bigger team, no free lunch.
+
+GAME4-READY-01
+Snipers, to the line. Candy canes are not a contact sport.
+
+GAME4-LIVE-01
+{nickname}, your three canes. Make them count.
+
+GAME4-RESULT-01
+In! It stays! Hit for {nickname}!
+
+GAME4-RESULT-02
+Out. The bucket remains unmoved.
+
+GAME4-RESULT-03
+Fault! Foot over the line. One retry, {nickname}.
+
+GAME4-RESULT-04
+Three for three! {nickname} is a menace with a candy cane.
+
+GAME4-RESULT-05
+Zero. Bold strategy. The bucket sends its regards.
+
+GAME4-END-01
+Sniping complete. Let's count what stayed in.
+
+GAME4-END-02
+By hit rate: Team Santa {santa_game_points_words}, Team Grinch {grinch_game_points_words}.
+
+GAME4-END-03
+Nobody hit a thing. Five points each. Santa is stunned.
+
+GAME5-TITLE-01
+Game five. Christmas Touchdowns.
+
+GAME5-SETUP-01
+One tape line. One ornament. How far can you reach… without falling for it?
+
+GAME5-POS-01
+Both feet planted behind the line. Spotter behind you. Trust fall rules apply.
+
+GAME5-RULES-01
+Lean. Place the ornament as far as you can. Place it, don't drop it, don't throw it.
+
+GAME5-RULES-02
+It must stand upright, perfectly still, for three seconds.
+
+GAME5-PEN-01
+Jump, slide, kneel, or touch the floor with your hand, and the attempt doesn't count.
+
+GAME5-RULES-03
+Two attempts each. Your best distance counts. Second round, order reverses.
+
+GAME5-SCORE-01
+Team average decides. Winning average, seven points. Losing, three. Within an inch? Five each.
+
+GAME5-READY-01
+Stretch those hamstrings. Dignity is optional, balance is not.
+
+GAME5-LIVE-01
+{nickname}, to the line. Attempt {attempt_number_words}.
+
+GAME5-LIVE-02
+Steady… steady… hold it…
+
+GAME5-RESULT-01
+Placed! And it stands. Distance locked away until the reveal.
+
+GAME5-RESULT-02
+Invalid! The floor claimed another one.
+
+GAME5-RESULT-03
+It fell! Three seconds is a long time in this economy.
+
+GAME5-END-01
+Everyone has reached. Now, the distances. From shortest… to legend.
+
+GAME5-RESULT-04
+{nickname}… {distance_words} inches.
+
+GAME5-END-02
+Team averages are in. Seven points to Team {winning_team}, three to Team {losing_team}.
+
+GAME5-END-03
+Averages within an inch. Five points each. Inseparable. For now.
+
+GAME6-TITLE-01
+Final game. Grab the Mic.
+
+GAME6-SETUP-01
+One microphone. Center stage. Equal distance. Maximum drama.
+
+GAME6-POS-01
+Hands on knees. Eyes on the screen. The word is coming.
+
+GAME6-RULES-01
+A word will appear. First to grab the mic must sing a real song line with that exact word.
+
+GAME6-RULES-02
+At least four words of the song. Start within five seconds. No humming your way out.
+
+GAME6-RULES-03
+No song repeats tonight. Your shower playlist has limits.
+
+GAME6-PEN-01
+Wrong song, reused song, or too slow, and you're frozen next round. And the other team gets a steal.
+
+GAME6-PEN-02
+Grab before the word appears, and you sit this round out. Patience, diva.
+
+GAME6-SCORE-01
+Eight words, one point each. Final word is hard, and worth two. Ten points. Everything can change.
+
+GAME6-READY-01
+Voices warmed? Friendships warmed? Hands on knees.
+
+GAME6-LIVE-01
+Word {round_number_words}. Hands on knees. Ready…
+
+GAME6-LIVE-02
+Go!
+
+GAME6-RESULT-01
+{nickname} has the mic! Sing! Five seconds!
+
+GAME6-RESULT-02
+That's correct! Point to Team {team}!
+
+GAME6-RESULT-03
+No! Frozen next round, {nickname}. Team {other_team}, steal chance. Five seconds, no grabbing.
+
+GAME6-RESULT-04
+Stolen! Team {team} takes the point! Betrayal, but make it musical.
+
+GAME6-RESULT-05
+No steal. Nobody scores. The word wins this round.
+
+GAME6-RESULT-06
+Both hands, same time! Replay with a new word. Hands on knees.
+
+GAME6-RESULT-07
+Too eager, {nickname}! Frozen this round.
+
+GAME6-LIVE-03
+The final word. Hard. Worth two points. This is the whole night in one grab.
+
+GAME6-END-01
+That's Grab the Mic. Voices cracked. Legends made.
+
+FINALE-01
+Contestants. Six games are done. The leaderboard has spoken.
+
+FINALE-02
+Final score. Team Santa, {santa_points_words}. Team Grinch, {grinch_points_words}.
+
+FINALE-03
+We are tied. Of course we are. One sudden-death word decides the North Pole Games.
+
+FINALE-04
+Each team, nominate one singer. First clean grab, correct line, wins it all. Wrong or late loses on the spot.
+
+FINALE-05
+Champions of the North Pole Games… Team {winning_team}!
+
+FINALE-06
+Team {losing_team}, you fought, you swapped, you schemed. Santa respects it.
+
+FINALE-07
+And now, Most Valuable Player. We kept the receipts all night.
+
+FINALE-08
+MVP… {mvp_nickname}!
+
+FINALE-09
+A shared MVP. Even the receipts couldn't split you two.
+
+FINALE-10
+Laughter. Fun. And yes… betrayal. Exactly as promised.
+
+FINALE-11
+Thank you for playing the North Pole Games. Same time next Christmas? Bring your grudges.
+
+FINALE-12
+Play again with the same teams, reshuffle the delegation, or start over. Host, choose our fate.
+
+FINALE-13
+Reshuffle! New teams, new betrayals. The scanner awaits.
+
+FINALE-14
+Start over. New contestants, clean slate, same questionable loyalties.
+
+SYS-01
+Freeze! Everyone hold. The host will rule, and the host is always right. Allegedly.
+
+SYS-02
+Ruling: replay it. No points, no grudges. Well, minimal grudges.
+
+SYS-03
+Ruling: the point stands. Moving on, contestants.
+
+SYS-04
+We pause. Hydrate. Plot quietly. The leaderboard will wait.
+
+SYS-05
+We're back. Where were we? Ah yes. Betrayal.
+
+SYS-06
+We're back, exactly where we left off. Nobody move, nobody gained a point in the dark.
+
+SYS-07
+A late contestant joins the Games! {nickname}, welcome. Your team awaits.
+
+SYS-08
+{nickname} steps out. Your points and your legend remain.
+
+SYS-09
+Undo! That point never happened. History is written by the host.
+
+SYS-10
+Skipping ahead. You all look very trustworthy.
+
+SYS-11
+Once more, for the contestants in the back.
+
+SYS-12
+Team {team} cannot be caught. The trophy is decided. Now we play for MVP, pride, and chaos.

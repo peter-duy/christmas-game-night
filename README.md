@@ -1,13 +1,13 @@
 # The North Pole Games — Christmas Game Night
 
-A TV-produced, announcer-led Christmas game show for one room. Kevin's iPhone runs the host app and mirrors to the TV. The TV is the game board, a calm formal announcer narrates every step, giant captions show every line, and a point tracker stays on screen all night. Guests play physical games in the room. No downloads, no accounts, no QR codes.
+A TV-produced, announcer-led Christmas game show for one room. Kevin's iPhone runs the host app and mirrors to the TV. The TV is the game board, a calm formal announcer narrates every step, giant captions show every line, and a point tracker stays on screen all night. Guests play physical games in the room. No downloads, no accounts. One QR code only: the host phone scans it to hit Ready.
 
 ## Status
 
 - **Phase:** Plan work & split
 - **Game night:** Dec 19 or Dec 24, 2026 (undecided — planning backwards from Dec 19, Dec 24 is buffer)
 - **Location:** Kevin's house or Kaden/Ethan's house (undecided — build portable, one props box, HDMI + AirPlay)
-- **Players:** 4–16, sweet spot 6–12
+- **Players:** 8–14, placeholder roster with pre-made renderings; nobody required, game starts with whoever is entered
 - **Cost to run:** $0
 
 ## Teams
@@ -35,8 +35,8 @@ Tie after Grab the Mic: one sudden-death Mic word. MVP is tracked separately fro
 | Person | Role | Owns |
 |--------|------|------|
 | Kevin | Everything | Codebase, GitHub, final approval, host |
-| Kady | Design & Media | PNGs, 3D renderings, music, voiceovers |
-| Kaden | Planner & Product Management | Game instructions, rules, execution |
+| Kady | Design & Media | Renderings and backdrops |
+| Kaden | Planner & Product Management | Music, game instructions, rules, execution |
 | Eli | Developer | TypeScript files |
 | Arwen | Admin Assistant & Developer | Photo intake, doc, QA support (role still open) |
 
@@ -58,7 +58,9 @@ Tie after Grab the Mic: one sudden-death Mic word. MVP is tracked separately fro
 - Secrets stay secret: the Match the Cup answer never shows on the TV before reveal.
 - Refresh recovery: the game restores paused, never auto-restarts a countdown.
 - One-handed host controls: big bottom buttons labeled with their consequence.
-- No QR codes, no guest phones, no accounts, no downloads.
+- No guest phones, no accounts, no downloads. Single exception: host-phone QR to hit Ready after player entry.
+- Subtitles the entire time, start to end, seamless transitions.
+- Player entry looks like a scanning process: host types a full name, the pre-made rendering scans in, nickname suggested from the roster, characters line up along the bottom left to right. Mismatched names get "You don't look like [name]?" Full flow: [`docs/player-flow.md`](docs/player-flow.md).
 - Player photos are never committed or posted publicly. This repo is public (Kevin's call, Dec 14, 2026), so 3D renders only get committed with every pictured player's permission — otherwise they stay local and out of git.
 
 ## Backdrops (9 total)
