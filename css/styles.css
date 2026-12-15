@@ -1261,3 +1261,6 @@ button.pchip { box-sizing: content-box; background: none; border: 0; font: inher
 .pchip__face video,.scanner__face video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 12%;transform:translateZ(18px)}
 
 .pchip__face video,.scanner__face video{object-fit:contain !important;background:#123f2e}
+
+:root{--lineup-h:clamp(110px,22vh,220px)}
+.pchip__face img{object-fit:contain !important;background:#123f2e}
