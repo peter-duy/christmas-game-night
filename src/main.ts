@@ -208,7 +208,7 @@ function showFace(into: HTMLElement, animate: boolean): void {
     if (!mono) return; // the face was cleared while the picture was on its way
     const old = into.querySelector<HTMLImageElement>(':scope > img');
     into.dataset['render'] = hit ? (hit.style === '3D' ? '3d' : 'pixel') : 'none';
-    into.querySelector(':scope > video')?.remove();
+    into.querySelector(':scope > video')?.remove(); into.querySelector(':scope > .sprite')?.remove();
     if (!hit) return void old?.remove();
     if (old?.getAttribute('src') !== hit.url) {
       const img = new Image();
@@ -219,15 +219,11 @@ function showFace(into: HTMLElement, animate: boolean): void {
       if (old) old.replaceWith(img);
       else mono.after(img);
     }
-    if (hit.style === '3D') {
-      const v = document.createElement('video');
-      v.src = `assets/players-animated/${renderStem(rosterId)}.mp4`;
-      v.autoplay = true; v.muted = true; v.loop = true; v.playsInline = true;
-      v.setAttribute('aria-hidden', 'true');
-      v.onerror = () => v.remove();
-      into.querySelector(':scope > img')?.after(v);
-      void v.play().catch(() => undefined);
-    }
+    const sp = document.createElement('div');
+    sp.className = 'sprite';
+    sp.style.backgroundImage = `url(assets/players-pixel-sprites/${renderStem(rosterId)}.png)`;
+    sp.setAttribute('aria-hidden', 'true');
+    into.querySelector(':scope > img')?.after(sp);
     if (animate) {
       into.classList.remove('is-restyled');
       void into.offsetWidth;
