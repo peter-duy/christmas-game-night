@@ -1030,7 +1030,6 @@ async function flowWelcome() {
     const ok = await play({
         id: 'setup.welcome',
         beats: [
-            { line: line('OPEN-03'), sfx: 'chime', holdMs: 250 },
             { line: line('ENTRY-01'), sfx: 'whoosh', enter: () => setScanner('idle') },
             { line: line('ENTRY-02') },
         ],
