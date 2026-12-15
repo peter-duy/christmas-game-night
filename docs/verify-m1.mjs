@@ -91,7 +91,7 @@ const memory = () => { const m = new Map(); return { m, getItem: (k) => (m.has(k
 
 /* ============================== 1. STATE ============================== */
 head('1. State machine, roster and entry');
-await test('the on-device self-test passes here too (16 checks)', () => { const rows = S.selfTest(); const bad = rows.filter((r) => !r.pass); ok(!bad.length, bad.map((r) => `${r.name}: ${r.detail}`).join('; ')); eq(rows.length, 16, 'row count'); });
+await test('the on-device self-test passes here too (18 checks)', () => { const rows = S.selfTest(); const bad = rows.filter((r) => !r.pass); ok(!bad.length, bad.map((r) => `${r.name}: ${r.detail}`).join('; ')); eq(rows.length, 18, 'row count'); });
 await test('roster matching table: 34 typed names', () => {
   const table = [
     ['Kevin Duy', 'kevin-duy'], ['kevin duy', 'kevin-duy'], ['KEVIN  DUY', 'kevin-duy'], ['Kevin-Duy', 'kevin-duy'], ['Kev', 'kevin-duy'], ['kevin', 'kevin-duy'], ['Kevin Dyu', 'kevin-duy'], ['Kevin Du', 'kevin-duy'],
@@ -655,11 +655,13 @@ await test('the style is a setting, not game state: no reducer action can carry 
   const s = locked(8, 'style'); ok(!JSON.stringify(s).includes('renderStyle') && !JSON.stringify(s).includes('players-pixel'), 'the saved show mentions a render style');
   const r = S.reduce(s, { type: 'SET_RENDER_STYLE', style: 'PIXEL', actionId: 'x', at: 1 }); ok(!r.ok && r.state === s && r.error.code === 'UNKNOWN_ACTION', 'the reducer accepted a render-style action');
 });
-await test('every page has its own backdrop and falls back along a chain that ends at the opening scene', () => {
-  const own = Object.values(G.PAGES).map((p) => p.own); eq(new Set(own).size, own.length, 'two pages share a scene file'); eq(own.length, 16, 'sixteen pages');
-  for (const [key, p] of Object.entries(G.PAGES)) { const chain = G.backdropChain(key); eq(chain[0], p.own, `${key}: its own scene first`); eq(chain.at(-1), G.BACKDROPS.opening, `${key}: the opening scene last`); eq(new Set(chain).size, chain.length, `${key}: a file is listed twice`); ok(chain.every((f) => /^assets\/backdrops\/[a-z0-9-]+\.webp$/.test(f)), `${key}: ${chain}`); }
-  for (const type of S.GAME_ORDER) eq(G.backdropChain(type)[1], G.BACKDROPS[type], `${type} falls back to its first-set scene`);
-  eq(G.backdropChain('winner')[1], G.BACKDROPS.finale, 'winner page'); ok(G.backdropManifest().length === new Set(G.backdropManifest()).size && G.backdropManifest().includes(G.OPENING_ART), 'manifest');
+await test('nine final backdrops, backdrop-01 to backdrop-09, mapped to the sixteen pages as approved; each falls back to the opening scene', () => {
+  eq(Object.values(G.BACKDROPS), Array.from({ length: 9 }, (_, i) => `assets/backdrops/backdrop-0${i + 1}.webp`), 'the nine file names');
+  const scene = (page) => Number(G.backdropChain(page)[0].match(/backdrop-0(\d)\.webp$/)[1]);
+  eq(['start', 'entry', 'ready', 'countdown', 'intro', 'draft'].map(scene), [1, 1, 1, 1, 1, 1], 'scene 01'); eq(S.GAME_ORDER.map(scene), [2, 3, 4, 5, 6, 7], 'scenes 02 to 07 are games 1 to 6');
+  eq(['scoreboard', 'sell', 'swap'].map(scene), [8, 8, 8], 'scene 08'); eq(scene('winner'), 9, 'scene 09'); eq(Object.keys(G.PAGES).length, 16, 'sixteen pages');
+  for (const key of Object.keys(G.PAGES)) { const chain = G.backdropChain(key); eq(new Set(chain).size, chain.length, `${key}: a file is listed twice`); ok(chain.includes(G.BACKDROPS.opening), `${key}: ends at the opening scene`); ok(chain.every((f) => /^assets\/backdrops\/backdrop-0\d(-[a-z-]+)?\.webp$/.test(f)), `${key}: ${chain}`); }
+  eq(G.backdropChain('SNIPER')[1], 'assets/backdrops/backdrop-05-candy-cane-sniper.webp', 'the long name from docs/backdrop-list.md is accepted too'); ok(G.backdropManifest().length === new Set(G.backdropManifest()).size && G.backdropManifest().includes(G.OPENING_ART) && G.backdropManifest().length === 19, 'manifest');
 });
 
 /* ============================== 4. DESIGN TOKENS ============================== */
