@@ -1347,3 +1347,7 @@ svg.sprite{width:0!important;height:0!important;overflow:hidden!important;pointe
 /* 12-player lineup fits without overlap */
 .lineup{flex-wrap:wrap!important;row-gap:clamp(10px,2vh,22px)!important}
 .lineup .lineup-player{flex:0 1 clamp(110px,13vw,190px)!important}
+
+/* Sprite-only, real classes: hide initials + 3D img wherever a pixel sprite is present */
+*:has(> .sprite) > .pchip__mono{display:none!important}
+*:has(> .sprite) > img{display:none!important}
