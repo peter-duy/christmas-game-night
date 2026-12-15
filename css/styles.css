@@ -1275,3 +1275,5 @@ button.pchip { box-sizing: content-box; background: none; border: 0; font: inher
 .pchip__face:has(>.sprite){background:none;border-color:transparent;box-shadow:none;overflow:visible;animation:none}
 .pchip__face:has(>.sprite)::before,.pchip__face:has(>.sprite)::after{display:none}
 .scanner__face:has(>.sprite){background:none}
+
+.sprite{width:100% !important;height:100% !important;overflow:visible !important;background-position:0 100%}
