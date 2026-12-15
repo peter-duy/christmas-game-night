@@ -32,3 +32,7 @@ Nobody is required. The game starts with whoever is actually entered; absent peo
 5. **Host ready QR.** A QR code on the TV that the host phone scans to hit Ready. (This replaces the earlier no-QR rule for this one host control; guests still need no phones.)
 6. **Countdown into intro.** Once Ready is hit, a timer ticks and an animation screen brings everyone to the first introductory speech.
 7. **Continue the pattern until the ending.** Every step and game: announcer voiceover, subtitles the entire time, animation of the game being played, point tracker, seamless transitions start to finish.
+
+## Render style toggle (Kevin, Dec 14 evening)
+
+Generate BOTH styles per player: 3D animated-film render (`assets/players-3d/<name>.webp`) and pixel 2D portrait (`assets/players-pixel/<name>.webp`). Same square asset, same roster mapping. App has a live style toggle (3D / Pixel) switchable any time, including mid-show, so the room can compare on the TV. Default 3D. Kevin test renders approved concept Dec 14: assets/players-test/kevin-3d.webp + kevin-pixel.webp.
