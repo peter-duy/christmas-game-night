@@ -1318,3 +1318,13 @@ button.pchip { box-sizing: content-box; background: none; border: 0; font: inher
 #ciSkip{position:absolute;right:18px;bottom:18px;z-index:2;border:1px solid rgba(255,243,214,.5);background:rgba(0,0,0,.35);color:#fff3d6;border-radius:99px;padding:10px 16px;font-weight:800;cursor:pointer}
 #ciReplay{position:fixed;left:14px;bottom:14px;z-index:998;border:1px solid rgba(232,182,76,.65);background:rgba(4,21,13,.82);color:#fff3d6;border-radius:99px;padding:9px 14px;font-weight:800;cursor:pointer}
 @media (prefers-reduced-motion:reduce){#cinematicIntro *{animation:none!important;transition:none!important}}
+
+/* Intro hardening: beat cache-era generic rules, never block the page after reveal */
+#cinematicIntro.done{pointer-events:none!important;visibility:hidden}
+#cinematicIntro .ci-kicker{opacity:1!important;color:#e8b64c!important}
+#cinematicIntro .ci-logo{width:clamp(110px,22vw,180px)!important;height:auto!important;position:static!important;font-size:0!important}
+#cinematicIntro .ci-code{position:static!important;width:min(560px,92vw)!important}
+#cinematicIntro #ciSkip,#ciReplay{color:#fff3d6!important;background:rgba(4,21,13,.88)!important;font-size:15px!important;line-height:1.2!important}
+#cinematicIntro .ci-stage--loading{visibility:hidden}
+#cinematicIntro.loading .ci-stage--loading{visibility:visible}
+#cinematicIntro.loading .ci-stage--title{visibility:hidden}
