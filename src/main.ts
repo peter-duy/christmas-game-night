@@ -752,11 +752,11 @@ function dockFor(s: AppState, screen: string): Dock {
     }
     case 'READY_CHECK': {
       const back: Act = { label: 'Add someone', kind: 'cream', run: reopenLineup };
-      const swear: Act = { label: 'Hold: ready', kind: 'cream', hold: 1200, run: () => hostReady('MANUAL') };
       if (view.busy === 'cold.ready') return none;
-      if (view.cam === 'denied') return { primary: { ...swear, label: 'Hold: I am ready', kind: 'gold' }, left: [back], right: [] };
-      if (view.cam === 'off') return { primary: { label: 'Start scanner', icon: 'i-camera', run: () => void startCamera() }, left: [back], right: [] };
-      return { primary: { label: 'Scanning…', run: () => undefined, disabled: true }, left: [back], right: Date.now() - view.camSince > 9000 ? [swear] : [] };
+      const startNow: Act = { label: 'Start', icon: 'i-check', run: () => hostReady('MANUAL') };
+      if (view.cam === 'denied') return { primary: startNow, left: [back], right: [] };
+      if (view.cam === 'off') return { primary: startNow, left: [back], right: [{ label: 'Start scanner', kind: 'cream', icon: 'i-camera', run: () => void startCamera() }] };
+      return { primary: startNow, left: [back], right: [{ label: 'Scanning…', kind: 'cream', run: () => undefined, disabled: true }] };
     }
     case 'TEAM_DRAFT':
       if (view.draftError) return { ...none, primary: { label: 'Run the delegation again', run: goDraft } };
