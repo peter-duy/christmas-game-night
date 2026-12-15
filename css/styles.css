@@ -1339,3 +1339,11 @@ button.pchip { box-sizing: content-box; background: none; border: 0; font: inher
 .dialog,.modal,.sheet{max-height:92vh;overflow:auto;font-size:clamp(16px,2.2vw,28px) !important}
 
 svg.sprite{width:0!important;height:0!important;overflow:hidden!important;pointer-events:none!important}
+
+
+/* Sprite-only: no initials / no 3D behind pixel sprites (item 2) */
+.avatar:has(> img.sprite){font-size:0!important}
+.avatar:has(> img.sprite)>img:not(.sprite){display:none!important}
+/* 12-player lineup fits without overlap */
+.lineup{flex-wrap:wrap!important;row-gap:clamp(10px,2vh,22px)!important}
+.lineup .lineup-player{flex:0 1 clamp(110px,13vw,190px)!important}
