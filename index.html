@@ -309,6 +309,46 @@
   <symbol id="i-minus" viewBox="0 0 48 48"><path fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" d="M9 24h30"/></symbol>
 </svg>
 
+<div id="cinematicIntro" role="dialog" aria-label="The North Pole Games intro">
+  <div class="ci-panel ci-panel--left"></div><div class="ci-panel ci-panel--right"></div>
+  <div class="ci-stage ci-stage--title">
+    <p class="ci-kicker">FABULOUS 4 GAME PRODUCTION PRESENTS</p>
+    <h2 class="ci-title"><span>THE</span><span>NORTH POLE</span><span>GAMES</span></h2>
+    <div class="ci-code" aria-hidden="true"><div class="ci-code__bar"><i></i><i></i><i></i><span>show.js</span></div><pre><code><b>import</b> { contestants } <b>from</b> <em>'./north-pole'</em>
+<b>import</b> { betrayal } <b>from</b> <em>'./christmas'</em>
+<b>await</b> loadShow({ presentedBy: <em>'Fabulous 4'</em> })</code></pre></div>
+  </div>
+  <div class="ci-stage ci-stage--loading">
+    <svg class="ci-logo" viewBox="0 0 120 120" aria-hidden="true"><defs><linearGradient id="ciGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3d6"/><stop offset=".45" stop-color="#e8b64c"/><stop offset=".62" stop-color="#fff8e6"/><stop offset="1" stop-color="#b97e1e"/></linearGradient></defs><path d="M60 6l13 34 36 3-27 23 8 35-30-19-30 19 8-35L11 43l36-3z" fill="url(#ciGold)"/><path class="ci-logo__glare" d="M28 96L82 12h14L42 96z" fill="#fff"/></svg>
+    <p class="ci-status">Warming up the North Pole…</p>
+    <div class="ci-bar"><i></i></div>
+  </div>
+  <button id="ciSkip" type="button">Skip intro</button>
+</div>
+<button id="ciReplay" type="button" hidden>Replay intro</button>
+<script>
+(() => {
+  const ci = document.getElementById('cinematicIntro');
+  const replay = document.getElementById('ciReplay');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let timers = [];
+  const clear = () => { timers.forEach(clearTimeout); timers = []; };
+  const finish = () => { clear(); ci.classList.add('done'); replay.hidden = false; setTimeout(() => { ci.hidden = true; }, 1100); };
+  const play = () => {
+    clear(); ci.hidden = false; replay.hidden = true;
+    ci.classList.remove('done','loading');
+    void ci.offsetWidth;
+    if (reduced) { finish(); return; }
+    timers.push(setTimeout(() => ci.classList.add('loading'), 2600));
+    timers.push(setTimeout(finish, 5000));
+  };
+  document.getElementById('ciSkip').addEventListener('click', finish);
+  ci.addEventListener('click', e => { if (e.target === ci || e.target.closest('.ci-stage')) finish(); });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && !ci.hidden) finish(); });
+  replay.addEventListener('click', play);
+  play();
+})();
+</script>
 <script type="module" src="src/main.js"></script>
 </body>
 </html>
