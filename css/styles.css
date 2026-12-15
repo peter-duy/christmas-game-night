@@ -1328,3 +1328,10 @@ button.pchip { box-sizing: content-box; background: none; border: 0; font: inher
 #cinematicIntro .ci-stage--loading{visibility:hidden}
 #cinematicIntro.loading .ci-stage--loading{visibility:visible}
 #cinematicIntro.loading .ci-stage--title{visibility:hidden}
+
+/* Click-through hardening: decorative/hidden layers never cover controls */
+.stage-bg,.dim,.fly-layer,.toasts{pointer-events:none!important}
+.overlay[hidden]{display:none!important;pointer-events:none!important}
+#pauseOverlay{z-index:20}
+#confirm{z-index:21}
+#hostMenu{z-index:22}
