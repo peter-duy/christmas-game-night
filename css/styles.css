@@ -1270,3 +1270,8 @@ button.pchip { box-sizing: content-box; background: none; border: 0; font: inher
 .pchip__face img{opacity:0}
 .lineup .pchip{animation:spriteBob 1.6s ease-in-out infinite alternate}
 @keyframes spriteBob{from{transform:translateY(0)}to{transform:translateY(-6px)}}
+
+/* Pixel sprites stand on the board: no card behind them */
+.pchip__face:has(>.sprite){background:none;border-color:transparent;box-shadow:none;overflow:visible;animation:none}
+.pchip__face:has(>.sprite)::before,.pchip__face:has(>.sprite)::after{display:none}
+.scanner__face:has(>.sprite){background:none}
