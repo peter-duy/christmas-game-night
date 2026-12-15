@@ -3315,6 +3315,7 @@ function wire(): void {
   $('undoBanner').addEventListener('click', undo);
   $('finaleStage').addEventListener('click', () => { if (gv.photo) photoMoment(); });
   $('resumeBtn').addEventListener('click', () => void resumeShow());
+  $('newGameBtn').addEventListener('click', () => confirmStartOver());
   $('menuClose').addEventListener('click', closeMenu);
   bindHold($('hostBadge'), 800, openMenu);
   for (const t of document.querySelectorAll<HTMLElement>('.menu__tabs .tab[data-tab]'))
