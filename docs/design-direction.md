@@ -32,3 +32,15 @@ Screenshots look like an iPhone app but too flat for 3D renderings to make sense
 - Parallax: backdrop and snow drift at different speeds; active player scales up and forward while others dim and recede.
 - Score tracker and leaderboard rows are raised plaques, not flat bars; points animate flying from game area into the tracker.
 - 3D renders get the full stage treatment; pixel style gets the same stage but crisper shadows, toggle swaps art only, depth stays.
+
+## Render style (Kevin, Dec 14 evening)
+
+Fortnite animation, NOT Pixar. Player renders are stylized game-skin characters: sharp proportions, clean cel-shaded game lighting, vibrant colors, confident expressions, holiday-skin outfits. No soft animated-film/Pixar look. Pixel toggle remains the alternate style.
+
+## Backdrop style (Kevin, Dec 14 evening)
+
+Backdrops match the renders: Fortnite game-environment art, cel-shaded, vibrant, clean sharp shapes, distinct Christmassy scene per page. Not photorealistic, not Pixar.
+
+## Render accuracy (Kevin, Dec 14 evening)
+
+As accurate as possible to the photo: hair length/style/color, facial features, skin tone, glasses/sunglasses placement, facial hair, signature accessories. No defaulting to generic looks. Every render shown to Kevin for approval before entering code; regenerate until it looks like them.
