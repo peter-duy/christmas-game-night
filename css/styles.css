@@ -1279,3 +1279,19 @@ button.pchip { box-sizing: content-box; background: none; border: 0; font: inher
 .sprite{width:100% !important;height:100% !important;overflow:visible !important;background-position:0 100%}
 
 .pchip__face:has(>.sprite) img,.pchip__face:has(>.sprite) video,.scanner__face:has(>.sprite) img,.scanner__face:has(>.sprite) video{display:none !important}
+
+#cinematicIntro{position:fixed;inset:0;z-index:999;background:#071a12;color:#fff3d6;display:grid;place-items:center;overflow:hidden;transition:opacity .8s}
+#cinematicIntro.done{opacity:0;pointer-events:none}
+.ci-panel{position:absolute;top:0;bottom:0;width:50%;background:linear-gradient(160deg,#0b2e1f,#123f2e);transition:transform 1s}
+.ci-panel.left{left:0}.ci-panel.right{right:0}
+#cinematicIntro.done .left{transform:translateX(-100%)}#cinematicIntro.done .right{transform:translateX(100%)}
+.ci-title{position:relative;text-align:center;font-weight:900;font-size:clamp(42px,10vw,110px);line-height:.9;letter-spacing:.02em}
+.ci-title span{display:block;overflow:hidden;animation:ciUp 1s both}.ci-title span:nth-child(2){color:#e8b64c;animation-delay:.25s}.ci-title span:nth-child(3){color:#d33;animation-delay:.5s}
+@keyframes ciUp{from{transform:translateY(110%);opacity:0}to{transform:none;opacity:1}}
+.ci-logo{position:absolute;top:12%;font-size:72px;color:#e8b64c;text-shadow:0 0 30px #e8b64c;animation:ciShine 1.6s infinite alternate}
+@keyframes ciShine{from{transform:scale(1) rotate(-4deg)}to{transform:scale(1.15) rotate(4deg)}}
+.ci-code{position:absolute;bottom:16%;background:#0a0f0d;border:1px solid #2a5;padding:14px 18px;border-radius:12px;font-family:monospace;color:#8f8;white-space:nowrap;overflow:hidden;animation:ciType 2.4s steps(40) both}
+@keyframes ciType{from{width:0}to{width:min(520px,86vw)}}
+.ci-bar{position:absolute;bottom:10%;width:min(520px,80vw);height:8px;background:#234;border-radius:99px;overflow:hidden}.ci-bar i{display:block;height:100%;background:linear-gradient(90deg,#d33,#e8b64c,#2a5);animation:ciLoad 4.8s linear both}
+@keyframes ciLoad{from{width:0}to{width:100%}}
+#ciSkip{position:absolute;right:18px;bottom:18px}#ciReplay{position:absolute;left:18px;bottom:18px}
