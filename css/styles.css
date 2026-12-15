@@ -1277,3 +1277,5 @@ button.pchip { box-sizing: content-box; background: none; border: 0; font: inher
 .scanner__face:has(>.sprite){background:none}
 
 .sprite{width:100% !important;height:100% !important;overflow:visible !important;background-position:0 100%}
+
+.pchip__face:has(>.sprite) img,.pchip__face:has(>.sprite) video,.scanner__face:has(>.sprite) img,.scanner__face:has(>.sprite) video{display:none !important}
