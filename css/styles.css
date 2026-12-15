@@ -1337,3 +1337,5 @@ button.pchip { box-sizing: content-box; background: none; border: 0; font: inher
 #hostMenu{z-index:22}
 
 .dialog,.modal,.sheet{max-height:92vh;overflow:auto;font-size:clamp(16px,2.2vw,28px) !important}
+
+svg.sprite{width:0!important;height:0!important;overflow:hidden!important;pointer-events:none!important}
