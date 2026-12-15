@@ -571,7 +571,7 @@ function paintSetup(s) {
             nick.hidden = false;
             nick.textContent = `${pending.suggestedNickname}?`;
         }
-        else if (view.setupStep !== 'scan' || pending.kind !== 'MATCH')
+        else
             nick.hidden = true;
     }
 }

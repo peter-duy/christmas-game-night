@@ -586,7 +586,7 @@ function paintSetup(s: AppState): void {
     if (view.setupStep === 'result' && pending.kind === 'MATCH' && pending.hasRosterNickname) {
       nick.hidden = false;
       nick.textContent = `${pending.suggestedNickname}?`;
-    } else if (view.setupStep !== 'scan' || pending.kind !== 'MATCH') nick.hidden = true;
+    } else nick.hidden = true;
   }
 }
 
