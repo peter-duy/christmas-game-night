@@ -22,7 +22,7 @@
    IndexedDB are only reached from the functions at the bottom, which the
    browser calls with real objects and the tests call with fakes.
    ========================================================================== */
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 export const KEYS = {
     state: 'christmas-game-night:state',
     backup: 'christmas-game-night:state:backup',
@@ -294,6 +294,10 @@ export const TRANSITIONS = {
     INTERLUDE: ['HUB'],
     FINALE: [],
 };
+let engine = null;
+export function registerPlayEngine(e) {
+    engine = e;
+}
 export const freshIds = () => ({ sessionId: uuid(), roundIds: GAME_ORDER.map(() => uuid()) });
 export function createInitialState(ids, now, roster = ROSTER) {
     return {
@@ -323,6 +327,7 @@ export function createInitialState(ids, now, roster = ROSTER) {
             resultSummary: null,
             sale: null,
             sittingOut: [],
+            play: null,
         })),
         setup: { welcomed: false, pending: null, said: [] },
         ready: { nonce: null, issuedAt: null, verifiedAt: null, method: null },
@@ -335,6 +340,7 @@ export function createInitialState(ids, now, roster = ROSTER) {
         swapEvents: [],
         sellOffers: [],
         leaderboardReveals: [],
+        tiebreak: null,
         decks: {},
         secrets: {},
         timers: {},
@@ -351,6 +357,18 @@ export const playerById = (s, id) => s.players.find((p) => p.id === id);
 export const teamPlayers = (s, t) => s.players.filter((p) => p.teamId === t).sort((a, b) => a.number - b.number);
 export const activeTeamPlayers = (s, t) => teamPlayers(s, t).filter((p) => p.active);
 export const currentRound = (s) => s.rounds[s.session.currentRoundIndex];
+/** Who is playing a round and how it is scored: what the play logic in games.ts needs to know, and nothing more. */
+export function playCtx(s, round) {
+    const before = { A: 0, B: 0 };
+    for (const e of s.scoreEvents)
+        if (s.rounds.find((r) => r.id === e.roundId).index < round.index)
+            before[e.teamId] += e.pointsDelta;
+    return {
+        seats: s.players.filter((p) => p.active && p.teamId !== null && !round.sittingOut.includes(p.id)).map((p) => ({ id: p.id, teamId: p.teamId, nickname: p.nickname })),
+        sellerTeam: round.sale ? round.sale.sellerTeamId : null,
+        trailing: before.A === before.B ? 'TIED' : before.A < before.B ? 'A' : 'B',
+    };
+}
 export const rosterEntry = (s, rosterId) => s.roster.find((r) => r.id === rosterId);
 /** Players who have crossed sides in a swap that still stands. They can never be nominated again. */
 export function swappedPlayerIds(s) {
@@ -503,7 +521,8 @@ export function winnerStage(s) {
         A: s.players.filter((p) => p.teamId === 'A').map(spot).sort(byCredit),
         B: s.players.filter((p) => p.teamId === 'B').map(spot).sort(byCredit),
     };
-    const winner = !ready ? null : sb.A === sb.B ? 'TIE' : sb.A > sb.B ? 'A' : 'B';
+    const level = sb.A === sb.B;
+    const winner = !ready ? null : level ? (s.tiebreak?.winner ?? 'TIE') : sb.A > sb.B ? 'A' : 'B';
     const nick = (id) => s.players.find((p) => p.id === id)?.nickname ?? '?';
     const betrayals = [];
     for (const e of live)
@@ -518,6 +537,8 @@ export function winnerStage(s) {
     return {
         ready,
         winner,
+        decidedBy: winner === null || winner === 'TIE' ? null : level ? 'SUDDEN_DEATH' : 'SCORE',
+        tiebreak: s.tiebreak,
         score: { A: sb.A, B: sb.B },
         margin: Math.abs(sb.A - sb.B),
         teams,
@@ -1228,7 +1249,120 @@ function apply(s, a) {
                 return wrongPhase(s, 'That step');
             if (a.to === 'ROUND_PLAY' && round.rulesStartedAt === null)
                 return reject('RULES_FIRST', 'The rules demo has not played.', 'Play the rules first.');
+            if (a.to === 'ROUND_RESULT' && round.play && !round.play.done)
+                return reject('GAME_NOT_DONE', 'This game is still being played.', 'Finish the game, or use a manual correction in Host Mode.');
+            if (a.to === 'ROUND_RESULT')
+                dropUndo(s, ['GAME_STEP']);
             return go(s, a.to) ?? {};
+        }
+        /* ---------------- playing a game ---------------- */
+        case 'GAME_START': {
+            const round = currentRound(s);
+            if (s.phase !== 'ROUND_PLAY' || !round || round.status !== 'ACTIVE')
+                return wrongPhase(s, 'Starting play');
+            if (round.play)
+                return { duplicate: true };
+            if (!engine)
+                return reject('NO_ENGINE', 'The games have not loaded.', 'Reload the page.');
+            const ctx = playCtx(s, round);
+            if (TEAM_IDS.some((t) => !ctx.seats.some((x) => x.teamId === t)))
+                return reject('EMPTY_TEAM', 'A team has nobody able to play this game.', 'Check the cast in Host Mode.');
+            round.play = engine.start(round.gameType, a.seed >>> 0, ctx);
+            return {};
+        }
+        case 'GAME_STEP': {
+            const round = currentRound(s);
+            if (s.phase !== 'ROUND_PLAY' || !round || round.status !== 'ACTIVE' || !round.play)
+                return wrongPhase(s, 'That move');
+            if (!engine)
+                return reject('NO_ENGINE', 'The games have not loaded.', 'Reload the page.');
+            // A second tap of the same button was made for a step that has already happened.
+            if (Number.isInteger(a.n) && a.n < round.play.n)
+                return { duplicate: true };
+            const out = engine.step(round.play, a.n, a.input, playCtx(s, round));
+            if (!out.ok)
+                return reject(out.code, out.message, out.recovery);
+            const prevPlay = JSON.stringify(round.play);
+            round.play = out.play;
+            const scoreEventIds = [];
+            const contributionIds = [];
+            let last;
+            for (const [i, w] of out.awards.entries()) {
+                const made = appendScore(s, { id: `${a.actionId}:s${i}`, type: 'AWARD', round, teamId: w.teamId, playerId: w.playerId, pointsDelta: w.points, reasonCode: w.reasonCode, sourceActionId: `${round.id}:${a.actionId}:${w.teamId}`, reversesEventId: null, note: null, at: a.at });
+                if (isRejection(made))
+                    return made;
+                scoreEventIds.push(`${a.actionId}:s${i}`);
+                last = made.scoreEvent ?? last;
+            }
+            for (const [i, c] of out.credits.entries()) {
+                const made = appendContribution(s, { id: `${a.actionId}:c${i}`, round, playerId: c.playerId, points: c.points, reasonCode: c.reasonCode, sourceActionId: `${round.id}:${a.actionId}:c${i}`, at: a.at });
+                if (isRejection(made))
+                    return made;
+                contributionIds.push(`${a.actionId}:c${i}`);
+            }
+            pushUndo(s, { id: a.actionId, kind: 'GAME_STEP', label: tidyTyped(a.label ?? 'the last move').slice(0, 60), at: a.at, roundId: round.id, prevPlay, scoreEventIds, contributionIds });
+            return last ? { scoreEvent: last } : {};
+        }
+        /* ---------------- sudden death ---------------- */
+        case 'TIEBREAK_OPEN': {
+            const sb = scoreboard(s);
+            if (s.phase !== 'FINALE' || sb.A !== sb.B)
+                return wrongPhase(s, 'Sudden death');
+            if (s.tiebreak)
+                return { duplicate: true };
+            const word = tidyTyped(a.word).toLowerCase();
+            if (!word)
+                return reject('NO_WORD', 'Sudden death needs a word.', 'Try again.');
+            s.tiebreak = { status: 'NOMINATING', word, used: [word], singers: { A: null, B: null }, winner: null, decidedAt: null };
+            return {};
+        }
+        case 'TIEBREAK_NOMINATE': {
+            const tb = s.tiebreak;
+            if (s.phase !== 'FINALE' || !tb || (tb.status !== 'NOMINATING' && tb.status !== 'READY'))
+                return wrongPhase(s, 'Naming a singer');
+            const p = playerById(s, a.playerId);
+            if (!p || !p.active || p.teamId !== a.teamId)
+                return reject('NOT_THEIR_PLAYER', `A team sends one of its own. That contestant is not on ${TEAMS[a.teamId].name}.`, `Tap a ${TEAMS[a.teamId].name} contestant.`);
+            tb.singers[a.teamId] = p.id;
+            tb.status = tb.singers.A && tb.singers.B ? 'READY' : 'NOMINATING';
+            return {};
+        }
+        case 'TIEBREAK_REVEAL': {
+            const tb = s.tiebreak;
+            if (s.phase !== 'FINALE' || !tb)
+                return wrongPhase(s, 'The sudden-death word');
+            if (tb.status === 'LIVE')
+                return { duplicate: true };
+            if (tb.status !== 'READY')
+                return reject('SINGERS_FIRST', 'Each team names one singer first.', 'Tap one contestant on each team.');
+            tb.status = 'LIVE';
+            return {};
+        }
+        case 'TIEBREAK_REPLAY': {
+            const tb = s.tiebreak;
+            if (s.phase !== 'FINALE' || !tb || tb.status !== 'LIVE')
+                return wrongPhase(s, 'A new sudden-death word');
+            const word = tidyTyped(a.word).toLowerCase();
+            if (!word || tb.used.includes(word))
+                return reject('WORD_USED', 'That word has already been used tonight.', 'Try again for a new word.');
+            tb.word = word;
+            tb.used.push(word);
+            tb.status = 'READY';
+            return {};
+        }
+        case 'TIEBREAK_DECIDE': {
+            const tb = s.tiebreak;
+            if (s.phase !== 'FINALE' || !tb)
+                return wrongPhase(s, 'Deciding sudden death');
+            if (tb.status === 'DECIDED')
+                return { duplicate: true };
+            if (tb.status !== 'LIVE')
+                return reject('WORD_FIRST', 'The word has not been shown.', 'Show the word first.');
+            tb.status = 'DECIDED';
+            tb.winner = a.winner;
+            tb.decidedAt = a.at;
+            pushUndo(s, { id: a.actionId, kind: 'TIEBREAK', label: 'the sudden-death ruling', at: a.at });
+            return {};
         }
         case 'ROUND_COMPLETE': {
             const round = currentRound(s);
@@ -1379,6 +1513,41 @@ function apply(s, a) {
                     s.session.status = 'SETUP';
                     s.undo.pop();
                     return go(s, 'TEAM_DRAFT') ?? {};
+                }
+                case 'GAME_STEP': {
+                    const round = s.rounds.find((r) => r.id === entry.roundId);
+                    if (s.phase !== 'ROUND_PLAY' || !round || round !== currentRound(s) || !round.play)
+                        return gone;
+                    let result = {};
+                    for (const [i, id] of entry.scoreEventIds.entries()) {
+                        const target = s.scoreEvents.find((e) => e.id === id);
+                        if (!target || s.scoreEvents.some((e) => e.reversesEventId === id))
+                            continue;
+                        const r = appendScore(s, { id: `${a.actionId}:u${i}`, type: 'REVERSAL', round, teamId: target.teamId, playerId: target.playerId, pointsDelta: -target.pointsDelta, reasonCode: 'UNDO', sourceActionId: `undo:${id}`, reversesEventId: id, note: null, at: a.at });
+                        if (isRejection(r))
+                            return r;
+                        result = r;
+                    }
+                    // MVP credit is removed with a matching negative entry, so that ledger too only ever grows.
+                    for (const [i, id] of entry.contributionIds.entries()) {
+                        const target = s.contributionEvents.find((e) => e.id === id);
+                        if (!target || s.contributionEvents.some((e) => e.reversesEventId === id))
+                            continue;
+                        s.contributionEvents.push({ ...target, id: `${a.actionId}:uc${i}`, points: -target.points, reasonCode: 'UNDO', sourceActionId: `undo:${id}`, reversesEventId: id, createdAt: a.at });
+                    }
+                    round.play = JSON.parse(entry.prevPlay);
+                    s.undo.pop();
+                    return result;
+                }
+                case 'TIEBREAK': {
+                    const tb = s.tiebreak;
+                    if (s.phase !== 'FINALE' || !tb || tb.status !== 'DECIDED')
+                        return gone;
+                    tb.status = 'LIVE';
+                    tb.winner = null;
+                    tb.decidedAt = null;
+                    s.undo.pop();
+                    return {};
                 }
                 case 'SELL_DECISION': {
                     const round = currentRound(s);
@@ -1667,7 +1836,15 @@ export function recover(loaded, now) {
     return s;
 }
 /** One pure function per schema version, keyed by the version it upgrades FROM. */
-export const MIGRATIONS = {};
+export const MIGRATIONS = {
+    // 1 -> 2 (Milestone 2): each round can hold a game in play, and the night can hold a sudden-death tiebreak.
+    1: (v) => ({
+        ...v,
+        schemaVersion: 2,
+        tiebreak: null,
+        rounds: Array.isArray(v['rounds']) ? v['rounds'].map((r) => ({ ...r, play: r['play'] ?? null })) : v['rounds'],
+    }),
+};
 export function migrate(raw, table = MIGRATIONS, target = SCHEMA_VERSION) {
     let v = raw;
     let guard = 0;
@@ -1704,10 +1881,11 @@ export function validateState(x) {
         need(isObj(x[key]), key);
     need(x['interlude'] === null || isObj(x['interlude']), 'interlude');
     need(x['pause'] === null || isObj(x['pause']), 'pause');
+    need(x['tiebreak'] === null || isObj(x['tiebreak']), 'tiebreak');
     if (errors.length)
         return { ok: false, errors };
     const s = x;
-    need(s.rounds.length === GAME_COUNT && s.rounds.every((r, i) => isObj(r) && r.index === i && r.gameType === GAME_ORDER[i] && typeof r.id === 'string' && Array.isArray(r.sittingOut)), 'rounds shape');
+    need(s.rounds.length === GAME_COUNT && s.rounds.every((r, i) => isObj(r) && r.index === i && r.gameType === GAME_ORDER[i] && typeof r.id === 'string' && Array.isArray(r.sittingOut) && (r.play === null || (isObj(r.play) && typeof r.play.kind === 'string' && Number.isInteger(r.play.n)))), 'rounds shape');
     need(s.session.currentRoundIndex >= 0 && s.session.currentRoundIndex <= GAME_COUNT, 'currentRoundIndex');
     need(s.players.every((p) => isObj(p) && typeof p.id === 'string' && typeof p.rosterId === 'string' && typeof p.nickname === 'string' && (p.teamId === null || p.teamId === 'A' || p.teamId === 'B') && Number.isInteger(p.number)), 'players shape');
     need(new Set(s.players.map((p) => p.id)).size === s.players.length, 'duplicate player id');
@@ -2223,6 +2401,49 @@ export function selfTest() {
         if (clampSettings({ renderStyle: 'nonsense' }).renderStyle !== '3D')
             return 'a damaged setting did not fall back to 3D';
         return true;
+    });
+    check('Games: Santa Says pays two a grab, once, and stops at ten; Undo takes a grab back exactly', () => {
+        if (!engine)
+            return 'the games have not loaded';
+        let s = must(playTo(lockedNight(6)), { type: 'GAME_START', seed: 11 });
+        const seats = playCtx(s, currentRound(s)).seats;
+        const grab = (x, i) => run(x, { type: 'GAME_STEP', n: currentRound(x).play.n, input: { t: 'SANTA_WIN', playerId: seats[i % seats.length].id }, label: 'a grab' });
+        const first = grab(s, 0);
+        if (!first.ok)
+            return `the first grab was refused: ${first.error.code}`;
+        const stale = run(first.state, { type: 'GAME_STEP', n: 0, input: { t: 'SANTA_WIN', playerId: seats[0].id }, label: 'a second tap' });
+        if (!stale.ok || !stale.duplicate || scoreboard(stale.state).A + scoreboard(stale.state).B !== 2)
+            return 'a second tap on the same grab was paid';
+        const back = must(first.state, { type: 'UNDO' });
+        if (scoreboard(back).A + scoreboard(back).B !== 0 || currentRound(back).play.n !== 0)
+            return 'Undo did not take the grab back';
+        s = first.state;
+        for (let i = 1; i < 5; i++)
+            s = must(s, { type: 'GAME_STEP', n: currentRound(s).play.n, input: { t: 'SANTA_WIN', playerId: seats[i % seats.length].id }, label: 'a grab' });
+        if (!currentRound(s).play.done || scoreboard(s).rounds[0].awarded !== POOL_PER_GAME)
+            return `five grabs paid ${scoreboard(s).rounds[0].awarded}`;
+        if (grab(s, 0).ok)
+            return 'a sixth grab was accepted';
+        return ledgerViolations(s).length ? `ledger: ${ledgerViolations(s)[0]}` : true;
+    });
+    check('Games: all six deal from a seed, the same seed deals the same game, and a Milestone 1 save still opens', () => {
+        if (!engine)
+            return 'the games have not loaded';
+        const s = playTo(lockedNight(8));
+        const ctx = playCtx(s, currentRound(s));
+        for (const type of GAME_ORDER) {
+            const a = JSON.stringify(engine.start(type, 99, ctx));
+            if (a !== JSON.stringify(engine.start(type, 99, ctx)))
+                return `${type} dealt differently from the same seed`;
+            if (type !== 'SNIPER' && type !== 'TOUCHDOWNS' && a === JSON.stringify(engine.start(type, 100, ctx)))
+                return `${type} ignores its seed`;
+        }
+        const old = { ...JSON.parse(JSON.stringify(lockedNight(6))), schemaVersion: 1 };
+        delete old['tiebreak'];
+        for (const r of old['rounds'])
+            delete r['play'];
+        const up = MIGRATIONS[1](old);
+        return up.schemaVersion === SCHEMA_VERSION && up.tiebreak === null && up.rounds.every((r) => r.play === null) && validateState(up).ok ? true : 'the Milestone 1 save did not migrate cleanly';
     });
     return rows;
 }
