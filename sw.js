@@ -21,8 +21,8 @@
    optional files, fetched one at a time so the show never competes with them.
    ========================================================================== */
 
-const SHELL_CACHE = 'npg-shell-m2-1';
-const ASSET_CACHE = 'npg-assets-1';
+const SHELL_CACHE = 'npg-shell-m2-2';
+const ASSET_CACHE = 'npg-assets-2';
 const SHELL = ['./', 'index.html', 'css/styles.css', 'src/main.js', 'src/state.js', 'src/games.js', 'src/announcer.js'];
 
 self.addEventListener('install', (event) => {
