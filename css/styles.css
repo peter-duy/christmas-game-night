@@ -1257,3 +1257,5 @@ button.pchip { box-sizing: content-box; background: none; border: 0; font: inher
 @keyframes card3d { from { transform: rotateY(-7deg) rotateX(3deg) translateY(0); } to { transform: rotateY(7deg) rotateX(-3deg) translateY(calc(var(--chip,64px) * -0.07)); } }
 @keyframes shine { 0%,55% { transform: translateX(-70%);} 85%,100% { transform: translateX(70%);} }
 .scanner__card { transform-style: preserve-3d; }
+
+.pchip__face video,.scanner__face video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 12%;transform:translateZ(18px) scale(1.04)}
