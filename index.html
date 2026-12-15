@@ -333,9 +333,9 @@
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let timers = [];
   const clear = () => { timers.forEach(clearTimeout); timers = []; };
-  const finish = () => { clear(); ci.classList.add('done'); replay.hidden = false; setTimeout(() => { ci.hidden = true; }, 1100); };
+  const finish = () => { clear(); ci.classList.add('done'); ci.style.pointerEvents = 'none'; replay.hidden = false; setTimeout(() => { ci.remove(); }, 1150); };
   const play = () => {
-    clear(); ci.hidden = false; replay.hidden = true;
+    clear(); if (!ci.isConnected) document.body.appendChild(ci); ci.hidden = false; ci.style.pointerEvents = ''; replay.hidden = true;
     ci.classList.remove('done','loading');
     void ci.offsetWidth;
     if (reduced) { finish(); return; }
