@@ -341,7 +341,7 @@ ul, ol { list-style: none; }
   content: ""; position: absolute; inset: 0; border-radius: inherit; z-index: 1; pointer-events: none;
   box-shadow: inset 0 calc(var(--line) * 0.8) 0 rgba(255, 255, 255, 0.45), inset 0 calc(var(--chip, 64px) * -0.1) calc(var(--chip, 64px) * 0.14) rgba(0, 0, 0, 0.4);
 }
-.pchip__face img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 12%; }
+.pchip__face img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0%; }
 /* Render styles swap the art only. Small-source pixel art keeps its hard edges; the card, light and shadow never change. */
 img.is-pixelart { image-rendering: pixelated; }
 .is-restyled > img, .is-restyled > .pchip__mono { animation: restyle 0.45s var(--spring); }
@@ -465,7 +465,7 @@ button.pchip { box-sizing: content-box; background: none; border: 0; font: inher
 .scanner__window, .scanner__slide, .scanner__face { position: absolute; inset: 0; overflow: hidden; }
 .scanner__slide { transform: translateY(-101%); }
 .scanner__face { transform: translateY(101%); display: grid; place-items: center; background: linear-gradient(118deg, rgba(255, 255, 255, 0) 0 54%, rgba(255, 255, 255, 0.12) 54% 68%, rgba(255, 255, 255, 0) 68%), linear-gradient(180deg, #1f8660 0 56%, var(--pine-2) 56% 100%); }
-.scanner__face img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 12%; }
+.scanner__face img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0%; }
 .scanner__face .pchip__mono { font-size: 44cqw; }
 .scanner__beam { position: absolute; left: 0; right: 0; top: 0; height: 7%; background: linear-gradient(180deg, var(--grinch-hi), var(--grinch)); box-shadow: 0 0 calc(var(--line) * 4) var(--grinch); z-index: 2; border-block: 2px solid var(--ink); transform: translateY(-120%); }
 .scanner__corners { position: absolute; inset: 6%; border: var(--line) dashed var(--cream); border-radius: 9%; opacity: 0.55; }
@@ -1258,4 +1258,4 @@ button.pchip { box-sizing: content-box; background: none; border: 0; font: inher
 @keyframes shine { 0%,55% { transform: translateX(-70%);} 85%,100% { transform: translateX(70%);} }
 .scanner__card { transform-style: preserve-3d; }
 
-.pchip__face video,.scanner__face video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 12%;transform:translateZ(18px) scale(1.04)}
+.pchip__face video,.scanner__face video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 12%;transform:translateZ(18px)}
