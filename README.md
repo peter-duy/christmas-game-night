@@ -60,6 +60,7 @@ Tie after Grab the Mic: one sudden-death Mic word. MVP is tracked separately fro
 - One-handed host controls: big bottom buttons labeled with their consequence.
 - No guest phones, no accounts, no downloads. Single exception: host-phone QR to hit Ready after player entry.
 - Subtitles the entire time, start to end, seamless transitions.
+- Betrayal mechanics (locked): team swaps after Games 2 and 4, sell-your-game offer Games 2-6. Full rules: [`docs/swap-sell-mechanics.md`](docs/swap-sell-mechanics.md). Announcer script: [`docs/announcer-script.md`](docs/announcer-script.md), ElevenLabs lines: [`docs/elevenlabs-lines.txt`](docs/elevenlabs-lines.txt).
 - Player entry looks like a scanning process: host types a full name, the pre-made rendering scans in, nickname suggested from the roster, characters line up along the bottom left to right. Mismatched names get "You don't look like [name]?" Full flow: [`docs/player-flow.md`](docs/player-flow.md).
 - Player photos are never committed or posted publicly. This repo is public (Kevin's call, Dec 14, 2026), so 3D renders only get committed with every pictured player's permission — otherwise they stay local and out of git.
 
