@@ -304,7 +304,7 @@ GAME3-TITLE-01
 Game three. Match the Cup.
 
 GAME3-SETUP-01
-Six boxes. A through F. Inside: two candy canes, two ornaments, two cups. In pairs. Hidden.
+Eight boxes. A through H. Inside: two candy canes, two ornaments, two cups, two gifts. In pairs. Hidden.
 
 GAME3-RULES-01
 Teams take turns. Pick two boxes. Find a matching pair, and score.
@@ -319,7 +319,7 @@ GAME3-PEN-01
 No peeking. No hints. The vault keeps its secrets, and so will you.
 
 GAME3-SCORE-01
-Three points per pair. Most pairs earns one bonus point. Ten total.
+Two points per pair. Most pairs earns two bonus points. A tie splits them. Ten total.
 
 GAME3-READY-01
 Memories ready? Friendships ready to be tested by cardboard?
@@ -334,7 +334,7 @@ GAME3-LIVE-03
 Two boxes chosen. Let's see what the vault gives you…
 
 GAME3-RESULT-01
-It's a match! Three points to Team {team}!
+It's a match! Two points to Team {team}!
 
 GAME3-RESULT-02
 No match. The vault laughs quietly.

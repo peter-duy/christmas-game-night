@@ -1222,11 +1222,11 @@ Full narrator script, start to end. Every spoken line is also the giant caption/
 
 ### GAME3-SETUP-01
 
-- **Trigger:** Six boxes appear
+- **Trigger:** Eight boxes appear
 
-- **Narrator:** "Six boxes. A through F. Inside: two candy canes, two ornaments, two cups. In pairs. Hidden."
+- **Narrator:** "Eight boxes. A through H. Inside: two candy canes, two ornaments, two cups, two gifts. In pairs. Hidden."
 
-- **Caption:** "Six boxes. A through F. Inside: two candy canes, two ornaments, two cups. In pairs. Hidden."
+- **Caption:** "Eight boxes. A through H. Inside: two candy canes, two ornaments, two cups, two gifts. In pairs. Hidden."
 
 - **Animation:** Boxes line up, pair icons tease then hide
 
@@ -1284,9 +1284,9 @@ Full narrator script, start to end. Every spoken line is also the giant caption/
 
 - **Trigger:** Scoring
 
-- **Narrator:** "Three points per pair. Most pairs earns one bonus point. Ten total."
+- **Narrator:** "Two points per pair. Most pairs earns two bonus points. A tie splits them. Ten total."
 
-- **Caption:** "Three points per pair. Most pairs earns one bonus point. Ten total."
+- **Caption:** "Two points per pair. Most pairs earns two bonus points. A tie splits them. Ten total."
 
 - **Animation:** Pair icons + bonus star
 
@@ -1344,9 +1344,9 @@ Full narrator script, start to end. Every spoken line is also the giant caption/
 
 - **Trigger:** Match found
 
-- **Narrator:** "It's a match! Three points to Team {team}!"
+- **Narrator:** "It's a match! Two points to Team {team}!"
 
-- **Caption:** "It's a match! Three points to Team {team}!"
+- **Caption:** "It's a match! Two points to Team {team}!"
 
 - **Animation:** Pair flips, confetti, +3 to tracker
 

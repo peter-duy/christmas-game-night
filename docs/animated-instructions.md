@@ -23,7 +23,7 @@ Figure with hands on head. Command text pops: "Santa says... touch your nose" �
 Two figures face off. Three gesture icons animate in sequence: Santa fist, Reindeer antlers, Elf ears. Matchup demos play: Santa crushes Elf, Elf outsmarts Reindeer, Reindeer stops Santa, each with the winning icon stamped. Then a best-of-three mini bracket animates to a champion.
 
 ### 3. Match the Cup
-Six boxes A–F on screen. A hand cursor picks two boxes, they flip: no match, flip back. Picks two again: matching candy canes, confetti, +3 stamp. Majority bonus line animates a third pair lighting up.
+Eight boxes A–H on screen. A hand cursor picks two boxes, they flip: no match, flip back. Picks two again: matching candy canes, confetti, +2 stamp. Majority bonus line: 2 a pair, +2 for most pairs.
 
 ### 4. Candy Cane Sniper
 Side view: figure tosses a mini candy cane in a dotted arc into the bucket, it stays in, Hit stamp. Second toss bounces off the rim and out, Miss stamp. Foot crossing the tape line shows a fault stamp. Hit-rate scoring bar fills for both teams.

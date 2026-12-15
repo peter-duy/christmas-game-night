@@ -344,7 +344,7 @@ await test('no decision in 30 seconds: the app picks, the same way after a refre
 head('6. A whole night, start to finale');
 await test('six full games with real scoring, one sold, two swaps: finale totals reconcile with the ledger', () => {
   let s = locked(12, 'night'); const push = (x, split) => { let y = x; for (const t of ['A', 'B']) if (split[t] > 0) y = award(y, t, split[t]); return y; };
-  const results = [G.santaSaysPoints(3, 2), G.rpsPoints('B', 'A', ['A', 'B']), G.matchTheCupPoints(2, 1), G.sniperPoints(7, 18, 11, 18), G.touchdownsPoints(31.5, 27), G.micPoints(4, 4, 'B')];
+  const results = [G.santaSaysPoints(3, 2), G.rpsPoints('B', 'A', ['A', 'B']), G.matchTheCupPoints(3, 1), G.sniperPoints(7, 18, 11, 18), G.touchdownsPoints(31.5, 27), G.micPoints(4, 4, 'B')];
   let expected = { A: 0, B: 0 };
   for (let g = 0; g < 6; g++) {
     s = intoPlay(s, g === 2 ? 'ACCEPT' : 'REFUSE');
@@ -359,7 +359,7 @@ await test('six full games with real scoring, one sold, two swaps: finale totals
   console.log(`        ledger rows ${s.scoreEvents.length}, final ${S.TEAMS.A.name} ${sb.A} - ${S.TEAMS.B.name} ${sb.B}, per game ${sb.rounds.map((r) => `${r.A}-${r.B}${r.sold ? ' (sold)' : ''}`).join(', ')}`);
 });
 await test('with nothing sold and every point claimed the night is exactly 60', () => {
-  let s = locked(8, 'full'); const full = [G.santaSaysPoints(5, 0), G.rpsPoints('A', 'B', ['A', 'B']), G.matchTheCupPoints(1, 2), G.sniperPoints(1, 12, 9, 12), G.touchdownsPoints(20, 30), G.micPoints(8, 0, 'B')];
+  let s = locked(8, 'full'); const full = [G.santaSaysPoints(5, 0), G.rpsPoints('A', 'B', ['A', 'B']), G.matchTheCupPoints(1, 3), G.sniperPoints(1, 12, 9, 12), G.touchdownsPoints(20, 30), G.micPoints(8, 0, 'B')];
   for (let g = 0; g < 6; g++) { s = intoPlay(s); for (const t of ['A', 'B']) if (full[g][t]) s = award(s, t, full[g][t]); s = finish(s); if (g < 5) s = interlude(s); }
   eq(S.scoreboard(s).A + S.scoreboard(s).B, 60, 'sixty');
 });
@@ -368,7 +368,7 @@ await test('winner stage (finale hook): final teams after swaps, winners only on
   let s = locked(12, 'podium'); const before = S.winnerStage(s);
   eq([before.ready, before.winner, before.podium.length, before.betrayals.length], [false, null, 0, 0], 'nothing is decided before the night is played');
   const draftSide = Object.fromEntries(s.players.map((p) => [p.id, p.teamId]));
-  const results = [G.santaSaysPoints(3, 2), G.rpsPoints('B', 'A', ['A', 'B']), G.matchTheCupPoints(2, 1), G.sniperPoints(7, 18, 11, 18), G.touchdownsPoints(31.5, 27), G.micPoints(4, 4, 'B')];
+  const results = [G.santaSaysPoints(3, 2), G.rpsPoints('B', 'A', ['A', 'B']), G.matchTheCupPoints(3, 1), G.sniperPoints(7, 18, 11, 18), G.touchdownsPoints(31.5, 27), G.micPoints(4, 4, 'B')];
   for (let g = 0; g < 6; g++) {
     s = intoPlay(s, g === 2 ? 'ACCEPT' : 'REFUSE'); const sale = s.rounds[g].sale;
     const split = sale ? { A: 0, B: 0, [S.otherTeam(sale.sellerTeamId)]: G.scaleSold(results[g][S.otherTeam(sale.sellerTeamId)]) } : results[g];
@@ -448,7 +448,7 @@ await test('every game’s scoring, checked exhaustively: never above 10, exactl
   for (let a = 0; a <= 5; a++) for (let b = 0; a + b <= 5; b++) { const p = G.santaSaysPoints(a, b); ok(p.A + p.B === 2 * (a + b) && p.A + p.B <= 10, 'santa'); }
   for (const c of ['A', 'B']) for (const r of ['A', 'B']) for (const s1 of ['A', 'B']) for (const s2 of ['A', 'B']) { const p = G.rpsPoints(c, r, [s1, s2]); eq(p.A + p.B, 10, 'rps'); }
   eq([G.rpsPoints('A', 'B', []), G.rpsPoints('A', null, [])], [{ A: 5, B: 3 }, { A: 5, B: 0 }], 'small brackets');
-  eq([G.matchTheCupPoints(3, 0), G.matchTheCupPoints(2, 1), G.matchTheCupPoints(1, 2), G.matchTheCupPoints(1, 1)], [{ A: 10, B: 0 }, { A: 7, B: 3 }, { A: 3, B: 7 }, { A: 3, B: 3 }], 'cup');
+  eq([G.matchTheCupPoints(4, 0), G.matchTheCupPoints(3, 1), G.matchTheCupPoints(2, 2), G.matchTheCupPoints(1, 3), G.matchTheCupPoints(0, 4), G.matchTheCupPoints(1, 1)], [{ A: 10, B: 0 }, { A: 8, B: 2 }, { A: 5, B: 5 }, { A: 2, B: 8 }, { A: 0, B: 10 }, { A: 2, B: 2 }], 'cup');
   let cases = 0;
   for (let aa = 1; aa <= 24; aa += 1) for (let ha = 0; ha <= aa; ha++) for (let ab = 1; ab <= 24; ab += 3) for (let hb = 0; hb <= ab; hb++) {
     const p = G.sniperPoints(ha, aa, hb, ab); cases++; eq(p.A + p.B, 10, `sniper ${ha}/${aa} v ${hb}/${ab}`); ok(Number.isInteger(p.A) && p.A >= 0 && p.B >= 0, 'whole');

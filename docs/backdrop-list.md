@@ -27,7 +27,7 @@ Versus arena: two facing spotlights left and right, snowy tournament stage, Sant
 
 ### 4. Game 3 — Match the Cup
 File: `backdrop-04-match-the-cup.webp`
-Mysterious gift vault or Santa's workshop shelves with wrapped boxes and cups along the edges, moody teal-green light, sparkle accents. Six boxes appear in the center in the app, so keep the middle empty and darker.
+Mysterious gift vault or Santa's workshop shelves with wrapped boxes and cups along the edges, moody teal-green light, sparkle accents. Eight boxes appear in the center in the app, so keep the middle empty and darker.
 
 ### 5. Game 4 — Candy Cane Sniper
 File: `backdrop-05-candy-cane-sniper.webp`

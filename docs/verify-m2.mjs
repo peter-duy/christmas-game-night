@@ -84,7 +84,7 @@ function botInput(s, rng) {
   switch (p.kind) {
     case 'SANTA': { const free = ctx.seats.filter((x) => !p.benchedNow.includes(x.id)); if (r < 0.12) return { t: 'SANTA_EARLY', playerId: pick(ctx.seats).id }; if (r < 0.2) return { t: 'SANTA_WRONG', playerId: pick(ctx.seats).id }; if (r < 0.27) return { t: 'SANTA_REPLAY' }; return { t: 'SANTA_WIN', playerId: pick(free).id }; }
     case 'RPS': return { t: 'RPS_THROW', win: r < 0.25 ? 'tie' : r < 0.62 ? 'a' : 'b' };
-    case 'CUP': { if (p.turn === null) return { t: 'CUP_ORDER', first: r < 0.5 }; if (p.crediting) return { t: 'CUP_CREDIT', playerId: r < 0.3 ? null : pick(ctx.seats.filter((x) => x.teamId === p.crediting)).id }; if (p.picks.length === 2) return { t: 'CUP_RESOLVE' }; return { t: 'CUP_PICK', box: pick([0, 1, 2, 3, 4, 5].filter((b) => p.owner[b] === null && !p.picks.includes(b))) }; }
+    case 'CUP': { if (p.turn === null) return { t: 'CUP_ORDER', first: r < 0.5 }; if (p.crediting) return { t: 'CUP_CREDIT', playerId: r < 0.3 ? null : pick(ctx.seats.filter((x) => x.teamId === p.crediting)).id }; if (p.picks.length === 2) return { t: 'CUP_RESOLVE' }; return { t: 'CUP_PICK', box: pick(p.owner.map((_, b) => b).filter((b) => p.owner[b] === null && !p.picks.includes(b))) }; }
     case 'SNIPER': return { t: 'SNIPER_THROW', r: r < 0.45 ? 'HIT' : r < 0.85 ? 'MISS' : 'FAULT' };
     case 'TD': return G.tdCurrent(p) ? { t: 'TD_MARK', tenths: r < 0.2 ? null : 40 + Math.floor(rng() * 360), confirmFar: true } : { t: 'TD_REVEAL' };
     case 'MIC': {
@@ -223,22 +223,55 @@ await test('best of three, ties do not count, three ties force a change; champio
 });
 
 head('4. Match the Cup');
-await test('three pairs hidden once; the secret survives save and load byte for byte; turns alternate even after a match; 3 a pair and 1 for the most pairs', () => {
+await test('four pairs hidden once; the secret survives save and load byte for byte; turns alternate even after a match; 2 a pair; two pairs each is 5-5', () => {
   for (let k = 0; k < 60; k++) {
-    let s = tableFor('MATCH_THE_CUP', 6 + (k % 5), `cup-${k}`, 'REFUSE', k); const secret = [...play(s).secret]; eq([...secret].sort(), ['CANE', 'CANE', 'CUP', 'CUP', 'ORNAMENT', 'ORNAMENT'], 'three pairs');
+    let s = tableFor('MATCH_THE_CUP', 6 + (k % 5), `cup-${k}`, 'REFUSE', k); const secret = [...play(s).secret]; eq([...secret].sort(), ['CANE', 'CANE', 'CUP', 'CUP', 'GIFT', 'GIFT', 'ORNAMENT', 'ORNAMENT'], 'four pairs'); eq(play(s).owner.length, 8, 'eight boxes');
     eq(S.currentRound(reload(s)).play.secret, secret, 'the secret after a reload');
     const first = k % 2 === 0; s = step(s, { t: 'CUP_ORDER', first }); eq(play(s).turn, first ? play(s).chooser : S.otherTeam(play(s).chooser), 'who starts');
     const box = (item, skip = []) => secret.findIndex((x, i) => x === item && play(s).owner[i] === null && !skip.includes(i)); let turn = play(s).turn;
+    const ninth = act(s, { type: 'GAME_STEP', n: play(s).n, input: { t: 'CUP_PICK', box: 8 } }); ok(!ninth.ok && ninth.error.code === 'NO_BOX', 'a ninth box');
     // A deliberate miss, then every pair in turn.
-    const a = box('CANE'), b = box('CUP'); s = step(step(s, { t: 'CUP_PICK', box: a }), { t: 'CUP_PICK', box: b }); const dup = act(s, { type: 'GAME_STEP', n: play(s).n, input: { t: 'CUP_PICK', box: 5 } }); ok(!dup.ok, 'a third box opened');
+    const a = box('CANE'), b = box('CUP'); s = step(step(s, { t: 'CUP_PICK', box: a }), { t: 'CUP_PICK', box: b }); const dup = act(s, { type: 'GAME_STEP', n: play(s).n, input: { t: 'CUP_PICK', box: box('GIFT') } }); ok(!dup.ok, 'a third box opened');
     s = step(s, { t: 'CUP_RESOLVE' }); eq([play(s).owner.every((o) => o === null), roundRow(s).awarded], [true, 0], 'a miss closes both and scores nothing'); turn = S.otherTeam(turn); eq(play(s).turn, turn, 'turn passes after a miss');
-    for (const item of ['CANE', 'ORNAMENT', 'CUP']) {
+    for (const item of ['CANE', 'ORNAMENT', 'CUP', 'GIFT']) {
       const x = box(item), y = box(item, [x]); s = step(step(step(s, { t: 'CUP_PICK', box: x }), { t: 'CUP_PICK', box: y }), { t: 'CUP_RESOLVE' }); eq(play(s).crediting, turn, 'the finder is asked who called it');
+      eq(roundRow(s)[turn], play(s).pairs[turn] * 2, 'two points the moment a pair is found');
       const wrongTeam = ctxOf(s).seats.find((q) => q.teamId !== turn); const bad = act(s, { type: 'GAME_STEP', n: play(s).n, input: { t: 'CUP_CREDIT', playerId: wrongTeam.id } }); ok(!bad.ok && bad.error.code === 'NOT_THEIR_PLAYER', 'the other team took the credit');
       s = step(s, { t: 'CUP_CREDIT', playerId: ctxOf(s).seats.find((q) => q.teamId === turn).id }); turn = S.otherTeam(turn); if (!play(s).done) eq(play(s).turn, turn, 'turn passes even after a match');
     }
-    const p = play(s); ok(p.done, 'all found'); eq(p.secret, secret, 'the secret never moved'); const lead = p.pairs.A > p.pairs.B ? 'A' : 'B'; eq([roundRow(s)[lead], roundRow(s)[S.otherTeam(lead)]], [p.pairs[lead] * 3 + 1, p.pairs[S.otherTeam(lead)] * 3], 'pairs and bonus'); eq(roundRow(s).awarded, 10, 'ten');
+    const p = play(s); ok(p.done, 'all found'); eq(p.secret, secret, 'the secret never moved'); eq([p.pairs.A, p.pairs.B], [2, 2], 'taking turns, two pairs each'); eq([roundRow(s).A, roundRow(s).B, roundRow(s).awarded], [5, 5, 10], 'two pairs each is five apiece');
   }
+});
+await test('the results a table can reach: 3-1 is 8-2 either way round, 2-2 is 5-5; ten every time; every point paid once; undo and a reload change nothing they should not', () => {
+  // plan[i] says which team finds the i-th pair. A team that is not due a pair misses on purpose. The last pair goes to whoever is on turn.
+  const run = (k, plan) => {
+    let s = tableFor('MATCH_THE_CUP', 6 + (k % 5), `cup-out-${k}`, 'REFUSE', 900 + k); const secret = [...play(s).secret];
+    s = step(s, { t: 'CUP_ORDER', first: k % 2 === 0 }); let guard = 0;
+    while (!play(s).done && guard++ < 60) {
+      const p = play(s); const closed = secret.map((_, i) => i).filter((i) => p.owner[i] === null); const found = p.pairs.A + p.pairs.B;
+      const pairOf = (i) => closed.find((j) => j !== i && secret[j] === secret[i]); const wantsPair = found === 3 || plan[found] === p.turn;
+      const x = closed[0], y = wantsPair ? pairOf(x) : closed.find((j) => secret[j] !== secret[x]);
+      s = step(step(s, { t: 'CUP_PICK', box: x }), { t: 'CUP_PICK', box: y }); const before = s; s = step(s, { t: 'CUP_RESOLVE' });
+      if (play(s).crediting) {
+        // The same tap again is refused, and undo takes back exactly this pair.
+        const again = act(s, { type: 'GAME_STEP', n: play(before).n, input: { t: 'CUP_RESOLVE' } }); ok(again.ok && again.state.scoreEvents.length === s.scoreEvents.length && roundRow(again.state).awarded === roundRow(s).awarded && play(again.state).n === play(s).n, 'the same reveal twice pays once');
+        const undone = must(s, { type: 'UNDO' }); eq([roundRow(undone).A, roundRow(undone).B, play(undone).pairs], [roundRow(before).A, roundRow(before).B, play(before).pairs], 'undo takes the pair and its points back'); eq(S.ledgerViolations(undone), [], 'ledger after undo');
+        const loaded = reload(s); eq([S.scoreboard(loaded).A, S.scoreboard(loaded).B, S.currentRound(loaded).play], [S.scoreboard(s).A, S.scoreboard(s).B, play(s)], 'a reload in the middle');
+        s = step(s, { t: 'CUP_CREDIT', playerId: null });
+      }
+    }
+    const p = play(s); ok(p.done, 'the game ended'); eq(S.ledgerViolations(s), [], 'ledger'); const row = roundRow(s);
+    const live = s.scoreEvents.filter((e) => e.roundId === S.currentRound(s).id); eq(new Set(live.map((e) => e.sourceActionId)).size, live.length, 'one ledger row per scoring moment');
+    return { pairs: [p.pairs.A, p.pairs.B], points: [row.A, row.B], awarded: row.awarded };
+  };
+  for (let k = 0; k < 40; k++) {
+    eq(run(k, ['A', 'A', 'A']), { pairs: [3, 1], points: [8, 2], awarded: 10 }, 'Santa finds three');
+    eq(run(k, ['B', 'B', 'B']), { pairs: [1, 3], points: [2, 8], awarded: 10 }, 'Grinch finds three');
+    eq(run(k, ['A', 'B', 'A']), { pairs: [2, 2], points: [5, 5], awarded: 10 }, 'two each');
+    eq(run(k, ['B', 'A', 'A']).points.reduce((a, b) => a + b, 0), 10, 'ten whatever the order');
+  }
+  // 4-0 cannot be reached at the table: the turn passes after every match, so the last two boxes always go to the other team. The table of points still covers it.
+  eq(G.matchTheCupPoints(4, 0), { A: 10, B: 0 }, 'four pairs to none');
 });
 await test('the trailing team chooses the order', () => {
   let s = locked(8, 'trail'); s = begin(s); s = step(s, { t: 'SANTA_WIN', playerId: ctxOf(s).seats.find((x) => x.teamId === 'B').id }); const rng = S.mulberry32(5); s = playOut(s, rng); const sb = S.scoreboard(s); const behind = sb.A < sb.B ? 'A' : 'B';
@@ -437,7 +470,7 @@ await test('Match the Cup: the secret lives only in the game slot; no label, log
     while (!play(s).done && n++ < 400) { s = must(s, { type: 'GAME_STEP', n: play(s).n, input: botInput(s, rng), label: 'a move' }); const p = play(s);
       const outside = JSON.stringify({ ...s, rounds: s.rounds.map((r) => ({ ...r, play: null })), undo: s.undo.map((u) => u.label) });
       ok(!/"secret"/.test(outside) && !outside.includes(JSON.stringify(p.secret).slice(1, -1)), 'the secret is outside the game slot');
-      for (const u of s.undo) ok(!/CUP|CANE|ORNAMENT/.test(u.label ?? ''), `an undo label names an item: ${u.label}`); }
+      for (const u of s.undo) ok(!/CUP|CANE|ORNAMENT|GIFT/.test(u.label ?? ''), `an undo label names an item: ${u.label}`); }
     ok(play(s).done, 'the game did not finish'); }
 });
 
