@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>The North Pole Games</title>
+  <meta name="description" content="A TV-produced, announcer-led Christmas game night for one room.">
+  <meta name="theme-color" content="#0a4030">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="North Pole Games">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<!--
+  The North Pole Games: the whole stage in one page.
+  Sections below are the screens. src/main.ts shows one at a time and fills the lists.
+  Layout, back to front: stage backdrop, HUD, scene, host rail, captions, lineup, dock, overlays.
+-->
+<div id="app" class="app" data-phase="START">
+
+  <!-- The stage in depth, far to near: backdrop wall, light beams, far snow, the follow-spot, the floor.
+       Cards and plaques stand in front of all of it; the HUD is in front of them. A built-in stage shows
+       until Kady's backdrop for the scene is in assets/backdrops/. -->
+  <div class="stage-bg" aria-hidden="true">
+    <div class="far">
+      <div class="painted"><i class="painted__curtain painted__curtain--l"></i><i class="painted__curtain painted__curtain--r"></i></div>
+      <img id="backdrop" class="backdrop" alt="" hidden>
+    </div>
+    <div class="beams"><i></i><i></i><i></i></div>
+    <div class="snow snow--far"></div>
+    <div id="spot" class="spot" data-on="0"><i class="spot__cone"></i><i class="spot__pool"></i></div>
+    <div class="floor"></div>
+    <div class="dim"></div>
+  </div>
+
+  <!-- HUD -->
+  <header class="hud">
+    <button id="hostBadge" class="badge" type="button" aria-label="Host menu. Press and hold.">
+      <svg class="ico"><use href="#i-hat"/></svg><span class="badge__ring"></span>
+    </button>
+    <div id="progress" class="progress" hidden>
+      <span id="progressText" class="progress__text">Game 1 of 6</span>
+      <span id="progressDots" class="progress__dots"></span>
+    </div>
+    <button id="audioChip" class="chip-btn" type="button" aria-pressed="false">
+      <svg class="ico"><use id="audioIcon" href="#i-sound"/></svg><span id="audioText">Tap to start sound</span>
+    </button>
+  </header>
+
+  <main id="scene" class="scene">
+
+    <!-- 0. Opening -->
+    <section class="screen screen--start" data-screen="START">
+      <div id="titleCard" class="title-card">
+        <h1 class="logo" aria-label="The North Pole Games">
+          <span class="logo__the">The</span>
+          <span class="logo__main">North Pole</span>
+          <span class="logo__games">Games</span>
+        </h1>
+        <p class="title-card__tag">Six games. Sixty points. One winning team.</p>
+      </div>
+    </section>
+
+    <!-- 1. Contestant entry: the scanner -->
+    <section class="screen screen--setup" data-screen="PLAYER_SETUP" hidden>
+      <div id="scanner" class="scanner" data-state="idle">
+        <div class="scanner__card">
+          <svg class="scanner__ghost" viewBox="0 0 100 100"><circle cx="50" cy="38" r="19"/><path d="M14 100c2-24 16-36 36-36s34 12 36 36z"/></svg>
+          <div class="scanner__window"><div class="scanner__slide"><div id="scanFace" class="scanner__face"></div></div></div>
+          <div class="scanner__beam"></div>
+          <div class="scanner__corners"></div>
+        </div>
+        <div id="scanStamp" class="stamp" hidden></div>
+      </div>
+      <form id="entryForm" class="entry" autocomplete="off" novalidate>
+        <label id="entryLabel" class="entry__label" for="nameInput">Enter your name</label>
+        <div class="entry__row">
+          <input id="nameInput" class="entry__input" type="text" inputmode="text" enterkeyhint="go" autocapitalize="words"
+                 autocorrect="off" autocomplete="off" spellcheck="false" maxlength="40" placeholder="Full name">
+          <button id="scanBtn" class="btn btn--gold btn--scan" type="submit">Scan</button>
+        </div>
+        <div id="entryResult" class="entry__result" hidden>
+          <p id="resultName" class="plate plate--name"></p>
+          <p id="resultNick" class="plate plate--nick" hidden></p>
+        </div>
+      </form>
+    </section>
+
+    <!-- 2. Host ready check: the one QR code -->
+    <section class="screen screen--ready" data-screen="READY_CHECK" hidden>
+      <div id="qrCard" class="qr-card">
+        <canvas id="qrCanvas" width="290" height="290" role="img" aria-label="Host ready code"></canvas>
+      </div>
+      <div id="scanBox" class="scanbox" data-state="off">
+        <video id="cam" class="scanbox__video" playsinline muted></video>
+        <svg id="camQuad" class="scanbox__quad" viewBox="0 0 100 100" preserveAspectRatio="none"><polygon points=""/></svg>
+        <p id="scanHint" class="scanbox__hint">Host: start the scanner, then point this phone at the TV.</p>
+      </div>
+    </section>
+
+    <!-- 3. Countdown and the opening speech -->
+    <section class="screen screen--cold" data-screen="COLD_OPEN" hidden>
+      <div id="countdown" class="countdown" hidden>
+        <svg class="ring" viewBox="0 0 120 120"><circle class="ring__track" cx="60" cy="60" r="52"/><circle id="countRing" class="ring__fill" cx="60" cy="60" r="52"/></svg>
+        <span id="countNum" class="countdown__num">3</span>
+      </div>
+      <div id="intro" class="intro" data-v="" hidden>
+        <div class="v v--welcome">
+          <div class="logo logo--small"><span class="logo__the">The</span><span class="logo__main">North Pole</span><span class="logo__games">Games</span></div>
+        </div>
+        <div class="v v--teams">
+          <div class="banner banner--A"><svg class="ico"><use href="#i-hat"/></svg>Team Santa</div>
+          <div class="vs-badge">VS</div>
+          <div class="banner banner--B"><svg class="ico"><use href="#i-heart"/></svg>Team Grinch</div>
+        </div>
+        <div class="v v--swap">
+          <div class="mini mini--A"><svg class="ico"><use href="#i-hat"/></svg></div>
+          <svg class="ico swap-arrows"><use href="#i-swap"/></svg>
+          <div class="mini mini--B"><svg class="ico"><use href="#i-heart"/></svg></div>
+        </div>
+        <div class="v v--board">
+          <div class="bars"><span class="bar bar--A"></span><span class="bar bar--B"></span></div>
+          <div class="choice choice--sell"><svg class="ico"><use href="#i-gift"/></svg>Sell</div>
+          <div class="choice choice--win"><svg class="ico"><use href="#i-trophy"/></svg>Win it all</div>
+        </div>
+        <div class="v v--stakes">
+          <div class="sixty">60</div>
+          <div class="six"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+        </div>
+        <div class="v v--mvp">
+          <div class="mystery"><svg class="ico"><use href="#i-crown"/></svg><span>?</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. The delegation (team draft) -->
+    <section class="screen screen--draft" data-screen="TEAM_DRAFT" hidden>
+      <div class="team team--A" data-team="A">
+        <header class="team__head"><span class="team__icon"><svg class="ico"><use href="#i-hat"/></svg></span><span class="team__name">Team Santa</span><span id="countA" class="team__count">0</span></header>
+        <div id="teamA" class="team__grid"></div>
+      </div>
+      <div id="draftMid" class="draft-mid">
+        <div class="vs-badge">VS</div>
+        <div id="draftCard" class="draft-card" data-spot hidden></div>
+        <div id="lockStamp" class="stamp stamp--gold" hidden><svg class="ico"><use href="#i-lock"/></svg>Locked</div>
+      </div>
+      <div class="team team--B" data-team="B">
+        <header class="team__head"><span class="team__icon"><svg class="ico"><use href="#i-heart"/></svg></span><span class="team__name">Team Grinch</span><span id="countB" class="team__count">0</span></header>
+        <div id="teamB" class="team__grid"></div>
+      </div>
+    </section>
+
+    <!-- 5. Scoreboard between games -->
+    <section class="screen screen--hub" data-screen="HUB" hidden>
+      <div class="team team--A" data-team="A">
+        <header class="team__head"><span class="team__icon"><svg class="ico"><use href="#i-hat"/></svg></span><span class="team__name">Team Santa</span><span id="hubCountA" class="team__count">0</span></header>
+        <div id="hubA" class="team__grid"></div>
+      </div>
+      <div class="next">
+        <h2 id="nextTitle" class="next__title">Santa Says</h2>
+        <p id="nextScoring" class="next__scoring"></p>
+        <ul id="nextSupplies" class="tags"></ul>
+        <ol id="runOfShow" class="run"></ol>
+      </div>
+      <div class="team team--B" data-team="B">
+        <header class="team__head"><span class="team__icon"><svg class="ico"><use href="#i-heart"/></svg></span><span class="team__name">Team Grinch</span><span id="hubCountB" class="team__count">0</span></header>
+        <div id="hubB" class="team__grid"></div>
+      </div>
+    </section>
+
+    <!-- Phases that arrive with later milestones -->
+    <section class="screen screen--later" data-screen="LATER" hidden>
+      <div class="stamp stamp--gold">Coming in the next milestone</div>
+    </section>
+  </main>
+
+  <!-- Front snow: a few large flakes between the cards and the HUD -->
+  <div class="snow snow--near" aria-hidden="true"></div>
+
+  <!-- Host rail: always in reach of the right thumb -->
+  <nav class="rail" aria-label="Host controls">
+    <button id="btnFreeze" class="round round--ice" type="button"><svg class="ico"><use href="#i-freeze"/></svg><span>Freeze</span></button>
+    <button id="btnReplay" class="round" type="button"><svg class="ico"><use href="#i-replay"/></svg><span>Replay</span></button>
+    <button id="btnSkip" class="round" type="button"><svg class="ico"><use href="#i-skip"/></svg><span>Skip</span></button>
+    <button id="btnUndo" class="round round--undo" type="button" hidden><svg class="ico"><use href="#i-undo"/></svg><span>Undo</span></button>
+    <!-- For 8 seconds after any score change: which team, how many points, the new score. Tapping it undoes. -->
+    <button id="undoBanner" class="undo-note" type="button" hidden></button>
+  </nav>
+
+  <!-- Captions: on screen the entire time -->
+  <div id="captions" class="captions" aria-live="off"><p id="captionText"></p></div>
+
+  <!-- Lineup: contestants join along the bottom, left to right -->
+  <div id="lineup" class="lineup" hidden></div>
+
+  <!-- Dock: the primary action sits bottom-centre. Score pills flank it once teams are locked. -->
+  <footer class="dock">
+    <div id="dockLeft" class="dock__side dock__side--left"></div>
+    <button id="primary" class="btn btn--gold btn--primary" type="button"></button>
+    <div id="dockRight" class="dock__side dock__side--right"></div>
+  </footer>
+
+  <!-- Things that fly between places (a card joining the lineup, points landing in a pill) -->
+  <div id="flyLayer" class="fly-layer" aria-hidden="true"></div>
+
+  <!-- Toast: what just happened, and what to do about it -->
+  <div class="toasts">
+    <div id="notice" class="notice" role="status" hidden><strong id="noticeWhat"></strong><span id="noticeFix"></span></div>
+  </div>
+
+  <!-- Freeze, pause and refresh recovery -->
+  <div id="pauseOverlay" class="overlay overlay--pause" hidden>
+    <div id="pauseStamp" class="stamp stamp--ice">Frozen</div>
+    <p id="pauseText" class="overlay__text"></p>
+    <button id="resumeBtn" class="btn btn--gold btn--primary" type="button">Resume the show</button>
+  </div>
+
+  <!-- Host menu: press and hold the hat. Never shows a secret. Closes itself after 10 idle seconds. -->
+  <div id="hostMenu" class="overlay overlay--host" hidden>
+    <div class="menu">
+      <div class="menu__tabs" role="tablist">
+        <button class="tab" type="button" data-tab="sound" aria-selected="true">Sound</button>
+        <button class="tab" type="button" data-tab="cast">Cast</button>
+        <button class="tab" type="button" data-tab="pairs">Pairs</button>
+        <button class="tab" type="button" data-tab="score">Score</button>
+        <button class="tab" type="button" data-tab="show">Show</button>
+        <!-- The live render-style switch: one tap from any tab, any time. The menu closes so the room sees the swap. -->
+        <div class="seg" role="group" aria-label="Contestant renderings">
+          <button class="seg__btn" type="button" data-render="3D" aria-pressed="true">3D</button>
+          <button class="seg__btn" type="button" data-render="PIXEL" aria-pressed="false">Pixel</button>
+        </div>
+        <button id="menuClose" class="tab tab--close" type="button" aria-label="Close host menu"><svg class="ico"><use href="#i-cross"/></svg></button>
+      </div>
+      <div id="menuBody" class="menu__body"></div>
+    </div>
+  </div>
+
+  <!-- Confirm something that cannot be taken back: says exactly what is lost, then press and hold -->
+  <div id="confirm" class="overlay overlay--confirm" hidden>
+    <div class="confirm">
+      <h2 id="confirmTitle" class="confirm__title"></h2>
+      <p id="confirmText" class="confirm__text"></p>
+      <div class="confirm__row">
+        <button id="confirmNo" class="btn btn--cream" type="button">Keep everything</button>
+        <button id="confirmYes" class="btn btn--red btn--hold" type="button"><span id="confirmYesText"></span></button>
+      </div>
+    </div>
+  </div>
+
+  <input id="filePick" type="file" accept="image/*" hidden>
+  <div id="live" class="sr-only" aria-live="polite"></div>
+</div>
+
+<!-- Icons: original marks, drawn for this show. Team Santa is the hat, Team Grinch is the heart. -->
+<svg class="sprite" aria-hidden="true" focusable="false">
+  <symbol id="i-hat" viewBox="0 0 48 48"><path d="M8 33C9 19 18 9 30 9c5 0 9 3 10 7-4-1-7 1-7 4 4 3 6 8 6 13z"/><rect x="4" y="31" width="40" height="11" rx="5.5"/><circle cx="41" cy="18" r="5"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 48 48"><path d="M24 42C10 31 4 24 4 16c0-6 4.600-10 10-10 4 0 7.600 2 10 6 2.400-4 6-6 10-6 5.400 0 10 4 10 10 0 8-6 15-20 26z"/></symbol>
+  <symbol id="i-freeze" viewBox="0 0 48 48"><path fill="none" stroke="currentColor" stroke-width="4.500" stroke-linecap="round" stroke-linejoin="round" d="M24 5v38M7.500 14.500l33 19M40.500 14.500l-33 19M18 8l6 6 6-6M18 40l6-6 6 6M6 22l8-1-3-8M42 26l-8 1 3 8M37 13l-3 8 8 1M11 35l3-8-8-1"/></symbol>
+  <symbol id="i-replay" viewBox="0 0 48 48"><path fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" d="M11 24a13 13 0 1 0 4-9.400"/><path d="M8 7l2 13 12-4z"/></symbol>
+  <symbol id="i-skip" viewBox="0 0 48 48"><path d="M7 11l15 13L7 37zM22 11l15 13-15 13z"/><rect x="37" y="11" width="5" height="26" rx="2.500"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 48 48"><path fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" d="M17 18h13a9 9 0 0 1 0 18H16"/><path d="M19 8L6 18l13 10z"/></symbol>
+  <symbol id="i-sound" viewBox="0 0 48 48"><path d="M6 18h8l11-9v30l-11-9H6z"/><path fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" d="M31 17c3 4 3 10 0 14M36 11c6 7 6 19 0 26"/></symbol>
+  <symbol id="i-mute" viewBox="0 0 48 48"><path d="M6 18h8l11-9v30l-11-9H6z"/><path fill="none" stroke="currentColor" stroke-width="4.500" stroke-linecap="round" d="M32 18l11 12M43 18L32 30"/></symbol>
+  <symbol id="i-check" viewBox="0 0 48 48"><path fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" d="M9 25l10 10 20-22"/></symbol>
+  <symbol id="i-cross" viewBox="0 0 48 48"><path fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" d="M11 11l26 26M37 11L11 37"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 48 48"><rect x="8" y="21" width="32" height="22" rx="6"/><path fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" d="M15 21v-6a9 9 0 0 1 18 0v6"/></symbol>
+  <symbol id="i-swap" viewBox="0 0 48 48"><path fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" d="M8 16h30M30 8l8 8-8 8M40 32H10M18 24l-8 8 8 8"/></symbol>
+  <symbol id="i-gift" viewBox="0 0 48 48"><rect x="6" y="20" width="36" height="22" rx="4"/><rect x="4" y="13" width="40" height="9" rx="3"/><path fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" d="M24 13c-4-9-13-7-11-2 1 3 6 3 11 2zm0 0c4-9 13-7 11-2-1 3-6 3-11 2z"/></symbol>
+  <symbol id="i-trophy" viewBox="0 0 48 48"><path d="M14 6h20v12a10 10 0 0 1-20 0z"/><path fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" d="M14 10H7c0 7 3 10 8 11M34 10h7c0 7-3 10-8 11"/><rect x="21" y="27" width="6" height="8"/><rect x="14" y="35" width="20" height="7" rx="3"/></symbol>
+  <symbol id="i-crown" viewBox="0 0 48 48"><path d="M6 36l-2-22 11 9 9-15 9 15 11-9-2 22z"/><rect x="6" y="37" width="36" height="6" rx="3"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 48 48"><path d="M5 15a4 4 0 0 1 4-4h6l3-4h12l3 4h6a4 4 0 0 1 4 4v20a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4z"/><circle cx="24" cy="25" r="8" fill="none" stroke="#fff3d6" stroke-width="4"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 48 48"><path fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" d="M24 9v30M9 24h30"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 48 48"><path fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" d="M9 24h30"/></symbol>
+</svg>
+
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
