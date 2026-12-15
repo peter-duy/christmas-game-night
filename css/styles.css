@@ -1280,18 +1280,41 @@ button.pchip { box-sizing: content-box; background: none; border: 0; font: inher
 
 .pchip__face:has(>.sprite) img,.pchip__face:has(>.sprite) video,.scanner__face:has(>.sprite) img,.scanner__face:has(>.sprite) video{display:none !important}
 
-#cinematicIntro{position:fixed;inset:0;z-index:999;background:#071a12;color:#fff3d6;display:grid;place-items:center;overflow:hidden;transition:opacity .8s}
-#cinematicIntro.done{opacity:0;pointer-events:none}
-.ci-panel{position:absolute;top:0;bottom:0;width:50%;background:linear-gradient(160deg,#0b2e1f,#123f2e);transition:transform 1s}
-.ci-panel.left{left:0}.ci-panel.right{right:0}
-#cinematicIntro.done .left{transform:translateX(-100%)}#cinematicIntro.done .right{transform:translateX(100%)}
-.ci-title{position:relative;text-align:center;font-weight:900;font-size:clamp(42px,10vw,110px);line-height:.9;letter-spacing:.02em}
-.ci-title span{display:block;overflow:hidden;animation:ciUp 1s both}.ci-title span:nth-child(2){color:#e8b64c;animation-delay:.25s}.ci-title span:nth-child(3){color:#d33;animation-delay:.5s}
-@keyframes ciUp{from{transform:translateY(110%);opacity:0}to{transform:none;opacity:1}}
-.ci-logo{position:absolute;top:12%;font-size:72px;color:#e8b64c;text-shadow:0 0 30px #e8b64c;animation:ciShine 1.6s infinite alternate}
-@keyframes ciShine{from{transform:scale(1) rotate(-4deg)}to{transform:scale(1.15) rotate(4deg)}}
-.ci-code{position:absolute;bottom:16%;background:#0a0f0d;border:1px solid #2a5;padding:14px 18px;border-radius:12px;font-family:monospace;color:#8f8;white-space:nowrap;overflow:hidden;animation:ciType 2.4s steps(40) both}
-@keyframes ciType{from{width:0}to{width:min(520px,86vw)}}
-.ci-bar{position:absolute;bottom:10%;width:min(520px,80vw);height:8px;background:#234;border-radius:99px;overflow:hidden}.ci-bar i{display:block;height:100%;background:linear-gradient(90deg,#d33,#e8b64c,#2a5);animation:ciLoad 4.8s linear both}
+#cinematicIntro{position:fixed;inset:0;z-index:999;color:#fff3d6;overflow:hidden;font-family:inherit}
+#cinematicIntro[hidden]{display:none}
+.ci-panel{position:absolute;top:0;bottom:0;width:50.5%;background:radial-gradient(120% 90% at 50% 0%,#175c40 0%,#0b2e1f 55%,#04150d 100%);transition:transform 1.05s cubic-bezier(.76,0,.24,1)}
+.ci-panel--left{left:0}.ci-panel--right{right:0}
+#cinematicIntro.done .ci-panel--left{transform:translateX(-102%)}
+#cinematicIntro.done .ci-panel--right{transform:translateX(102%)}
+.ci-stage{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;transition:opacity .55s,transform .55s}
+.ci-stage--loading{opacity:0;pointer-events:none;transform:scale(.96)}
+#cinematicIntro.loading .ci-stage--title{opacity:0;transform:translateY(-24px);pointer-events:none}
+#cinematicIntro.loading .ci-stage--loading{opacity:1;transform:none}
+#cinematicIntro.done .ci-stage{opacity:0}
+.ci-kicker{letter-spacing:.32em;font-size:clamp(11px,2.4vw,17px);text-align:center;font-weight:800;color:#e8b64c;margin:0;animation:ciFade .8s .15s both}
+.ci-title{margin:0;font-weight:950;line-height:.88;letter-spacing:.01em;text-transform:uppercase}
+.ci-title span{display:block;overflow:hidden;animation:ciUp .95s cubic-bezier(.22,1,.36,1) both}
+.ci-title span:nth-child(1){font-size:clamp(28px,5vw,54px);color:#fff3d6}
+.ci-title span:nth-child(2){font-size:clamp(46px,10.5vw,118px);color:#e8b64c;animation-delay:.22s;text-shadow:0 6px 34px rgba(232,182,76,.35)}
+.ci-title span:nth-child(3){font-size:clamp(46px,10.5vw,118px);color:#e23b3b;animation-delay:.44s;text-shadow:0 6px 34px rgba(226,59,59,.35)}
+@keyframes ciUp{from{transform:translateY(112%);opacity:0}to{transform:none;opacity:1}}
+@keyframes ciFade{from{opacity:0}to{opacity:1}}
+.ci-code{width:min(560px,92vw);text-align:left;background:rgba(4,12,8,.92);border:1px solid rgba(232,182,76,.45);border-radius:14px;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.5);animation:ciCodeIn .8s .75s both}
+@keyframes ciCodeIn{from{opacity:0;transform:translateY(34px)}to{opacity:1;transform:none}}
+.ci-code__bar{display:flex;gap:7px;align-items:center;padding:9px 12px;background:rgba(255,255,255,.06);font:12px ui-monospace,monospace;color:#b9c9bd}
+.ci-code__bar i{width:11px;height:11px;border-radius:50%;background:#e23b3b}.ci-code__bar i:nth-child(2){background:#e8b64c}.ci-code__bar i:nth-child(3){background:#35b36b}
+.ci-code pre{margin:0;padding:14px 16px;overflow:hidden;font:13px/1.65 ui-monospace,SFMono-Regular,monospace;color:#d8e8dc;white-space:pre-wrap}
+.ci-code b{color:#7ee2a8}.ci-code em{color:#e8b64c;font-style:normal}
+.ci-logo{width:clamp(110px,22vw,180px);filter:drop-shadow(0 0 34px rgba(232,182,76,.55));animation:ciLogoIn 1s cubic-bezier(.22,1,.36,1) both,ciFloat 1.8s ease-in-out infinite alternate}
+.ci-logo__glare{opacity:0;animation:ciGlare 1.7s ease-in-out infinite}
+@keyframes ciLogoIn{from{opacity:0;transform:scale(.55) rotate(-14deg)}to{opacity:1;transform:none}}
+@keyframes ciFloat{from{margin-top:0}to{margin-top:-10px}}
+@keyframes ciGlare{0%,55%{opacity:0;transform:translateX(-46px)}70%{opacity:.75}100%{opacity:0;transform:translateX(46px)}}
+.ci-status{margin:0;font-weight:800;letter-spacing:.08em}
+.ci-bar{width:min(520px,82vw);height:9px;background:rgba(255,255,255,.16);border-radius:99px;overflow:hidden}
+.ci-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#e23b3b,#e8b64c,#35b36b)}
+#cinematicIntro.loading .ci-bar i{animation:ciLoad 2.25s linear both}
 @keyframes ciLoad{from{width:0}to{width:100%}}
-#ciSkip{position:absolute;right:18px;bottom:18px}#ciReplay{position:absolute;left:18px;bottom:18px}
+#ciSkip{position:absolute;right:18px;bottom:18px;z-index:2;border:1px solid rgba(255,243,214,.5);background:rgba(0,0,0,.35);color:#fff3d6;border-radius:99px;padding:10px 16px;font-weight:800;cursor:pointer}
+#ciReplay{position:fixed;left:14px;bottom:14px;z-index:998;border:1px solid rgba(232,182,76,.65);background:rgba(4,21,13,.82);color:#fff3d6;border-radius:99px;padding:9px 14px;font-weight:800;cursor:pointer}
+@media (prefers-reduced-motion:reduce){#cinematicIntro *{animation:none!important;transition:none!important}}
