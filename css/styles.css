@@ -1264,3 +1264,9 @@ button.pchip { box-sizing: content-box; background: none; border: 0; font: inher
 
 :root{--lineup-h:clamp(110px,22vh,220px)}
 .pchip__face img{object-fit:contain !important;background:#123f2e}
+
+.sprite{position:absolute;inset:0;background-size:300% 100%;background-repeat:no-repeat;animation:spriteIdle 1.2s steps(3) infinite;image-rendering:pixelated;z-index:3}
+@keyframes spriteIdle{from{background-position:0% 0}to{background-position:150% 0}}
+.pchip__face img{opacity:0}
+.lineup .pchip{animation:spriteBob 1.6s ease-in-out infinite alternate}
+@keyframes spriteBob{from{transform:translateY(0)}to{transform:translateY(-6px)}}
