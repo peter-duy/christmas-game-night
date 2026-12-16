@@ -2,6 +2,14 @@
 
 Built Dec 15, 2026 on Kevin's "finish everything at once" brief and his three corrections of the same evening: the four new games are played for real in the room, Christmas Touchdowns is out, and the script is listed ready for the ElevenLabs API. One push. This note is the record of what changed, what was decided, how it was checked, and what to check on the live site after the push. Cache version: 17.
 
+## v18 update (Dec 15, 2026, late): five games changed. This section wins over anything older on this page.
+
+- **Game 1, Santa Says: head-to-head grab heats.** A heat puts the same number of players from each team, up to four a side, in a ring around small items, one fewer than the players. The app calls the ten commands and ends every burst with a grab; one grab in four is a trap. After a true "Santa says grab" the host taps whoever came up empty and takes one item away; anyone who moves on a trap is tapped out too. Last one in wins the heat. One heat, or two heats won by the same team: that team takes 7, the other 3. Two heats won by different teams: the two winners play a final for it. Heat structure by team size: 2, 3 or 4 a side is one heat; 5 is 3 v 3 and 2 v 2; 6 is 3 v 3 twice; 7 is 4 v 4 and 3 v 3; 8 is 4 v 4 twice. With teams one apart (5 v 4, 6 v 5, 7 v 6) the heats are the same as for the larger team and one player of the smaller team, picked by the app, plays in both heats, so every heat is even and everyone plays.
+- **Game 5, Team Tic Tac Toe: winner only.** The teams play the cup-flip relay on the floor board by themselves. The host taps one button when it is over: Santa wins 7-3, Draw 5 each, or Grinch wins 7-3. No flipper prompts, no Next flipper, no board clock, no extra boards.
+- **Game 6 is now called Ball Roll.** Same game, same scoring.
+- **Game 7 is now Chopstick Cup.** Players use chopsticks to move items from the pile into their team's cup. Fifteen seconds per person, a count after every pair entered by the host, the app keeps the tally and splits the ten by items per player. No cups on hands, no bowls.
+- **Game 9, Grab the Mic.** The app picks the singer and shows a word. The word is only a spark and does not have to be sung. The singer gets ten seconds to think, then sings three words of any real song. No song, a repeated song or silence gives the other team one five-second steal. Songs landed split the ten.
+
 ## What the night is now
 
 | # | Game | How the 10 points are shared | What is new |
@@ -11,8 +19,8 @@ Built Dec 15, 2026 on Kevin's "finish everything at once" brief and his three co
 | 3 | Match the Cup | 2 a pair, 2 bonus for most pairs, 2-2 is 5-5 | 8 boxes, 4 pairs (Kevin's approved rule) |
 | 4 | Candy Cane Sniper | Split by team hit rate | unchanged |
 | 5 | Team Tic Tac Toe | Most boards 7-3, level 5-5 | new, played on a real grid |
-| 6 | Ping Pong Roll | Split by each team's average roll | new, played on a real table |
-| 7 | Cup Hands | Split by items per player | new, a real relay |
+| 6 | Ball Roll | Split by each team's average roll | new, played on a real table |
+| 7 | Chopstick Cup | Split by items per player | new, a real relay |
 | 8 | Wrap a Teammate | Host judges: 7-3, or 5-5 | new |
 | 9 | Grab the Mic | Split by words sung | The app names the singer; 20 shuffled words |
 
@@ -20,11 +28,11 @@ Nine games, ten points each, 90 in all. Christmas Touchdowns is removed from the
 
 ### The four room games: the app is the host's clipboard, not the game
 
-Team Tic Tac Toe, Ping Pong Roll, Cup Hands and Wrap a Teammate are physical. For each one the app does only this: the animated rules, who is up, a clock where the game has one, and score entry or a tap for the winner. It then splits the ten points. There is no board, table, lane or bowl to play on the screen. The small pictures in the rules demo show how the game is played in the room; they are instructions, not a game.
+Team Tic Tac Toe, Ball Roll, Chopstick Cup and Wrap a Teammate are physical. For each one the app does only this: the animated rules, who is up, a clock where the game has one, and score entry or a tap for the winner. It then splits the ten points. There is no board, table, lane or bowl to play on the screen. The small pictures in the rules demo show how the game is played in the room; they are instructions, not a game.
 
 ### Why Games 5 to 8 are in this order
 
-1. **One table, set once.** Tic Tac Toe (flip cups on its edge), Ping Pong Roll (the taped zones) and Cup Hands (the pile and bowls) all happen at the same table, back to back. The zones are taped before the show and nothing has to be moved but cups, a ball and two bowls.
+1. **One table, set once.** Tic Tac Toe (flip cups on its edge), Ball Roll (the taped zones) and Chopstick Cup (the pile and bowls) all happen at the same table, back to back. The zones are taped before the show and nothing has to be moved but cups, a ball and two bowls.
 2. **The cups carry through.** The eight Match the Cup cups come back as the two flip cups in Game 5 and the four hand cups in Game 7. Ten identical cups cover the night.
 3. **The room builds.** A thinking game (5), a quiet skill game (6), a frantic relay (7), then the loud messy one (8).
 4. **The mess comes last, the finale needs nothing.** Wrap a Teammate leaves paper everywhere, so it is eighth. Grab the Mic needs a microphone and nothing else, so the clean-up happens behind it.
@@ -45,12 +53,12 @@ Team Tic Tac Toe, Ping Pong Roll, Cup Hands and Wrap a Teammate are physical. Fo
 - **Scoring (Kevin's split):** most boards won 7, other team 3; boards level (which includes every board drawn) 5 each. With one board that is exactly "host taps the winner: 7-3, or draw 5-5". Paid once, at the end.
 - MVP: 2 to the flipper whose turn it was when their team won the board. The app cannot credit single markers because it does not see them.
 
-### Game 6, Ping Pong Roll (real table)
+### Game 6, Ball Roll (real table)
 - Everyone rolls once, teams alternating. The app names the roller. The host taps what the roll scored: Off: 0, 1 point, 2 points or 3 points. The screen shows the last roll and the running tally, nothing else.
 - **Scoring:** each team's points are divided by its number of rollers, and the ten points are split in proportion to those two averages (largest remainder, so it is always exactly ten). Level averages are 5-5. Nobody scoring is 5-5.
 - MVP: 1 for a two, 2 for a three.
 
-### Game 7, Cup Hands (real relay)
+### Game 7, Chopstick Cup (real relay)
 - One player from each team at a time, side by side, fifteen seconds each on the app's clock. With unequal teams the larger team's last players go alone.
 - The item is the host's choice. The announcer says so and gives marshmallows as the example.
 - After every pair the host counts what each of the two players carried and enters both numbers (0 to 99). The app reads them out, adds them to the two team tallies, which stay on screen, and calls the next pair. The app does the adding; the host never totals anything.
@@ -101,7 +109,7 @@ Kevin's correction of Dec 15: Arwen is "Arwen" everywhere, with no last name sho
 - `docs/elevenlabs-cues.json` is the same list as one record per line for the API: id, exact text, status (`new`, `re-record` or `unchanged`, measured against the 197-line list on main), whether to generate it, and the exact text and target file name of every clip. It lists 293 clips: the fixed lines the app speaks, plus every variant of the lines whose placeholders only take fixed values (the two team names, the Santa Says commands, the nine game titles and their supplies, the eight box letters). Lines with a contestant's name or a number stay with the device voice. It also lists every removed line, Touchdowns included, so none of them is generated. There is no key in the file and none is needed to read it.
 - `docs/announcer-script.md` has the same 305 lines with trigger, caption, animation and delivery notes.
 - No audio was generated here. The device voice speaks everything until clips are added to `assets/audio/` and listed in `assets/audio/manifest.json`.
-- Cue ids follow the game number. `GAME5-` is Team Tic Tac Toe, `GAME6-` Ping Pong Roll, `GAME7-` Cup Hands, `GAME8-` Wrap a Teammate, `GAME9-` Grab the Mic. On main `GAME5-` was Touchdowns and `GAME6-` was Grab the Mic, so any take made under those ids from the old list is for a different line; the JSON marks each of them `re-record` and shows the old words.
+- Cue ids follow the game number. `GAME5-` is Team Tic Tac Toe, `GAME6-` Ball Roll, `GAME7-` Chopstick Cup, `GAME8-` Wrap a Teammate, `GAME9-` Grab the Mic. On main `GAME5-` was Touchdowns and `GAME6-` was Grab the Mic, so any take made under those ids from the old list is for a different line; the JSON marks each of them `re-record` and shows the old words.
 - Two ids were renamed so the script file can hold them: `APP-DRAFT-ROSTER-A` and `-B` are now `APP-DRAFT-ROSTER-01` and `-02`.
 
 ## Files in this push
@@ -125,7 +133,7 @@ Kevin's correction of Dec 15: Arwen is "Arwen" everywhere, with no last name sho
 | `docs/player-flow.md` | Arwen listed under one name; entry asks for a name, not a full name |
 | `docs/verify-m1.mjs`, `verify-m2.mjs` | Extended for nine games, the room games, the API list and the name correction |
 | `music.js` | Comments only: which game uses which track (the app does not load this file) |
-| `assets/music/README-music-links-and-credits.md` | The "use it for" column only: track 06 is Ping Pong Roll, track 07 is Game 9 |
+| `assets/music/README-music-links-and-credits.md` | The "use it for" column only: track 06 is Ball Roll, track 07 is Game 9 |
 
 No image, audio or video file changed, and none was added. The music credits table is the only file under `assets/` in this push, and only its game labels changed.
 
@@ -144,5 +152,5 @@ A save from the six-game version: if no game had started, the cast and teams car
 ## Not done, on purpose
 
 - No ElevenLabs audio. peet generates it from `docs/elevenlabs-cues.json` with his own key.
-- No new backdrops or music. Tic Tac Toe, Cup Hands and Wrap a Teammate borrow rooms 03, 04 and 02; Ping Pong Roll uses room 06, which the removed game left free. The spare copy `assets/backdrops/backdrop-06-touchdowns.webp` still carries the old name on disk; the app does not load it and it is the team's file to rename or delete.
+- No new backdrops or music. Tic Tac Toe, Chopstick Cup and Wrap a Teammate borrow rooms 03, 04 and 02; Ball Roll uses room 06, which the removed game left free. The spare copy `assets/backdrops/backdrop-06-touchdowns.webp` still carries the old name on disk; the app does not load it and it is the team's file to rename or delete.
 - No way to remove a contestant mid-night was added (there was none before either).

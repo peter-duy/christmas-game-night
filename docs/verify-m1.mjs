@@ -376,7 +376,7 @@ await test('no decision in 30 seconds: the app picks, the same way after a refre
 head('6. A whole night, start to finale');
 await test('nine full games with real scoring, one sold, two swaps: finale totals reconcile with the ledger', () => {
   let s = locked(12, 'night'); const push = (x, split) => { let y = x; for (const t of ['A', 'B']) if (split[t] > 0) y = award(y, t, split[t]); return y; };
-  const results = [G.santaSaysPoints('A'), G.rpsPoints('B', 'A', ['A', 'B']), G.matchTheCupPoints(3, 1), G.sniperPoints(7, 18, 11, 18), G.ticTacToePoints(1, 0), G.pingPongPoints(9, 6, 11, 6), G.cupHandsPoints(40, 6, 31, 6), G.wrapPoints(null), G.micPoints(5, 3)];
+  const results = [G.santaSaysPoints('A'), G.rpsPoints('B', 'A', ['A', 'B']), G.matchTheCupPoints(3, 1), G.sniperPoints(7, 18, 11, 18), G.winnerSplit('A'), G.pingPongPoints(9, 6, 11, 6), G.cupHandsPoints(40, 6, 31, 6), G.wrapPoints(null), G.micPoints(5, 3)];
   let expected = { A: 0, B: 0 };
   for (let g = 0; g < S.GAME_COUNT; g++) {
     s = intoPlay(s, g === 2 ? 'ACCEPT' : 'REFUSE');
@@ -391,7 +391,7 @@ await test('nine full games with real scoring, one sold, two swaps: finale total
   console.log(`        ledger rows ${s.scoreEvents.length}, final ${S.TEAMS.A.name} ${sb.A} - ${S.TEAMS.B.name} ${sb.B}, per game ${sb.rounds.map((r) => `${r.A}-${r.B}${r.sold ? ' (sold)' : ''}`).join(', ')}`);
 });
 await test('with nothing sold and every point claimed the night is exactly 90', () => {
-  let s = locked(8, 'full'); const full = [G.santaSaysPoints('B'), G.rpsPoints('A', 'B', ['A', 'B']), G.matchTheCupPoints(1, 3), G.sniperPoints(1, 12, 9, 12), G.ticTacToePoints(2, 1), G.pingPongPoints(0, 4, 7, 4), G.cupHandsPoints(12, 4, 12, 4), G.wrapPoints('B'), G.micPoints(8, 0)];
+  let s = locked(8, 'full'); const full = [G.santaSaysPoints('B'), G.rpsPoints('A', 'B', ['A', 'B']), G.matchTheCupPoints(1, 3), G.sniperPoints(1, 12, 9, 12), G.winnerSplit('A'), G.pingPongPoints(0, 4, 7, 4), G.cupHandsPoints(12, 4, 12, 4), G.wrapPoints('B'), G.micPoints(8, 0)];
   for (let g = 0; g < S.GAME_COUNT; g++) { eq(full[g].A + full[g].B, 10, `game ${g + 1} is worth ten`); s = intoPlay(s); for (const t of ['A', 'B']) if (full[g][t]) s = award(s, t, full[g][t]); s = finish(s); if (g < S.GAME_COUNT - 1) s = interlude(s); }
   eq(S.scoreboard(s).A + S.scoreboard(s).B, 90, 'ninety'); eq([S.NIGHT_TOTAL, S.GAME_COUNT, S.GAME_ORDER.length], [90, 9, 9], 'the constants agree'); eq(S.GAME_ORDER, ['SANTA_SAYS', 'RPS', 'MATCH_THE_CUP', 'SNIPER', 'TIC_TAC_TOE', 'PING_PONG', 'CUP_HANDS', 'WRAP', 'GRAB_THE_MIC'], 'the order of the night');
 });
@@ -400,7 +400,7 @@ await test('winner stage (finale hook): final teams after swaps, winners only on
   let s = locked(12, 'podium'); const before = S.winnerStage(s);
   eq([before.ready, before.winner, before.podium.length, before.betrayals.length], [false, null, 0, 0], 'nothing is decided before the night is played');
   const draftSide = Object.fromEntries(s.players.map((p) => [p.id, p.teamId]));
-  const results = [G.santaSaysPoints('A'), G.rpsPoints('B', 'A', ['A', 'B']), G.matchTheCupPoints(3, 1), G.sniperPoints(7, 18, 11, 18), G.ticTacToePoints(1, 0), G.pingPongPoints(9, 6, 11, 6), G.cupHandsPoints(40, 6, 31, 6), G.wrapPoints(null), G.micPoints(5, 3)];
+  const results = [G.santaSaysPoints('A'), G.rpsPoints('B', 'A', ['A', 'B']), G.matchTheCupPoints(3, 1), G.sniperPoints(7, 18, 11, 18), G.winnerSplit('A'), G.pingPongPoints(9, 6, 11, 6), G.cupHandsPoints(40, 6, 31, 6), G.wrapPoints(null), G.micPoints(5, 3)];
   for (let g = 0; g < S.GAME_COUNT; g++) {
     s = intoPlay(s, g === 2 ? 'ACCEPT' : 'REFUSE'); const sale = s.rounds[g].sale;
     const split = sale ? { A: 0, B: 0, [S.otherTeam(sale.sellerTeamId)]: G.scaleSold(results[g][S.otherTeam(sale.sellerTeamId)]) } : results[g];
@@ -489,7 +489,7 @@ await test('every game’s scoring, checked exhaustively: never above 10, exactl
   }
   eq([G.sniperPoints(0, 9, 0, 9), G.sniperPoints(3, 9, 9, 9), G.sniperPoints(9, 9, 0, 9)], [{ A: 5, B: 5 }, { A: 2, B: 8 }, { A: 10, B: 0 }], 'sniper spot checks');
   // Games 5 to 9: every outcome is exactly ten, level is 5-5, and the split never rewards headcount.
-  for (let a = 0; a <= 4; a++) for (let b = 0; b <= 4; b++) { const p = G.ticTacToePoints(a, b); eq(p, a === b ? { A: 5, B: 5 } : a > b ? { A: 7, B: 3 } : { A: 3, B: 7 }, `tic tac toe ${a}-${b}`); }
+  eq([G.winnerSplit('A'), G.winnerSplit('B'), G.winnerSplit(null)], [{ A: 7, B: 3 }, { A: 3, B: 7 }, { A: 5, B: 5 }], 'tic tac toe: the winner 7-3, a draw 5-5');
   eq([G.wrapPoints('A'), G.wrapPoints('B'), G.wrapPoints(null)], [{ A: 7, B: 3 }, { A: 3, B: 7 }, { A: 5, B: 5 }], 'wrap');
   let splits = 0;
   for (let na = 1; na <= 8; na++) for (let nb = 1; nb <= 8; nb++) for (let a = 0; a <= na * 3; a++) for (let b = 0; b <= nb * 3; b++) {
@@ -575,10 +575,10 @@ await test('verifier: refuses every other code and every codeless frame', () => 
 
 /* ============================== 3. ANNOUNCER ============================== */
 head('10. Script, captions, cue ids');
-await test('305 scripted cues, read from docs/elevenlabs-lines.txt with no drift; nothing is spoken that is not in the script file', () => {
-  eq(Object.keys(A.SCRIPT).length, 305, 'cue count');
+await test('303 scripted cues, read from docs/elevenlabs-lines.txt with no drift; nothing is spoken that is not in the script file', () => {
+  eq(Object.keys(A.SCRIPT).length, 303, 'cue count');
   const path = join(root, 'docs', 'elevenlabs-lines.txt');
-  if (existsSync(path)) { const rows = readFileSync(path, 'utf8').split(/\r?\n/); let n = 0; for (let i = 0; i < rows.length; i++) if (A.SCRIPT[rows[i].trim()] !== undefined) { eq(A.SCRIPT[rows[i].trim()], rows[i + 1].trim(), rows[i].trim()); n++; } eq(n, 305, 'all cues compared'); }
+  if (existsSync(path)) { const rows = readFileSync(path, 'utf8').split(/\r?\n/); let n = 0; for (let i = 0; i < rows.length; i++) if (A.SCRIPT[rows[i].trim()] !== undefined) { eq(A.SCRIPT[rows[i].trim()], rows[i + 1].trim(), rows[i].trim()); n++; } eq(n, 303, 'all cues compared'); }
   eq(Object.keys(A.APP_CUES), [], 'every line, the APP- host prompts included, now lives in the script file');
   ok(Object.keys(A.SCRIPT).filter((id) => id.startsWith('APP-')).length >= 50, 'the host prompts are in the script');
   eq(A.line('ENTRY-07', { entered_name: 'Bob Smith' }).caption, 'You don’t look like Bob Smith?'.replace('’', "'"), 'the mismatch line, word for word');
@@ -624,29 +624,41 @@ const L = (text, cueId = 'T-01') => ({ cueId, caption: text, speech: text, clipK
 
 await test('docs/elevenlabs-cues.json, the list for the ElevenLabs API: every cue with its exact text, a status and exact file names; removed lines can never be generated; no key in it', () => {
   const raw = readFileSync(join(root, 'docs', 'elevenlabs-cues.json'), 'utf8'); const doc = JSON.parse(raw);
-  ok(!/api[_-]?key|xi-api|authorization|bearer |\bsk_[a-z0-9]{8,}|\b[a-f0-9]{32,}\b/i.test(raw), 'something that looks like an API key is in the file'); eq(doc.voice, 'Elder Rowan', 'voice');
+  ok(!/api[_-]?key|xi-api|authorization|bearer |\bsk_[a-z0-9]{8,}|\b[a-f0-9]{32,}\b/i.test(raw), 'something that looks like an API key is in the file'); eq(doc.voice, 'Grandfather Joe', 'voice');
   eq(doc.cues.map((c) => c.id), Object.keys(A.SCRIPT), 'the same cues in the same order as the script'); ok(doc.cues.every((c) => c.text === A.SCRIPT[c.id]), 'a text differs from the script');
   ok(doc.cues.every((c) => ['new', 're-record', 'unchanged'].includes(c.status)), 'a status is missing'); eq(doc.counts.new + doc.counts['re-record'] + doc.counts.unchanged, doc.cues.length, 'status counts');
   const notSpoken = ['OPEN-03', 'SWAP-02', 'FINALE-12', 'FINALE-13', 'SYS-02', 'SYS-03', 'SYS-04', 'SYS-07', 'SYS-08']; const files = []; let fixed = 0;
   for (const c of doc.cues) {
     const keys = [...c.text.matchAll(/\{([a-z_]+)\}/g)].map((m) => m[1]); eq(c.generate, c.files.length > 0, `${c.id}: generate and files disagree`);
     if (notSpoken.includes(c.id)) { eq(c.files, [], `${c.id} is not spoken and must not be generated`); continue; }
-    if (!keys.length) { eq(c.files, [{ text: c.text, file: `assets/audio/${c.id}.mp3` }], `${c.id}: a fixed line is one clip named after its id`); fixed++; }
+    if (!keys.length) { eq(c.files.map((f) => [f.text, f.file]), [[c.text, `assets/audio/${c.id}.mp3`]], `${c.id}: a fixed line is one clip named after its id`); fixed++; }
     for (const f of c.files) {
       ok(!/[{}]/.test(f.text), `${c.id}: a placeholder is left in "${f.text}"`); files.push(f.file);
       if (keys.length) { const l = A.line(c.id, f.values); eq([f.text, f.file.toLowerCase()], [l.speech, `assets/audio/${l.clipKeys[0]}.mp3`], `${c.id}: not the words or the file name the app uses for ${JSON.stringify(f.values)}`); ok(f.file.startsWith(`assets/audio/${c.id}__`), `${c.id}: file name case`); }
     }
     if (keys.length && !c.generate) ok(keys.some((k) => !['team', 'other_team', 'winning_team', 'losing_team', 'command', 'letter', 'supplies', 'game_title', 'game_number_words'].includes(k)), `${c.id} only takes fixed values and should have its variants listed`);
   }
-  eq(new Set(files).size, files.length, 'two clips share a file name'); eq([doc.counts.files, doc.counts.cues, fixed], [files.length, 305, 223 - notSpoken.filter((id) => !A.SCRIPT[id].includes('{')).length], 'counts');
+  eq(new Set(files).size, files.length, 'two clips share a file name'); eq([doc.counts.files, doc.counts.cues, fixed], [files.length, 303, 223 - notSpoken.filter((id) => !A.SCRIPT[id].includes('{')).length], 'counts');
   const count = (id) => doc.cues.find((c) => c.id === id).files.length;
   eq([count('GAME5-RESULT-01'), count('APP-ROUND-SOLD-01'), count('APP-SANTA-TRAP-01'), count('APP-SANTA-SAYS-01'), count('APP-HUB-NEXT-01'), count('APP-HUB-SUPPLIES-01'), count('GAME3-LIVE-02')], [2, 0, G.SANTA_COMMANDS.length, G.SANTA_COMMANDS.length - 4, S.GAME_COUNT, S.GAME_COUNT, G.CUP_LETTERS.length], 'variants: both teams, every command, every game, every box');
   for (const g of Object.values(G.GAMES)) ok(doc.cues.find((c) => c.id === 'APP-HUB-NEXT-01').files.some((f) => f.text.includes(g.title)), `${g.title} has no "up next" clip`);
-  // Removed lines: an id that is gone is not in the script; an id that was given to another game now says something else.
+  // Removed lines are not in the script, and nothing left to generate mentions a game or a rule that is gone.
   const texts = new Set(doc.cues.flatMap((c) => c.files.map((f) => f.text)));
-  for (const r of doc.removed) { ok(r.id_reused ? A.SCRIPT[r.id] !== undefined && A.SCRIPT[r.id] !== r.text : A.SCRIPT[r.id] === undefined, `${r.id}: removed, but still the same line in the script`); ok(!texts.has(r.text) || !/touchdown|inch/i.test(r.text), `${r.id}: a removed Touchdowns line would be generated`); }
-  ok(doc.removed.filter((r) => /Touchdowns/.test(r.was)).length >= 20, 'the Touchdowns lines are listed as removed'); ok(![...texts].some((t) => /touchdown|inches/i.test(t)), 'a clip to generate still mentions Touchdowns or inches');
-  console.log(`        ${doc.cues.length} cues: ${doc.counts.new} new, ${doc.counts['re-record']} re-record, ${doc.counts.unchanged} unchanged; ${files.length} clips to make from ${doc.cues.filter((c) => c.generate).length} cues; ${doc.removed.length} removed`);
+  for (const r of doc.removed) ok(A.SCRIPT[r.id] === undefined, `${r.id}: removed, but still in the script`);
+  for (const gone of ['GAME5-RULES-05', 'GAME5-LIVE-01', 'GAME5-LIVE-02', 'GAME5-LIVE-03', 'GAME5-LIVE-04', 'GAME5-RESULT-03']) ok(doc.removed.some((r) => r.id === gone), `${gone} is not listed as removed`);
+  ok(![...texts].some((t) => /touchdown|inches|ping pong|cup hands|next flipper/i.test(t)), 'a clip to generate still uses an old name');
+  // What peet does for this version: generate_now is every clip that is new or whose words changed, delete_files is every clip no longer wanted.
+  const onMain = existsSync(join(root, 'assets', 'audio', 'manifest.json')) ? new Set(JSON.parse(readFileSync(join(root, 'assets', 'audio', 'manifest.json'), 'utf8')).clips.map((f) => `assets/audio/${f}`)) : null;
+  eq(doc.generate_now.map((g) => g.file).sort(), doc.cues.flatMap((c) => c.files.filter((f) => !f.have).map((f) => f.file)).sort(), 'generate_now is exactly the files not marked "have"');
+  ok(doc.generate_now.every((g) => g.text && !/[{}]/.test(g.text) && files.includes(g.file)), 'a generate_now entry is incomplete'); eq(doc.counts.have + doc.counts.generate_now, files.length, 'have + generate_now');
+  ok(doc.delete_files.every((f) => !files.includes(f)), 'a wanted clip is on the delete list');
+  for (const id of ['GAME1-GRAB-01', 'GAME1-GRAB-02', 'APP-SANTA-GRAB-01', 'GAME9-LIVE-04', 'GAME6-TITLE-01', 'GAME7-TITLE-01', 'GAME9-RULES-01', 'GAME5-SCORE-01']) ok(doc.generate_now.some((g) => g.id === id), `${id} should be generated for this version`);
+  ok(doc.generate_now.some((g) => /Ball Roll/.test(g.text) && g.id === 'APP-HUB-NEXT-01') && doc.generate_now.some((g) => /Chopstick Cup/.test(g.text) && g.id === 'APP-HUB-NEXT-01'), 'the up-next lines of the renamed games are regenerated');
+  ok(!doc.generate_now.some((g) => g.id === 'OPEN-01' || g.id === 'GAME3-RULES-01'), 'an untouched line is on the generate list');
+  // The app holds back exactly the clips whose words changed, until the manifest is marked as regenerated.
+  eq([...A.REWORDED_CLIPS].sort(), doc.generate_now.filter((g) => g.why === 'words changed').map((g) => g.file.split('/').pop().replace(/\.mp3$/, '').toLowerCase()).sort(), 'the held-back clips are the reworded ones'); eq(A.CLIP_WORDS, 'v18', 'wording version'); ok(doc.how_to_use.some((x) => x.includes('"words": "v18"')), 'the cue list tells peet to mark the manifest');
+  if (onMain && onMain.size > 100) { ok(doc.cues.every((c) => c.files.every((f) => !f.have || onMain.has(f.file))), 'a clip marked "have" is not in assets/audio'); ok(doc.delete_files.every((f) => onMain.has(f)), 'the delete list names a file that is not there'); }
+  console.log(`        ${doc.cues.length} cues: ${doc.counts.new} new, ${doc.counts['re-record']} re-record, ${doc.counts.unchanged} unchanged; ${files.length} clips in all, ${doc.counts.have} on main, ${doc.counts.generate_now} to generate, ${doc.delete_files.length} to delete; ${doc.removed.length} cues removed`);
 });
 
 head('11. AudioDirector (fake speech, virtual clock)');
@@ -684,6 +696,50 @@ await test('voice choice: saved voice, else local en-US, else local English, els
   const v = (name, lang, local = true, isDefault = false) => ({ uri: name, name, lang, local, isDefault });
   const list = [v('Zarvox', 'en-US'), v('Thomas', 'fr-FR', true, true), v('Daniel', 'en-GB'), v('Samantha', 'en-US'), v('Google US English', 'en-US', false), v('Ava (Premium)', 'en-US')];
   eq([A.pickVoice(list, null).name, A.pickVoice(list, 'Daniel').name, A.pickVoice(list.slice(0, 3), null).name, A.pickVoice([list[1]], null).name, A.pickVoice([], null)], ['Ava (Premium)', 'Daniel', 'Daniel', 'Thomas', null], 'choices');
+});
+
+await test('recorded variants: a whole-line clip first, then several takes in rotation, then pieces played in order, then the device voice; Arwen is one name in every key', async () => {
+  // Pieces: fixed stretches are numbered pieces of the cue, placeholders are shared value clips.
+  eq(A.line('ENTRY-04', { nickname: 'Kev' }).segments, ['entry-04.s1', 'val__name__kev'], 'ENTRY-04 in pieces');
+  eq(A.line('BOARD-02', { santa_points_words: 'twenty-six', grinch_points_words: 'twenty-one' }).segments, ['board-02.s1', 'val__say__twenty-six', 'board-02.s2', 'val__say__twenty-one'], 'a score line in pieces');
+  eq(A.line('GAME9-LIVE-01', { nickname: 'Arwen', team: 'Santa' }).segments, ['val__name__arwen', 'game9-live-01.s1', 'val__say__santa'], 'name first, then the fixed words, then the team');
+  eq([A.line('ENTRY-04', { nickname: 'Arwen' }).clipKeys, A.valueClipKey('nickname', 'Arwen'), A.valueClipKey('mvp_nickname', 'Arwen')], [['entry-04__arwen'], 'val__name__arwen', 'val__name__arwen'], 'Arwen is just arwen in every clip key');
+  eq(A.line('OPEN-01').segments, undefined, 'a fixed line has no pieces'); eq(A.line('ENTRY-04').segments, undefined, 'no pieces without the value');
+  const said = (r) => r.log.filter((x) => /^(clip|speak)@/.test(x)).map((x) => x.replace(/^(clip|speak)@\d+:/, '$1 '));
+  // 1. The whole line recorded for this value wins over pieces.
+  const a = rig({ clips: ['entry-04__kev', 'entry-04.s1', 'val__name__kev'] }); await Promise.all([a.director.speak(A.line('ENTRY-04', { nickname: 'Kev' })), a.clk.advance(3000)]); eq(said(a), ['clip entry-04__kev'], 'whole line first');
+  // 2. No whole line: the pieces, in order, as one clip call.
+  const b = rig({ clips: ['entry-04.s1', 'val__name__kev'] }); await Promise.all([b.director.speak(A.line('ENTRY-04', { nickname: 'Kev' })), b.clk.advance(3000)]); eq(said(b), ['clip entry-04.s1,val__name__kev'], 'pieces in order');
+  // 3. A piece is missing: the device voice says the whole line. Never half and half.
+  const c = rig({ clips: ['entry-04.s1'] }); await Promise.all([c.director.speak(A.line('ENTRY-04', { nickname: 'Tali' })), c.clk.advance(9000)]); ok(said(c).length >= 1 && said(c).every((x) => x.startsWith('speak ')) && said(c).join(' ').includes('Tali'), 'a missing piece hands the line to the device voice');
+  // 4. Several takes: all of them come round before any repeats, never the same one twice running, same order every night.
+  const takes = ['open-01', 'open-01~2', 'open-01~3']; const order = async () => { const r = rig({ clips: takes }); for (let i = 0; i < 9; i++) await Promise.all([r.director.speak(A.line('OPEN-01')), r.clk.advance(3000)]); return said(r).map((x) => x.slice(5)); };
+  const o1 = await order(); const o2 = await order(); eq(o1, o2, 'the rotation is the same every time');
+  for (let i = 0; i < 9; i += 3) eq([...o1.slice(i, i + 3)].sort(), takes, `round ${i / 3 + 1} uses every take once`); ok(o1.every((x, i) => i === 0 || x !== o1[i - 1]), 'the same take twice running');
+  const gap = rig({ clips: ['open-01', 'open-01~3'] }); await Promise.all([gap.director.speak(A.line('OPEN-01')), gap.clk.advance(3000)]); await Promise.all([gap.director.speak(A.line('OPEN-01')), gap.clk.advance(3000)]); eq(said(gap), ['clip open-01', 'clip open-01'], 'takes are numbered without gaps: ~3 without ~2 is not used');
+  // 5. Takes of a value variant and of pieces rotate too.
+  const d = rig({ clips: ['game5-result-01__santa', 'game5-result-01__santa~2'] }); for (let i = 0; i < 2; i++) await Promise.all([d.director.speak(A.line('GAME5-RESULT-01', { team: 'Santa' })), d.clk.advance(4000)]); eq(said(d).map((x) => x.slice(5)).sort(), ['game5-result-01__santa', 'game5-result-01__santa~2'], 'two takes of a team variant');
+});
+await test('clips are prepared ahead: a step hands every line it will speak to the clip driver before the first word, with the take it will use; nothing is prepared when the device voice is chosen', async () => {
+  const r = rig({ clips: ['open-01', 'open-01~2', 'open-02', 'entry-04.s1', 'val__name__kev'] }); const asked = []; r.clips.prepare = (keys) => asked.push([...keys]);
+  const seq = { id: 't', beats: [{ line: A.line('OPEN-01') }, { line: A.line('OPEN-02') }, { line: A.line('ENTRY-04', { nickname: 'Kev' }) }, { line: A.line('ENTRY-02') }] };
+  const done = r.runner.run(seq); eq(asked.length, 1, 'one prepare call when the step starts'); eq(asked[0].slice(1), ['open-02', 'entry-04.s1', 'val__name__kev'], 'every recorded line of the step, pieces included; a line with no clip is left out');
+  await Promise.all([done, r.clk.advance(60000)]); const played = r.log.filter((x) => x.startsWith('clip@')).map((x) => x.split(':')[1]); eq(played[0], asked[0][0], 'the take that was prepared is the take that is played'); eq(played.slice(1), ['open-02', 'entry-04.s1,val__name__kev'], 'then the rest');
+  const dv = rig({ clips: ['open-01'], settings: { voiceSource: 'DEVICE' } }); const none = []; dv.clips.prepare = (k) => none.push(k); dv.director.prepare([A.line('OPEN-01')]); eq(none, [], 'device voice chosen: nothing is fetched');
+  const old = rig({ clips: ['open-01'] }); old.director.prepare([A.line('OPEN-01')]); ok(true, 'a clip driver without prepare is fine');
+});
+await test('a beat on its own clock: the scan lasts exactly its length whether the voice is instant, slow, stalled or missing; Freeze holds it and Skip ends it at once', async () => {
+  const scan = (r) => { const at = {}; const seq = { id: 'scan', beats: [{ line: L('Scanning… scanning…', 'ENTRY-03'), fixedMs: 2200, enter: () => (at.scan = r.clk.t) }, { line: L('Identity confirmed.', 'ENTRY-04'), enter: () => (at.reveal = r.clk.t) }], settle: () => (at.settled = r.clk.t) }; return { at, done: r.runner.run(seq) }; };
+  for (const [name, over] of [['clip ready', { clips: ['entry-03'] }], ['clip fails', { clips: ['entry-03'], clipFail: true }], ['no clip, device voice', {}], ['device voice stalls', { mode: 'stall' }], ['device voice never ends', { mode: 'noend' }], ['muted', { settings: { muted: true } }]]) {
+    const r = rig(over); const { at, done } = scan(r); await r.clk.advance(2199); eq([at.scan, at.reveal], [0, undefined], `${name}: still scanning at 2199 ms`); eq(r.captions[0]?.text, 'Scanning… scanning…', `${name}: the caption is up from the first frame`);
+    await r.clk.advance(1); eq(at.reveal, 2200, `${name}: the reveal lands at exactly 2200 ms`); await Promise.all([done, r.clk.advance(30000)]); eq(r.captions.filter((c) => c.text.startsWith('Scanning')).length <= 2 && r.captions.at(-1).text, 'Identity confirmed.', `${name}: the caption follows the screen`);
+  }
+  // Freeze in the middle: the clock stops, and Resume gives the scan the rest of its time, not a fresh start.
+  const f = rig({ clips: ['entry-03'] }); const fs = scan(f); await f.clk.advance(1000); f.runner.pause(); await f.clk.advance(5000); eq(fs.at.reveal, undefined, 'frozen: no reveal'); f.runner.resume(); await f.clk.advance(1199); eq(fs.at.reveal, undefined, 'resumed: 1 ms to go'); await f.clk.advance(2); ok(fs.at.reveal >= 7200 && fs.at.reveal <= 7202, `resumed: the scan finished its remaining time (${fs.at.reveal})`); eq(fs.at.scan, 0, 'the scan was not restarted');
+  // Skip in the middle: straight to the end state.
+  const k = rig({ mode: 'stall' }); const ks = scan(k); await k.clk.advance(300); k.runner.skip(); eq([ks.at.reveal, ks.at.settled, await ks.done], [300, 300, 'skipped'], 'skip lands the reveal at once');
+  // And at 6x test speed the clock scales, which is the only thing that changes it.
+  const fast = rig({}); fast.runner.speed = 4; const fz = scan(fast); await fast.clk.advance(550); eq(fz.at.reveal, 550, 'speed 4: 2200 / 4');
 });
 
 head('12. BeatRunner (one beat list drives voice, caption and screen)');

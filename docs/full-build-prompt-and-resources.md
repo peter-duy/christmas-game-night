@@ -2,9 +2,17 @@
 
 Locked Dec 14, 2026. This is the complete package: what to gather before prompting, the one-shot build prompt, the announcer addendum, and the acceptance checklist. Nothing else is needed.
 
-**Updated Dec 15, 2026 (Kevin): the show is now nine games and 90 points.** Games 1 to 4 keep their order; Team Tic Tac Toe, Ping Pong Roll, Cup Hands and Wrap a Teammate are Games 5 to 8; Grab the Mic is the finale as Game 9. Those four new games are played for real in the room: the app gives the rules, the turn prompts, a clock where needed and score entry, and never a digital version of the game. Santa Says is played in team heats and a final, and in Grab the Mic the app names the singer from a shuffled bank of twenty words. The rules, the props list and the totals below have been brought up to date in place. The full props list with quantities and the reset between games is in [`materials-and-setup.md`](materials-and-setup.md); what changed and why is in [`milestone-3.md`](milestone-3.md).
+**Updated Dec 15, 2026 (Kevin): the show is now nine games and 90 points.** Games 1 to 4 keep their order; Team Tic Tac Toe, Ball Roll, Chopstick Cup and Wrap a Teammate are Games 5 to 8; Grab the Mic is the finale as Game 9. Those four new games are played for real in the room: the app gives the rules, the turn prompts, a clock where needed and score entry, and never a digital version of the game. Santa Says is played in team heats and a final, and in Grab the Mic the app names the singer from a shuffled bank of twenty words. The rules, the props list and the totals below have been brought up to date in place. The full props list with quantities and the reset between games is in [`materials-and-setup.md`](materials-and-setup.md); what changed and why is in [`milestone-3.md`](milestone-3.md).
 
 ---
+
+## V18 update (Dec 15, 2026, late): five games changed. This section wins over anything older on this page.
+
+- **Game 1, Santa Says: head-to-head grab heats.** A heat puts the same number of players from each team, up to four a side, in a ring around small items, one fewer than the players. The app calls the ten commands and ends every burst with a grab; one grab in four is a trap. After a true "Santa says grab" the host taps whoever came up empty and takes one item away; anyone who moves on a trap is tapped out too. Last one in wins the heat. One heat, or two heats won by the same team: that team takes 7, the other 3. Two heats won by different teams: the two winners play a final for it. Heat structure by team size: 2, 3 or 4 a side is one heat; 5 is 3 v 3 and 2 v 2; 6 is 3 v 3 twice; 7 is 4 v 4 and 3 v 3; 8 is 4 v 4 twice. With teams one apart (5 v 4, 6 v 5, 7 v 6) the heats are the same as for the larger team and one player of the smaller team, picked by the app, plays in both heats, so every heat is even and everyone plays.
+- **Game 5, Team Tic Tac Toe: winner only.** The teams play the cup-flip relay on the floor board by themselves. The host taps one button when it is over: Santa wins 7-3, Draw 5 each, or Grinch wins 7-3. No flipper prompts, no Next flipper, no board clock, no extra boards.
+- **Game 6 is now called Ball Roll.** Same game, same scoring.
+- **Game 7 is now Chopstick Cup.** Players use chopsticks to move items from the pile into their team's cup. Fifteen seconds per person, a count after every pair entered by the host, the app keeps the tally and splits the ten by items per player. No cups on hands, no bowls.
+- **Game 9, Grab the Mic.** The app picks the singer and shows a word. The word is only a spark and does not have to be sung. The singer gets ten seconds to think, then sings three words of any real song. No song, a repeated song or silence gives the other team one five-second steal. Songs landed split the ten.
 
 ## PART 1 — RESOURCES YOU NEED BEFORE PROMPTING
 
@@ -47,7 +55,7 @@ Full list with quantities, what is reused from game to game, and the reset betwe
 - Painter's tape: throwing line, a 3 by 3 grid on the floor (the real Tic Tac Toe board), three zones on the table
 - 5 X markers and 5 O markers
 - A table, 2 ping pong balls, 2 bowls
-- Small items to collect in Cup Hands, the host's choice, for example a bag of marshmallows
+- Small items to collect in Chopstick Cup, the host's choice, for example a bag of marshmallows
 - Wrapping paper (2 rolls a team) and tape (1 roll a team), no scissors
 - A microphone or mic prop
 - Optional: small prize for the winning team
@@ -114,7 +122,7 @@ AUDIO HOST
 
 SCORING ECONOMY
 - Fixed 90-point night: each of the nine games has a maximum 10-point pool and may never award outside it. Display the pool before each game and exact points on Score Confirm. No comeback multipliers or rule changes after teams lock. Before Grab the Mic, if the championship is already clinched, announce it and keep scoring unchanged; finale stakes become MVP and pride.
-- Separate MVP ledger that never changes team score: Santa Says heat win 1 and the final 2 more; RPS match win 1 and championship bonus 2; Match the Cup pair 1 to the host-selected decision-maker; Sniper hit 1; Tic Tac Toe 2 to the flipper whose turn it was when their team won a board; Ping Pong Roll 1 for a two and 2 for a three; Cup Hands 2 for the best single turn; Wrap a Teammate 2 to the winning gift, or 1 each on a tie; Mic correct 1 and steal 1. MVP ties are shared. If team scores tie after Grab the Mic, sudden-death Mic word: each team nominates one singer, first clean grab plus correct line wins, wrong or late loses immediately, simultaneous grab replays with a new word.
+- Separate MVP ledger that never changes team score: Santa Says heat win 1 and the final 2 more; RPS match win 1 and championship bonus 2; Match the Cup pair 1 to the host-selected decision-maker; Sniper hit 1; Tic Tac Toe 2 to the flipper whose turn it was when their team won a board; Ball Roll 1 for a two and 2 for a three; Chopstick Cup 2 for the best single turn; Wrap a Teammate 2 to the winning gift, or 1 each on a tie; Mic correct 1 and steal 1. MVP ties are shared. If team scores tie after Grab the Mic, sudden-death Mic word: each team nominates one singer, first clean grab plus correct line wins, wrong or late loses immediately, simultaneous grab replays with a new word.
 
 GAME RULES
 1. SANTA SAYS, 10 points: two team heats and a final. No props, an open floor. Team Santa's heat first with only Team Santa standing, then Team Grinch's heat. The app calls the commands by itself in bursts that get quicker; each command is scheduled only after the current utterance ends or a watchdog expires. Command pool: hands on heads, hands on knees, touch your nose, touch your shoulders, hands in the air, touch the floor, spin around, clap twice, point at Santa, freeze. About one command in three is a trap (no "Santa says"), no command repeats consecutively, and a stage always opens with a true "hands on heads". A player who moves on a trap, or obeys too slowly, is out: the host taps that player on screen. Last one standing wins the heat. The two heat winners meet in the final under the same rules. The champion's team takes 7 points and the other team 3. Host can hold the commands and start them again; nothing restarts by itself after a refresh.
@@ -144,7 +152,7 @@ ARCHITECTURE
 - Persist small JSON state in localStorage under christmas-game-night:state and image Blobs in IndexedDB database christmas-game-night, store assets, keyed by assetId. Saved state includes schemaVersion, savedAt, session, players, teams, rounds, scoreEvents, contributionEvents, decks, secrets, and uiRecovery. Keep christmas-game-night:state:backup as last known-good. Validate on load; if corrupt, quarantine it under a timestamped key, restore backup if available, and show Restore Backup, Export Raw State, and Start Over. Migrations are pure functions per schemaVersion; never silently discard a session. On quota or IndexedDB failure, keep playing in memory, warn "Photos could not be saved on this device; keep this tab open," and never lose scores or teams. Protect against two tabs with a session revision number; if another tab saves a newer revision, pause and show Reload Latest State.
 - Refresh recovery restores the exact game, turn, score, active players, bracket, attempts, measurements, current word, and unresolved outcome into a paused recovery state: "Recovered mid-round - tap Resume." Never auto-restart speech, the Santa caller, or a countdown. Persist timer deadlines as deadlineEpochMs plus remainingMsWhenPaused; if a deadline expired while closed, restore to timeout/awaiting-host-decision, never silently award or restart.
 - Reset scopes are exact. Play Again With Same Teams creates a new sessionId and clears rounds, score events, MVP credit, decks, secrets, and used songs, keeping players, avatars, and teams. Reshuffle Teams keeps players and avatars, clears teams and all session results, and returns to TEAM_DRAFT. Start Over requires confirmation and clears players, teams, session, and stored assets, including a visible Delete All Players, Photos, and Game Data control. No reset partially clears state if storage deletion fails.
-- Validate in the reducer, not only the UI: names trimmed 1-24 characters; a Cup Hands count is a whole number from 0 to 99 per player; a Ping Pong roll is 0, 1, 2 or 3; Sniper hits cannot exceed attempts; manual adjustments are non-zero integers in a defined range. Every error states what happened, preserves state, and offers a specific recovery action.
+- Validate in the reducer, not only the UI: names trimmed 1-24 characters; a Chopstick Cup count is a whole number from 0 to 99 per player; a Ping Pong roll is 0, 1, 2 or 3; Sniper hits cannot exceed attempts; manual adjustments are non-zero integers in a defined range. Every error states what happened, preserves state, and offers a specific recovery action.
 - Accessibility is mandatory: Reduce Motion replaces flying avatars, flips, shakes, parallax, and confetti with fades of 150ms or less; never flash more than three times per second or use a full-screen white flash; every audio cue has a visual equivalent; visible keyboard/TV-remote focus with arrow keys, Enter/Space, Esc for Pause, U for Undo, M for Mute; descriptive accessible labels and a polite live region that does not duplicate TTS. Dim Stage toggle lowers background brightness without dropping essential text below contrast minimums. Seated and adapted equivalents are chosen before a game starts and scored consistently; nobody is eliminated solely for being unable to hear, stand, reach, or sing.
 
 ACCEPTANCE TESTS
@@ -226,11 +234,11 @@ Locked Dec 14, 2026, per Kevin: full TV production immersion. The announcer narr
 - Rules: "A real grid on the floor. Flip the cup. Land it, and place your marker. Three in a row wins the board."
 - Each flipper called by name and team; a four-minute clock for each board; the host taps who won the board; most boards 7, other team 3, level 5 each.
 
-### 6. Ping Pong Roll (10 pts, played in the room)
+### 6. Ball Roll (10 pts, played in the room)
 - Rules: "One roll each. Zones are worth one, two and three. Off the table is zero."
 - Each roller called by name; the host taps the roll's score; each roll and the running tally announced; team averages split the ten.
 
-### 7. Cup Hands (10 pts, played in the room)
+### 7. Chopstick Cup (10 pts, played in the room)
 - Rules: "A cup over each hand. Fifteen seconds. Carry what you can to your team's bowl." The item is the host's choice; marshmallows are the example.
 - Each pair called by name; fifteen-second clock; "Time!"; the host enters each player's count after the turn; the app keeps the tally; items per player split the ten.
 

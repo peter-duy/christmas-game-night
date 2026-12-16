@@ -14,6 +14,16 @@ The announcer never explains into a static screen. Every instruction beat has a 
 - Reduced-motion mode swaps animation for static step frames that still advance with each spoken line.
 - Animation never blocks play: if anything stalls, captions + voice continue and Kevin can tap through.
 
+## v18 update (Dec 15, 2026, late): five games changed. This section wins over anything older on this page.
+
+- **Game 1, Santa Says: head-to-head grab heats.** A heat puts the same number of players from each team, up to four a side, in a ring around small items, one fewer than the players. The app calls the ten commands and ends every burst with a grab; one grab in four is a trap. After a true "Santa says grab" the host taps whoever came up empty and takes one item away; anyone who moves on a trap is tapped out too. Last one in wins the heat. One heat, or two heats won by the same team: that team takes 7, the other 3. Two heats won by different teams: the two winners play a final for it. Heat structure by team size: 2, 3 or 4 a side is one heat; 5 is 3 v 3 and 2 v 2; 6 is 3 v 3 twice; 7 is 4 v 4 and 3 v 3; 8 is 4 v 4 twice. With teams one apart (5 v 4, 6 v 5, 7 v 6) the heats are the same as for the larger team and one player of the smaller team, picked by the app, plays in both heats, so every heat is even and everyone plays.
+- **Game 5, Team Tic Tac Toe: winner only.** The teams play the cup-flip relay on the floor board by themselves. The host taps one button when it is over: Santa wins 7-3, Draw 5 each, or Grinch wins 7-3. No flipper prompts, no Next flipper, no board clock, no extra boards.
+- **Game 6 is now called Ball Roll.** Same game, same scoring.
+- **Game 7 is now Chopstick Cup.** Players use chopsticks to move items from the pile into their team's cup. Fifteen seconds per person, a count after every pair entered by the host, the app keeps the tally and splits the ten by items per player. No cups on hands, no bowls.
+- **Game 9, Grab the Mic.** The app picks the singer and shows a word. The word is only a spark and does not have to be sung. The singer gets ten seconds to think, then sings three words of any real song. No song, a repeated song or silence gives the other team one five-second steal. Songs landed split the ten.
+
+The demos follow these rules: Santa Says shows players of both teams around the items and the grab; Tic Tac Toe has no clock frame; Chopstick Cup shows two cups, the pile and the label "Chopsticks only"; Grab the Mic shows a ten-second think ring and "Then 3 words of any song". 63 frames in all.
+
 ## Per-game animation beats
 
 ### 1. Santa Says (team heats and a final)
@@ -31,10 +41,10 @@ Side view: figure tosses a mini candy cane in a dotted arc into the bucket, it s
 ### 5. Team Tic Tac Toe (played on a real grid; the demo shows how)
 A cream 3 by 3 grid in the middle, an X and an O already on it: a real grid on the floor, Santa is X, Grinch is O. A figure of each team either side, a cup on the table edge. The cup flips and lands upside down, green tick, an X goes down in the centre square. The other figure flips, the cup falls on its side, red X, no marker, the turn passes. Three X in a diagonal light up gold: three in a row wins the board. A ring with a 4: four minutes a board, no line is a draw. Score card: most boards 7, other team 3. This grid appears in the rules only. During the game the screen shows who flips next and the clock; the board is the one on the floor.
 
-### 6. Ping Pong Roll (played on a real table)
+### 6. Ball Roll (played on a real table)
 A table seen from above with three bands at the far end labeled 1, 2 and 3, the 3 in gold at the very edge. A figure at the near end rolls the ball: it stops in the 2, green tick. Second roll goes off the far edge, red X, zero. Third shot is in the air above the table, red X: a roll, not a throw. Score card: team average splits the ten.
 
-### 7. Cup Hands (a real relay)
+### 7. Chopstick Cup (a real relay)
 Two bowls at the ends, a pile of items in the middle (label: the host picks the items, marshmallows for example). A figure of each team with a cup over the reaching hand. A ring shows 15 while each carries an item to their own bowl. Time: both figures dim, cups off, the host counts what each carried, next teammate. One item lies on the floor with a red X: dropped stays dropped. Score card: items per player split the ten.
 
 ### 8. Wrap a Teammate

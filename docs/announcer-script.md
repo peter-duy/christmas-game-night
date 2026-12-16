@@ -1,6 +1,6 @@
 # The North Pole Games — Announcer Script (ElevenLabs-Ready, nine games)
 
-Full narrator script, start to end, for the nine-game, 90-point show (finalized Dec 15, 2026; recording voice: Elder Rowan). Every spoken line is also the giant caption/subtitle — subtitles run the entire time. Each cue syncs to an animation beat; the announcer never explains into a static screen.
+Full narrator script, start to end, for the nine-game, 90-point show (finalized Dec 15, 2026; recording voice: Grandfather Joe). Every spoken line is also the giant caption/subtitle — subtitles run the entire time. Each cue syncs to an animation beat; the announcer never explains into a static screen.
 
 **Voice:** Kevin's taste sample is the north star — warm, playful, mischievous, betrayal-teasing TV host. Short punchy lines, dramatic pauses (ellipses), numbers as words in standings, nicknames after entry. Kevin's sample lines appear verbatim in OPEN-01/03, ENTRY-01, and INTRO-01 to INTRO-04.
 
@@ -976,9 +976,9 @@ Full narrator script, start to end, for the nine-game, 90-point show (finalized 
 - **Delivery:** Scores read cleanly
 
 
-## 5. Game 1 — Santa Says (10 pts: two team heats and a final; winner 7, other team 3)
+## 5. Game 1 — Santa Says (10 pts: head-to-head grab heats, up to four a side; winning team 7, other team 3)
 
-Santa Says is played in three stages: Team Santa's heat, Team Grinch's heat, then the two heat winners in a final. The app calls the commands by itself; the host only taps whoever is out. `GAME1-LIVE-01` to `-04` are the four commands with a recorded line of their own; every other command is `APP-SANTA-SAYS-01` or, for a trap, `APP-SANTA-TRAP-01`.
+Santa Says is played in head-to-head grab heats: the same number from each team, up to four a side, in a ring around small items, one fewer than the players. The app calls the ten commands by itself and ends every burst with a grab (`GAME1-GRAB-01`; one time in four it is the trap `GAME1-GRAB-02`). After a true grab the host taps whoever came up empty and takes one item away. Last one in wins the heat. One heat, or two heats to the same team, is 7-3 at once; two heats to different teams send the two winners to a final. `GAME1-LIVE-01` to `-04` are the four commands with a recorded line of their own; every other command is `APP-SANTA-SAYS-01` or, for a trap, `APP-SANTA-TRAP-01`.
 
 ### GAME1-TITLE-01
 
@@ -996,9 +996,9 @@ Santa Says is played in three stages: Team Santa's heat, Team Grinch's heat, the
 
 - **Trigger:** Rules demo, frame 1
 
-- **Narrator:** "No props. Just you, an open floor, and your ability to follow simple instructions."
+- **Narrator:** "Small items in the middle of the floor. One fewer than the players in the heat. Somebody will come up empty."
 
-- **Caption:** "No props. Just you, an open floor, and your ability to follow simple instructions."
+- **Caption:** "Small items in the middle of the floor. One fewer than the players in the heat. Somebody will come up empty."
 
 - **Animation:** Four figures on an empty floor
 
@@ -1008,9 +1008,9 @@ Santa Says is played in three stages: Team Santa's heat, Team Grinch's heat, the
 
 - **Trigger:** Rules demo, frame 2
 
-- **Narrator:** "One team at a time. Team Santa takes the floor first. Team Grinch, you watch… and you judge."
+- **Narrator:** "Heats are head to head. Up to four from Team Santa and the same number from Team Grinch, in a ring around the items."
 
-- **Caption:** "One team at a time. Team Santa takes the floor first. Team Grinch, you watch… and you judge."
+- **Caption:** "Heats are head to head. Up to four from Team Santa and the same number from Team Grinch, in a ring around the items."
 
 - **Animation:** Team Santa figures step forward, hands on heads; Team Grinch dim at the sides
 
@@ -1044,9 +1044,9 @@ Santa Says is played in three stages: Team Santa's heat, Team Grinch's heat, the
 
 - **Trigger:** Rules demo, frame 5
 
-- **Narrator:** "Move on a trap, or obey too slowly, and the host taps you out. Last one standing wins the heat."
+- **Narrator:** "When Santa says grab, grab an item. Come up empty, or move on a trap, and you are out."
 
-- **Caption:** "Move on a trap, or obey too slowly, and the host taps you out. Last one standing wins the heat."
+- **Caption:** "When Santa says grab, grab an item. Come up empty, or move on a trap, and you are out."
 
 - **Animation:** Two figures dim and step aside; one remains with a gold label
 
@@ -1056,9 +1056,9 @@ Santa Says is played in three stages: Team Santa's heat, Team Grinch's heat, the
 
 - **Trigger:** Rules demo, frame 6
 
-- **Narrator:** "Then Team Grinch plays its own heat. Two heat winners. One final. Head to head."
+- **Narrator:** "Last one holding an item wins the heat. Everyone plays. If the heats split, the two winners meet in a final."
 
-- **Caption:** "Then Team Grinch plays its own heat. Two heat winners. One final. Head to head."
+- **Caption:** "Last one holding an item wins the heat. Everyone plays. If the heats split, the two winners meet in a final."
 
 - **Animation:** One figure of each team face to face, VS label
 
@@ -1068,9 +1068,9 @@ Santa Says is played in three stages: Team Santa's heat, Team Grinch's heat, the
 
 - **Trigger:** Rules demo, frame 7
 
-- **Narrator:** "The champion's team takes seven points. The other team takes three. Ten points on the table."
+- **Narrator:** "The winning team takes seven points. The other team takes three. Ten points on the table."
 
-- **Caption:** "The champion's team takes seven points. The other team takes three. Ten points on the table."
+- **Caption:** "The winning team takes seven points. The other team takes three. Ten points on the table."
 
 - **Animation:** Score label: winner 7, other team 3
 
@@ -1102,15 +1102,15 @@ Santa Says is played in three stages: Team Santa's heat, Team Grinch's heat, the
 
 ### GAME1-HEAT-01
 
-- **Trigger:** A heat begins (Team Santa first, then Team Grinch)
+- **Trigger:** A heat comes up
 
-- **Narrator:** "Team {team}, this is your heat. On your feet. Spread out."
+- **Narrator:** "Next heat. Players on screen, to the floor. Items in the middle. Hands off until Santa says."
 
-- **Caption:** "Team {team}, this is your heat. On your feet. Spread out."
+- **Caption:** "Next heat. Players on screen, to the floor. Items in the middle. Hands off until Santa says."
 
-- **Animation:** That team's contestants line up as tappable chips
+- **Animation:** The players of the heat appear as buttons, both teams together
 
-- **Delivery:** Ringmaster calling a team to the floor
+- **Delivery:** Ring announcer
 
 ### GAME1-HEAT-02
 
@@ -1133,6 +1133,42 @@ Santa Says is played in three stages: Team Santa's heat, Team Grinch's heat, the
 - **Caption:** "Host, tap anyone who is out. The commands will not wait."
 
 - **Animation:** Chips pulse once to show they are buttons
+
+- **Delivery:** Quick, clear aside to the host
+
+### GAME1-GRAB-01
+
+- **Trigger:** End of a burst of commands, three times in four
+
+- **Narrator:** "Santa says… grab!"
+
+- **Caption:** "Santa says… grab!"
+
+- **Animation:** GRAB fills the command plate; the commands stop
+
+- **Delivery:** Sudden and loud; hit "grab"
+
+### GAME1-GRAB-02
+
+- **Trigger:** End of a burst, one time in four: a trap
+
+- **Narrator:** "Grab!"
+
+- **Caption:** "Grab!"
+
+- **Animation:** Grab! on the trap plate; the commands carry on
+
+- **Delivery:** Same energy as the real one, that is the trap
+
+### APP-SANTA-GRAB-01
+
+- **Trigger:** Right after a true grab
+
+- **Narrator:** "Hands up! Host, tap whoever came up empty, and take one item away."
+
+- **Caption:** "Hands up! Host, tap whoever came up empty, and take one item away."
+
+- **Animation:** Everyone in the heat is a button; the tag counts the items left
 
 - **Delivery:** Quick, clear aside to the host
 
@@ -2046,9 +2082,9 @@ Santa Says is played in three stages: Team Santa's heat, Team Grinch's heat, the
 - **Delivery:** Mock stern
 
 
-## 9. Game 5 — Team Tic Tac Toe (10 pts: most boards 7, other team 3, level 5 each)
+## 9. Game 5 — Team Tic Tac Toe (10 pts: winner 7, other team 3, a draw 5 each)
 
-**Played for real in the room.** The app does not simulate this game. It shows the rules, names whose turn it is, keeps the clock, and takes the score or the winner from the host. A cup-flip relay on a real 3 by 3 grid with real X and O markers. The app names each flipper (the host taps Next flipper after every flip), runs a four-minute clock for each board, and the host taps Santa board, Grinch board or Draw. Boards are played until everyone has flipped at least once. There is no board on the screen.
+**Played for real in the room.** The app does not simulate this game. It shows the rules, keeps the clock where there is one, and takes the score or the winner from the host. A cup-flip relay on a real 3 by 3 grid with real X and O markers. The teams run it themselves. The host taps one thing, once: Santa wins, Draw or Grinch wins. There are no turn prompts, no board clock and no board on the screen.
 
 ### GAME5-TITLE-01
 
@@ -2126,33 +2162,21 @@ Santa Says is played in three stages: Team Santa's heat, Team Grinch's heat, the
 
 - **Trigger:** Rules demo, frame 6
 
-- **Narrator:** "Three in a row wins the board. A full grid with no line is a draw. We play boards until everyone has flipped."
+- **Narrator:** "Three in a row wins the game. A full grid with no line is a draw."
 
-- **Caption:** "Three in a row wins the board. A full grid with no line is a draw. We play boards until everyone has flipped."
+- **Caption:** "Three in a row wins the game. A full grid with no line is a draw."
 
 - **Animation:** Three X in a diagonal glow gold
 
 - **Delivery:** Build to "wins the board"
 
-### GAME5-RULES-05
-
-- **Trigger:** Rules demo, frame 7
-
-- **Narrator:** "Every board is on a four-minute clock. If time runs out with no line, that board is a draw."
-
-- **Caption:** "Every board is on a four-minute clock. If time runs out with no line, that board is a draw."
-
-- **Animation:** A ring with a 4 beside the grid
-
-- **Delivery:** Brisk; the clock is a fact, not a threat
-
 ### GAME5-SCORE-01
 
 - **Trigger:** Rules demo, frame 8
 
-- **Narrator:** "Most boards won takes seven points. The other team takes three. Level is five each. Ten total."
+- **Narrator:** "The winning team takes seven points. The other team takes three. A draw is five each. Ten total."
 
-- **Caption:** "Most boards won takes seven points. The other team takes three. Level is five each. Ten total."
+- **Caption:** "The winning team takes seven points. The other team takes three. A draw is five each. Ten total."
 
 - **Animation:** Score label: most boards 7, other team 3
 
@@ -2172,61 +2196,25 @@ Santa Says is played in three stages: Team Santa's heat, Team Grinch's heat, the
 
 ### APP-TTT-HOST-01
 
-- **Trigger:** Game begins, before the first board (shown again as the caption after a refresh)
+- **Trigger:** Game begins
 
-- **Narrator:** "Host, tap Next flipper after every flip, and tap the winner when a board is won."
+- **Narrator:** "Teams, play. Host, when it is over, tap the winner."
 
-- **Caption:** "Host, tap Next flipper after every flip, and tap the winner when a board is won."
+- **Caption:** "Teams, play. Host, when it is over, tap the winner."
 
-- **Animation:** Start the board button
+- **Animation:** Three result buttons: Santa wins, Draw, Grinch wins
 
 - **Delivery:** Quick, clear aside to the host
 
-### GAME5-LIVE-02
-
-- **Trigger:** Host taps Start the board, or New board
-
-- **Narrator:** "Four minutes on the board clock. Go!"
-
-- **Caption:** "Four minutes on the board clock. Go!"
-
-- **Animation:** 4:00 clock ring starts beside the flipper
-
-- **Delivery:** Starter's call
-
-### GAME5-LIVE-01
-
-- **Trigger:** Each turn: the app names the next flipper (host taps Next flipper after every flip)
-
-- **Narrator:** "{nickname}, flip for Team {team}!"
-
-- **Caption:** "{nickname}, flip for Team {team}!"
-
-- **Animation:** Flipper chip on the left, "flips for X" or "flips for O"
-
-- **Delivery:** Quick call, name first
-
-### GAME5-LIVE-03
-
-- **Trigger:** Board clock reaches one minute
-
-- **Narrator:** "One minute left on this board."
-
-- **Caption:** "One minute left on this board."
-
-- **Animation:** Ring a quarter full
-
-- **Delivery:** Calm time check
-
 ### GAME5-RESULT-01
 
-- **Trigger:** Host taps Santa board or Grinch board
+- **Trigger:** Host taps Santa wins or Grinch wins
 
 - **Narrator:** "Three in a row! Team {team} takes the board!"
 
 - **Caption:** "Three in a row! Team {team} takes the board!"
 
-- **Animation:** Board count for that team ticks up
+- **Animation:** Trophy on the table, result plate
 
 - **Delivery:** Big
 
@@ -2238,33 +2226,9 @@ Santa Says is played in three stages: Team Santa's heat, Team Grinch's heat, the
 
 - **Caption:** "No line. That board is a draw."
 
-- **Animation:** Plate reads "Board drawn"
+- **Animation:** Result plate reads A draw
 
 - **Delivery:** Deflated, amused
-
-### GAME5-RESULT-03
-
-- **Trigger:** Board clock reaches zero
-
-- **Narrator:** "Time! No three in a row means this board is a draw. Host, call it."
-
-- **Caption:** "Time! No three in a row means this board is a draw. Host, call it."
-
-- **Animation:** Ring turns red, buzzer; the host still makes the call
-
-- **Delivery:** Whistle-blow, then hand it to the host
-
-### GAME5-LIVE-04
-
-- **Trigger:** A board is called and someone has still not flipped
-
-- **Narrator:** "Not everyone has flipped yet. Clear the grid. New board."
-
-- **Caption:** "Not everyone has flipped yet. Clear the grid. New board."
-
-- **Animation:** New board button
-
-- **Delivery:** Brisk reset
 
 ### GAME5-END-01
 
@@ -2282,9 +2246,9 @@ Santa Says is played in three stages: Team Santa's heat, Team Grinch's heat, the
 
 - **Trigger:** One team won more boards
 
-- **Narrator:** "Team {team} wins it on boards."
+- **Narrator:** "Team {team} wins it. Seven points."
 
-- **Caption:** "Team {team} wins it on boards."
+- **Caption:** "Team {team} wins it. Seven points."
 
 - **Animation:** Winning team card lifts
 
@@ -2294,26 +2258,26 @@ Santa Says is played in three stages: Team Santa's heat, Team Grinch's heat, the
 
 - **Trigger:** Boards level
 
-- **Narrator:** "Boards are level. Nothing between them."
+- **Narrator:** "A draw. Five points each."
 
-- **Caption:** "Boards are level. Nothing between them."
+- **Caption:** "A draw. Five points each."
 
 - **Animation:** Both cards level
 
 - **Delivery:** Even
 
 
-## 10. Game 6 — Ping Pong Roll (10 pts split by each team's average roll)
+## 10. Game 6 — Ball Roll (10 pts split by each team's average roll)
 
-**Played for real in the room.** The app does not simulate this game. It shows the rules, names whose turn it is, keeps the clock, and takes the score or the winner from the host. One roll each on a real table with three taped zones. The host taps what each roll scored (Off: 0, 1 point, 2 points, 3 points); the app keeps the tally and splits the ten.
+**Played for real in the room.** The app does not simulate this game. It shows the rules, keeps the clock where there is one, and takes the score or the winner from the host. One roll each on a real table with three taped zones. The host taps what each roll scored (Off: 0, 1 point, 2 points, 3 points); the app keeps the tally and splits the ten.
 
 ### GAME6-TITLE-01
 
 - **Trigger:** Game 6 title card
 
-- **Narrator:** "Game six. Ping Pong Roll."
+- **Narrator:** "Game six. Ball Roll."
 
-- **Caption:** "Game six. Ping Pong Roll."
+- **Caption:** "Game six. Ball Roll."
 
 - **Animation:** Title card over the range backdrop
 
@@ -2479,9 +2443,9 @@ Santa Says is played in three stages: Team Santa's heat, Team Grinch's heat, the
 
 - **Trigger:** Last roll taken
 
-- **Narrator:** "That's Ping Pong Roll. Physics remains undefeated."
+- **Narrator:** "That's Ball Roll. Physics remains undefeated."
 
-- **Caption:** "That's Ping Pong Roll. Physics remains undefeated."
+- **Caption:** "That's Ball Roll. Physics remains undefeated."
 
 - **Animation:** Result cards
 
@@ -2512,17 +2476,17 @@ Santa Says is played in three stages: Team Santa's heat, Team Grinch's heat, the
 - **Delivery:** Disbelief
 
 
-## 11. Game 7 — Cup Hands (10 pts split by items in the bowl per player)
+## 11. Game 7 — Chopstick Cup (10 pts split by items in the cup per player)
 
-**Played for real in the room.** The app does not simulate this game. It shows the rules, names whose turn it is, keeps the clock, and takes the score or the winner from the host. The item the players carry is the host's choice; the script names marshmallows only as the example. The app keeps the fifteen seconds for each pair. After every pair the host counts what each player carried and enters it; the app adds it to the team tallies and splits the ten at the end.
+**Played for real in the room.** The app does not simulate this game. It shows the rules, keeps the clock where there is one, and takes the score or the winner from the host. Players use chopsticks to move items from the pile into their team's cup. The item is the host's choice; the script names marshmallows only as the example. The app keeps the fifteen seconds for each pair. After every pair the host counts each cup and enters it; the app adds it to the team tallies and splits the ten at the end.
 
 ### GAME7-TITLE-01
 
 - **Trigger:** Game 7 title card
 
-- **Narrator:** "Game seven. Cup Hands."
+- **Narrator:** "Game seven. Chopstick Cup."
 
-- **Caption:** "Game seven. Cup Hands."
+- **Caption:** "Game seven. Chopstick Cup."
 
 - **Animation:** Title card over the workshop backdrop
 
@@ -2532,9 +2496,9 @@ Santa Says is played in three stages: Team Santa's heat, Team Grinch's heat, the
 
 - **Trigger:** Rules demo, frame 1
 
-- **Narrator:** "Two bowls. One pile of small items in the middle. Host's choice. Marshmallows are traditional."
+- **Narrator:** "Two cups. One pile of small items in the middle. Host's choice. Marshmallows are traditional."
 
-- **Caption:** "Two bowls. One pile of small items in the middle. Host's choice. Marshmallows are traditional."
+- **Caption:** "Two cups. One pile of small items in the middle. Host's choice. Marshmallows are traditional."
 
 - **Animation:** Two bowls, a pile in the middle
 
@@ -2544,9 +2508,9 @@ Santa Says is played in three stages: Team Santa's heat, Team Grinch's heat, the
 
 - **Trigger:** Rules demo, frame 2
 
-- **Narrator:** "One player from each team at the table. A cup over each hand. No fingers. No thumbs."
+- **Narrator:** "One player from each team at the table. One pair of chopsticks each. No fingers. No thumbs."
 
-- **Caption:** "One player from each team at the table. A cup over each hand. No fingers. No thumbs."
+- **Caption:** "One player from each team at the table. One pair of chopsticks each. No fingers. No thumbs."
 
 - **Animation:** A figure of each team, cup over the hand
 
@@ -2556,9 +2520,9 @@ Santa Says is played in three stages: Team Santa's heat, Team Grinch's heat, the
 
 - **Trigger:** Rules demo, frame 3
 
-- **Narrator:** "You have fifteen seconds. Carry items from the pile to your team's bowl, using only your cup hands."
+- **Narrator:** "You have fifteen seconds. Pick items up with your chopsticks and drop them into your team's cup."
 
-- **Caption:** "You have fifteen seconds. Carry items from the pile to your team's bowl, using only your cup hands."
+- **Caption:** "You have fifteen seconds. Pick items up with your chopsticks and drop them into your team's cup."
 
 - **Animation:** Figures carry items to their bowls, ring shows 15
 
@@ -2568,9 +2532,9 @@ Santa Says is played in three stages: Team Santa's heat, Team Grinch's heat, the
 
 - **Trigger:** Rules demo, frame 4
 
-- **Narrator:** "When time is called, cups off. The host counts what you carried, and the next teammate steps in. Everyone gets one turn."
+- **Narrator:** "When time is called, chopsticks down. The host counts your cup, and the next teammate steps in. Everyone gets one turn."
 
-- **Caption:** "When time is called, cups off. The host counts what you carried, and the next teammate steps in. Everyone gets one turn."
+- **Caption:** "When time is called, chopsticks down. The host counts your cup, and the next teammate steps in. Everyone gets one turn."
 
 - **Animation:** Figures dim, next teammate
 
@@ -2580,9 +2544,9 @@ Santa Says is played in three stages: Team Santa's heat, Team Grinch's heat, the
 
 - **Trigger:** Rules demo, frame 5
 
-- **Narrator:** "Drop it on the way, and it stays dropped. Only what is in the bowl counts."
+- **Narrator:** "Chopsticks only. Drop it on the way, and it stays dropped. Only what is in the cup counts."
 
-- **Caption:** "Drop it on the way, and it stays dropped. Only what is in the bowl counts."
+- **Caption:** "Chopsticks only. Drop it on the way, and it stays dropped. Only what is in the cup counts."
 
 - **Animation:** An item on the floor with a red X
 
@@ -2604,9 +2568,9 @@ Santa Says is played in three stages: Team Santa's heat, Team Grinch's heat, the
 
 - **Trigger:** Ready screen
 
-- **Narrator:** "Cups on. Dignity off."
+- **Narrator:** "Chopsticks up. Dignity off."
 
-- **Caption:** "Cups on. Dignity off."
+- **Caption:** "Chopsticks up. Dignity off."
 
 - **Animation:** Demo loops silently
 
@@ -2616,9 +2580,9 @@ Santa Says is played in three stages: Team Santa's heat, Team Grinch's heat, the
 
 - **Trigger:** A leg with a player from each team
 
-- **Narrator:** "Leg {leg_words}. {player_a} for Team Santa. {player_b} for Team Grinch. Cups on."
+- **Narrator:** "Leg {leg_words}. {player_a} for Team Santa. {player_b} for Team Grinch. Chopsticks ready."
 
-- **Caption:** "Leg {leg_words}. {player_a} for Team Santa. {player_b} for Team Grinch. Cups on."
+- **Caption:** "Leg {leg_words}. {player_a} for Team Santa. {player_b} for Team Grinch. Chopsticks ready."
 
 - **Animation:** The two players either side of the clock
 
@@ -2628,9 +2592,9 @@ Santa Says is played in three stages: Team Santa's heat, Team Grinch's heat, the
 
 - **Trigger:** A leg where only the larger team has a player left
 
-- **Narrator:** "Leg {leg_words}. {nickname} goes alone for Team {team}. Cups on."
+- **Narrator:** "Leg {leg_words}. {nickname} goes alone for Team {team}. Chopsticks ready."
 
-- **Caption:** "Leg {leg_words}. {nickname} goes alone for Team {team}. Cups on."
+- **Caption:** "Leg {leg_words}. {nickname} goes alone for Team {team}. Chopsticks ready."
 
 - **Animation:** One player, the other side reads "all done"
 
@@ -2664,9 +2628,9 @@ Santa Says is played in three stages: Team Santa's heat, Team Grinch's heat, the
 
 - **Trigger:** Clock reaches zero (or host taps Time now)
 
-- **Narrator:** "Time! Cups off. Step away from the bowl."
+- **Narrator:** "Time! Chopsticks down. Step away from the cup."
 
-- **Caption:** "Time! Cups off. Step away from the bowl."
+- **Caption:** "Time! Chopsticks down. Step away from the cup."
 
 - **Animation:** Ring turns red, buzzer
 
@@ -2748,9 +2712,9 @@ Santa Says is played in three stages: Team Santa's heat, Team Grinch's heat, the
 
 - **Trigger:** After the counts
 
-- **Narrator:** "That's Cup Hands. Opposable thumbs: deeply underrated."
+- **Narrator:** "That's Chopstick Cup. Fine motor skills: deeply underrated."
 
-- **Caption:** "That's Cup Hands. Opposable thumbs: deeply underrated."
+- **Caption:** "That's Chopstick Cup. Fine motor skills: deeply underrated."
 
 - **Animation:** Result cards
 
@@ -2760,9 +2724,9 @@ Santa Says is played in three stages: Team Santa's heat, Team Grinch's heat, the
 
 - **Trigger:** Both bowls empty (unsold game)
 
-- **Narrator:** "Nothing in either bowl. Remarkable. Five points each."
+- **Narrator:** "Nothing in either cup. Remarkable. Five points each."
 
-- **Caption:** "Nothing in either bowl. Remarkable. Five points each."
+- **Caption:** "Nothing in either cup. Remarkable. Five points each."
 
 - **Animation:** Both cards show 5
 
@@ -2771,7 +2735,7 @@ Santa Says is played in three stages: Team Santa's heat, Team Grinch's heat, the
 
 ## 12. Game 8 — Wrap a Teammate (10 pts: host judges, winner 7, other team 3, tie 5 each)
 
-**Played for real in the room.** The app does not simulate this game. It shows the rules, names whose turn it is, keeps the clock, and takes the score or the winner from the host. The app keeps the two minutes and takes the host's verdict. `GAME8-SAFE-01` and `GAME8-SAFE-02` are safety lines. They are spoken in the rules, each over its own demo frame. If the host skips the rules, the rule is still spoken when the clock starts (`GAME8-LIVE-03`: "Faces clear. Tape on paper only.") and it stays written on the table for the whole two minutes.
+**Played for real in the room.** The app does not simulate this game. It shows the rules, keeps the clock where there is one, and takes the score or the winner from the host. The app keeps the two minutes and takes the host's verdict. `GAME8-SAFE-01` and `GAME8-SAFE-02` are safety lines. They are spoken in the rules, each over its own demo frame. If the host skips the rules, the rule is still spoken when the clock starts (`GAME8-LIVE-03`) and it stays written on the table for the whole two minutes.
 
 ### GAME8-TITLE-01
 
@@ -3014,9 +2978,9 @@ Santa Says is played in three stages: Team Santa's heat, Team Grinch's heat, the
 - **Delivery:** Fond; land "gently"
 
 
-## 13. Game 9 — Grab the Mic (10 pts split by words sung, finale game)
+## 13. Game 9 — Grab the Mic (10 pts split by songs landed, finale game)
 
-The app names the singer; there is no race for the mic. The word is shown, never spoken. Twenty words are stored and shuffled once a night.
+The app names the singer and shows a word. The word is only a spark: it does not have to be sung. The singer gets ten seconds to think (`GAME9-LIVE-02`), then sings three words of any real song (`GAME9-LIVE-04`). Twenty words are stored and shuffled once a night.
 
 ### GAME9-TITLE-01
 
@@ -3058,9 +3022,9 @@ The app names the singer; there is no race for the mic. The word is shown, never
 
 - **Trigger:** Rules demo, frame 3
 
-- **Narrator:** "A word appears. Sing a real song line with that exact word in it."
+- **Narrator:** "A word appears. It is only your spark. You get ten seconds to think of a song."
 
-- **Caption:** "A word appears. Sing a real song line with that exact word in it."
+- **Caption:** "A word appears. It is only your spark. You get ten seconds to think of a song."
 
 - **Animation:** Card flips to a word, green tick
 
@@ -3070,9 +3034,9 @@ The app names the singer; there is no race for the mic. The word is shown, never
 
 - **Trigger:** Rules demo, frame 4
 
-- **Narrator:** "At least four words of the song. Start within five seconds. No humming your way out."
+- **Narrator:** "Then sing three words of a real song. Any song. Three words in a row. No humming your way out."
 
-- **Caption:** "At least four words of the song. Start within five seconds. No humming your way out."
+- **Caption:** "Then sing three words of a real song. Any song. Three words in a row. No humming your way out."
 
 - **Animation:** Ring shows 5
 
@@ -3094,9 +3058,9 @@ The app names the singer; there is no race for the mic. The word is shown, never
 
 - **Trigger:** Rules demo, frame 6
 
-- **Narrator:** "Wrong song, repeated song, or too slow, and the other team gets one steal. Five seconds. Anyone on that team may sing."
+- **Narrator:** "No song, a repeated song, or silence, and the other team gets one steal. Five seconds. Anyone may sing."
 
-- **Caption:** "Wrong song, repeated song, or too slow, and the other team gets one steal. Five seconds. Anyone on that team may sing."
+- **Caption:** "No song, a repeated song, or silence, and the other team gets one steal. Five seconds. Anyone may sing."
 
 - **Animation:** Singer dims, the other figure reaches with its own ring of 5
 
@@ -3118,9 +3082,9 @@ The app names the singer; there is no race for the mic. The word is shown, never
 
 - **Trigger:** Rules demo, frame 8
 
-- **Narrator:** "Every word you land counts for your team. Words sung split the ten points. Everything can still change."
+- **Narrator:** "Every song you land counts for your team. Songs landed split the ten points. Everything can still change."
 
-- **Caption:** "Every word you land counts for your team. Words sung split the ten points. Everything can still change."
+- **Caption:** "Every song you land counts for your team. Songs landed split the ten points. Everything can still change."
 
 - **Animation:** Card turns gold: 10
 
@@ -3154,13 +3118,25 @@ The app names the singer; there is no race for the mic. The word is shown, never
 
 - **Trigger:** Host taps Show the word
 
-- **Narrator:** "Your word is on the screen. Five seconds. Sing!"
+- **Narrator:** "Your word is on the screen. Ten seconds to think."
 
-- **Caption:** "Your word is on the screen. Five seconds. Sing!"
+- **Caption:** "Your word is on the screen. Ten seconds to think."
 
-- **Animation:** Card flips, 5-second ring starts; the word itself is never spoken
+- **Animation:** Word card flips, 10-second think ring starts
 
-- **Delivery:** Fast, a starter's call
+- **Delivery:** Calm, a little teasing
+
+### GAME9-LIVE-04
+
+- **Trigger:** The ten-second think clock reaches zero
+
+- **Narrator:** "Time. Three words. Sing!"
+
+- **Caption:** "Time. Three words. Sing!"
+
+- **Animation:** Ring empty, buzzer; verdict buttons stay up
+
+- **Delivery:** Starter pistol
 
 ### GAME9-LIVE-03
 
@@ -3226,9 +3202,9 @@ The app names the singer; there is no race for the mic. The word is shown, never
 
 - **Trigger:** No steal
 
-- **Narrator:** "No steal. Nobody scores. The word wins this one."
+- **Narrator:** "No steal. Nobody scores. Silence wins this one."
 
-- **Caption:** "No steal. Nobody scores. The word wins this one."
+- **Caption:** "No steal. Nobody scores. Silence wins this one."
 
 - **Animation:** Card turns face down
 
@@ -3274,9 +3250,9 @@ The app names the singer; there is no race for the mic. The word is shown, never
 
 - **Trigger:** Nobody landed a word (unsold game)
 
-- **Narrator:** "Not one word landed. Five points each. The songs win."
+- **Narrator:** "Not one song landed. Five points each. Silence wins."
 
-- **Caption:** "Not one word landed. Five points each. The songs win."
+- **Caption:** "Not one song landed. Five points each. Silence wins."
 
 - **Animation:** Both cards show 5
 
