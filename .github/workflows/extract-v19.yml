@@ -1,0 +1,41 @@
+name: extract-v19
+on:
+  push:
+    paths: [".github/workflows/extract-v19.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Download v19.zip, extract to repo paths, delete Santa backdrop
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euxo pipefail
+          gh release download v19-upload --repo "$GITHUB_REPOSITORY" --pattern v19.zip --dir /tmp/v19dl
+          ls -l /tmp/v19dl
+          unzip -l /tmp/v19dl/v19.zip
+          mkdir -p /tmp/v19x
+          unzip -o /tmp/v19dl/v19.zip -d /tmp/v19x
+          find /tmp/v19x -type f | sort
+          echo "extracted file count: $(find /tmp/v19x -type f | wc -l)"
+          cp -a /tmp/v19x/. .
+          rm -rf __MACOSX
+          find . -name .DS_Store -not -path './.git/*' -delete
+          find . -name backdrop-02-santa-says.webp -not -path './.git/*' -print -delete
+          rm -f .github/workflows/extract-v19.yml
+          grep -RIn "backdrop-02-santa-says" --exclude-dir=.git . || echo "no references to backdrop-02-santa-says remain"
+          grep -n "npg-" sw.js || true
+          git status --short
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --stat
+          git commit -m "v19: extract v19.zip to repo paths, delete backdrop-02-santa-says.webp"
+          git push origin main
+          gh release delete v19-upload --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag
