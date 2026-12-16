@@ -269,6 +269,16 @@ await test('the trailing team chooses the order', () => {
   eq(play(s).chooser, sb2.A === sb2.B ? play(s).chooser : sb2.A < sb2.B ? 'A' : 'B', 'chooser is whoever trails before game two'); ok(behind === 'A' || behind === 'B', 'sanity');
 });
 
+await test('who is behind is read from the standing the room sees: a team that sells its way level or in front is not called the team behind', () => {
+  let flipped = 0, sold = 0;
+  for (let k = 0; k < 60; k++) {
+    const s = tableFor('MATCH_THE_CUP', 12, `stand${k}`, 'ACCEPT', k); const round = S.currentRound(s); if (!round.sale) continue; sold++;
+    const sb = S.scoreboard(s); const want = sb.A === sb.B ? 'TIED' : sb.A < sb.B ? 'A' : 'B'; const ctx = S.playCtx(s, round);
+    eq(ctx.trailing, want, `seed ${k}: the scoreboard is ${sb.A}-${sb.B}`); if (want !== 'TIED') eq(play(s).chooser, want, `seed ${k}: the team that chooses is the one that is behind`);
+    const seller = round.sale.sellerTeamId; if (want !== seller) flipped++;
+  }
+  ok(sold >= 20 && flipped >= 5, `only ${flipped} of ${sold} sold games had the seller's team level or ahead after the bank`);
+});
 head('5. Candy Cane Sniper');
 await test('three canes each in snake order, one retry on a fault then it is a miss; 10 split by hit rate, largest remainder; nobody hits is 5-5', () => {
   let s = tableFor('SNIPER', 7, 'snipe'); const ctx = ctxOf(s), p0 = play(s); const team = (id) => ctx.seats.find((x) => x.id === id).teamId;

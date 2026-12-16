@@ -295,7 +295,9 @@ ul, ol { list-style: none; }
 .chip-btn::after { content: ""; position: absolute; inset: -9px; }
 .chip-btn[aria-pressed="true"] { background: var(--g-red); color: var(--cream); text-shadow: none; }
 .chip-btn .ico { width: 1.5em; height: 1.5em; }
-/* Sound is a round control until something is wrong (muted, effects only, captions only). Then it says so in words. */
+/* Sound is a round control for the whole show. It carries words only before the first tap. When the voice is
+   down (effects only, captions only) a red dot sits on it; it never grows over the screen. */
+.chip-btn[data-warn="1"]::before { content: ""; position: absolute; top: -0.15em; right: -0.15em; width: 0.8em; height: 0.8em; border-radius: 50%; background: var(--red, #d7263d); border: var(--line) solid var(--ink); }
 .chip-btn:not([data-alert="1"]) span { display: none; }
 .chip-btn:not([data-alert="1"]) { width: calc(var(--tap) * 0.84); height: calc(var(--tap) * 0.84); min-height: 0; padding: 0; justify-content: center; }
 /* --------------------------------------------------------------------------
@@ -347,9 +349,12 @@ img.is-pixelart { image-rendering: pixelated; }
 .is-restyled > img, .is-restyled > .pchip__mono { animation: restyle 0.45s var(--spring); }
 @keyframes restyle { from { transform: scale(0.25) rotate(-20deg); opacity: 0; } }
 .pchip__mono { font-size: calc(var(--chip, 64px) * 0.4); font-weight: 900; color: var(--cream); letter-spacing: -0.02em; text-shadow: 0 calc(var(--chip, 64px) * 0.03) 0 rgba(0, 0, 0, 0.45); }
+/* The number sits above the picture (a standing sprite is drawn over the face), and steps down out of the way of a
+   tag pinned to the top of the chip (Sold, MVP, The gift), so neither covers the other. */
+.pchip:has(> .pchip__flag) .pchip__num { top: calc(var(--chip, 64px) * 0.2); border-top: 2px solid var(--ink); border-top-right-radius: 0.6em; }
 .pchip__num {
   position: absolute; left: 0; top: 0; padding: 0.1em 0.35em 0.12em; font-size: max(9px, calc(var(--chip, 64px) * 0.17)); font-weight: 900;
-  color: var(--ink); background: var(--g-gold); border-right: 2px solid var(--ink); border-bottom: 2px solid var(--ink); border-bottom-right-radius: 0.6em; z-index: 1;
+  color: var(--ink); background: var(--g-gold); border-right: 2px solid var(--ink); border-bottom: 2px solid var(--ink); border-bottom-right-radius: 0.6em; z-index: 4;
 }
 .pchip__name {
   max-width: 124%; margin-top: calc(var(--line) * -1.4); padding: 0.1em 0.5em 0.16em; z-index: 1; position: relative;

@@ -410,10 +410,14 @@ export const activeTeamPlayers = (s, t) => teamPlayers(s, t).filter((p) => p.act
 export const currentRound = (s) => s.rounds[s.session.currentRoundIndex];
 /** Who is playing a round and how it is scored: what the play logic in games.ts needs to know, and nothing more. */
 export function playCtx(s, round) {
+    // The standing the room sees as the game begins: every earlier game, plus the four points a sale of this game has
+    // just banked. Without the bank, a team that sold its way level or in front was still called the team behind.
     const before = { A: 0, B: 0 };
-    for (const e of s.scoreEvents)
-        if (s.rounds.find((r) => r.id === e.roundId).index < round.index)
+    for (const e of s.scoreEvents) {
+        const at = s.rounds.find((r) => r.id === e.roundId).index;
+        if (at < round.index || (at === round.index && e.reasonCode === 'SELL_BANK'))
             before[e.teamId] += e.pointsDelta;
+    }
     return {
         seats: s.players.filter((p) => p.active && p.teamId !== null && !round.sittingOut.includes(p.id)).map((p) => ({ id: p.id, teamId: p.teamId, nickname: p.nickname })),
         sellerTeam: round.sale ? round.sale.sellerTeamId : null,

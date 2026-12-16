@@ -556,8 +556,13 @@ export interface DirectorHooks {
 export type SpeakOutcome = 'ended' | 'cancelled';
 type ChunkOutcome = 'ended' | 'stalled' | 'error' | 'muted' | 'cancelled';
 
-/** A device voice that has not begun speaking after this long is treated as stalled. */
-export const STALL_MS = 1200;
+/** A device voice that has not begun speaking after this long is treated as stalled. Network voices need a moment. */
+export const STALL_MS = 2000;
+/**
+ * After two stalls in a row the device voice is rested, so the show is not held up line after line. It is asked
+ * again this long after it was rested: a slow start or one bad line never silences the voice for the night.
+ */
+export const VOICE_RETRY_MS = 20000;
 
 const NOVELTY = /albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|fred|junior|kathy|ralph|rocko|grandma|grandpa|eddy|flo|reed|sandy|shelley|deranged|hysterical|princess/i;
 const KNOWN_GOOD = /samantha|ava|allison|susan|evan|nathan|zoe|joelle|noelle|tom|aaron|nicky|daniel|karen|moira|tessa|serena|oliver|kate|stephanie/i;
@@ -605,6 +610,7 @@ export class AudioDirector {
   private token = 0;
   private stalls = 0;
   private voiceDown = false;
+  private downAt = 0;
   private last: Line | null = null;
   private settle: ((o: SpeakOutcome) => void) | null = null;
   private endChunk: ((o: ChunkOutcome) => void) | null = null;
@@ -787,6 +793,16 @@ export class AudioDirector {
     return !this.settings.muted && this.settings.voiceOn;
   }
 
+  /** True while the device voice is being rested after stalling. The rest ends by itself. */
+  private voiceResting(): boolean {
+    if (!this.voiceDown) return false;
+    if (this.env.clock.now() - this.downAt < VOICE_RETRY_MS) return true;
+    this.voiceDown = false;
+    this.stalls = 1; // one more stall and it rests again, without holding up two lines first
+    this.announceStatus();
+    return false;
+  }
+
   private readonly picked = new WeakMap<Line, string[]>();
   private readonly bags = new Map<string, { order: number[]; at: number }>();
 
@@ -816,7 +832,7 @@ export class AudioDirector {
       if (!alive()) return 'cancelled';
       const say = says[i]!;
       const cap = paired ? caps[i]! : l.caption;
-      const useVoice = this.voiceWanted() && !this.voiceDown && this.env.speech.available();
+      const useVoice = this.voiceWanted() && !this.voiceResting() && this.env.speech.available();
       this.env.hooks.onCaption({ text: cap, cueId: l.cueId, spoken: useVoice });
       if (useVoice) {
         const s = this.settings;
@@ -831,7 +847,10 @@ export class AudioDirector {
         }
         // Stalled or errored: captions plus a beep for this piece, and say so on screen.
         this.stalls++;
-        if (this.stalls >= 2) this.voiceDown = true;
+        if (this.stalls >= 2) {
+          this.voiceDown = true;
+          this.downAt = this.env.clock.now();
+        }
         this.announceStatus('The voice stalled. Captions and beeps carry on.');
         this.playSfx('beep');
         await this.wait(readingMs(cap), my);

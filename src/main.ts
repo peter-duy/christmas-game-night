@@ -795,10 +795,15 @@ function paintStage(s: AppState, screen: string): void {
 function paintHud(): void {
   const muted = settings.muted;
   $('audioChip').setAttribute('aria-pressed', String(muted));
-  $('audioChip').setAttribute('aria-label', muted ? 'Sound is muted. Tap to unmute.' : 'Tap to mute all sound.');
+  const status = view.unlocked ? director.status() : 'VOICE';
+  $('audioChip').setAttribute('aria-label', muted ? 'Sound is muted. Tap to unmute.' : status !== 'VOICE' ? `${STATUS_LABEL[status]}. Tap to mute all sound.` : 'Tap to mute all sound.');
   document.getElementById('audioIcon')!.setAttribute('href', muted ? '#i-mute' : '#i-sound');
   $('audioText').textContent = muted ? 'Muted' : view.unlocked ? STATUS_LABEL[director.status()] : 'Tap Start for sound';
-  $('audioChip').dataset['alert'] = muted || (view.unlocked && director.status() !== 'VOICE') ? '1' : '0';
+  // Words only before the first tap, on the opening screen, where there is room for them. During the show the
+  // control stays a small round button so it never covers a title, a header or a list; a dot marks trouble, and
+  // the notice that explains it is shown once as a toast.
+  $('audioChip').dataset['alert'] = !view.unlocked && !muted ? '1' : '0';
+  $('audioChip').dataset['warn'] = !muted && status !== 'VOICE' ? '1' : '0';
 }
 
 function paintLineup(s: AppState, screen: string): void {
@@ -1663,6 +1668,20 @@ function goDraft(): void {
   }
   view.draftError = null;
   void flowCeremony(false);
+}
+
+/** How a game's ten points are shared when it is a split, in a few words for the result card. */
+const SPLIT_BY: Partial<Record<GameType, string>> = {
+  SNIPER: 'split by hit rate',
+  PING_PONG: 'split by average roll',
+  CUP_HANDS: 'split by items per player',
+  GRAB_THE_MIC: 'split by songs landed',
+};
+/** The line under a team's points on the result card: what the number is, and why it is not what the table showed. */
+function resultWhy(round: Round, t: TeamId, pts: number): string {
+  if (round.sale) return round.sale.sellerTeamId === t ? 'banked by the sale' : `of ${POOL_PER_GAME - RULES.sell.bank} at most: game sold`;
+  const by = SPLIT_BY[round.gameType];
+  return by ? `${pts === 1 ? 'point' : 'points'}, ${by}` : pts === 1 ? 'point this game' : 'points this game';
 }
 
 /** One card of the delegation: how long it stands in the centre, and how long it takes to reach its team. */
@@ -3305,7 +3324,7 @@ function paintRound(s: AppState): void {
   } else if (step === 'rules' || step === 'ready') {
     stage.replaceChildren(buildDemo(round.gameType));
     setDemo(gv.demo);
-  } else if (step === 'result') stage.replaceChildren(h('div', { class: 'tbl tbl--result' }, ...TEAM_IDS.map((t) => h('div', { class: `resultcard resultcard--${t}` }, h('span', { class: 'resultcard__team' }, icon(TEAMS[t].icon), TEAMS[t].name), h('span', { class: 'resultcard__pts', text: String(row[t]) }), h('span', { class: 'resultcard__sub', text: round.sale?.sellerTeamId === t ? 'banked by the sale' : row[t] === 1 ? 'point this game' : 'points this game' })))));
+  } else if (step === 'result') stage.replaceChildren(h('div', { class: 'tbl tbl--result' }, ...TEAM_IDS.map((t) => h('div', { class: `resultcard resultcard--${t}` }, h('span', { class: 'resultcard__team' }, icon(TEAMS[t].icon), TEAMS[t].name), h('span', { class: 'resultcard__pts', text: String(row[t]) }), h('span', { class: 'resultcard__sub', text: resultWhy(round, t, row[t]) })))));
   else if (!p) stage.replaceChildren();
   else if (step === 'pick' && gv.pick) stage.replaceChildren(h('div', { class: 'pick' }, pickPlaque(s, round, 'A', gv.pick), h('div', { class: 'pick__mid' }, tableOf(s, round, p)), pickPlaque(s, round, 'B', gv.pick)));
   else stage.replaceChildren(tableOf(s, round, p));
@@ -3608,7 +3627,8 @@ function paintFinale(s: AppState): void {
       // On the riser the MVP steps forward. On a plinth of their own they already stand apart.
       if (w.podium.some((y) => y.playerId === x.playerId)) c.classList.add('is-active');
       c.dataset['spot'] = '';
-      c.append(h('span', { class: 'pchip__flag pchip__flag--gold', text: 'MVP' }));
+      // Level on credit, the honour is shared: every one of them is tagged, and the tag says so.
+      c.append(h('span', { class: 'pchip__flag pchip__flag--gold', text: w.mvp.length > 1 ? 'Co-MVP' : 'MVP' }));
     }
     return c;
   };

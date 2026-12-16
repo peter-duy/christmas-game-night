@@ -674,6 +674,11 @@ await test(`a voice that has not started after ${A.STALL_MS} ms: captions plus a
   await r.clk.advance(4000); eq(done, 'ended', 'line completed as a caption'); await Promise.all([r.director.speak(L('Stalled line two.')), r.clk.advance(8000)]);
   eq(r.director.status(), 'SFX_ONLY', 'after two stalls the device voice is no longer asked'); const asked = r.log.filter((x) => x.startsWith('speak@')).length; await Promise.all([r.director.speak(L('Third.')), r.clk.advance(4000)]); eq(r.log.filter((x) => x.startsWith('speak@')).length, asked, 'no third attempt');
   r.speech.mode = 'normal'; r.director.retryVoice(); await Promise.all([r.director.speak(L('Back.')), r.clk.advance(4000)]); eq(r.director.status(), 'VOICE', 'retry brings it back');
+  // Nobody presses anything: the rest ends by itself, so one bad patch cannot silence the voice for the night.
+  const q = rig({ mode: 'stall' }); await Promise.all([q.director.speak(L('One.')), q.clk.advance(9000)]); await Promise.all([q.director.speak(L('Two.')), q.clk.advance(9000)]); eq(q.director.status(), 'SFX_ONLY', 'rested after two stalls');
+  q.speech.mode = 'normal'; await q.clk.advance(A.VOICE_RETRY_MS); const before = q.log.filter((x) => x.startsWith('speak@')).length; await Promise.all([q.director.speak(L('Eight games. Eighty points.')), q.clk.advance(6000)]);
+  eq(q.log.filter((x) => x.startsWith('speak@')).length, before + 1, 'the device voice is asked again after the rest'); eq(q.director.status(), 'VOICE', 'and is back without the host doing anything');
+  const z = rig({ mode: 'stall' }); await Promise.all([z.director.speak(L('One.')), z.clk.advance(9000)]); await Promise.all([z.director.speak(L('Two.')), z.clk.advance(9000)]); await z.clk.advance(A.VOICE_RETRY_MS); await Promise.all([z.director.speak(L('Three.')), z.clk.advance(9000)]); eq(z.director.status(), 'SFX_ONLY', 'a voice that is still dead rests again after one try, not two');
 });
 await test('a voice that starts but never reports an end is ended by the watchdog', async () => {
   const r = rig({ mode: 'noend' }); let done = null; r.director.speak(L('This never ends by itself.')).then((o) => (done = o)); await r.clk.advance(3000); eq(done, null, 'not yet'); await r.clk.advance(4000); eq(done, 'ended', 'watchdog');
