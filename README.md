@@ -21,21 +21,21 @@ Teams are always labeled with name, icon, and pattern — never color alone.
 
 | # | Game | Points | Props | What the app does |
 |---|------|--------|-------|-------------------|
-| 1 | Santa Says | Two team heats, then a final: winner's team 7, other team 3 | Open floor | Calls the commands; host taps who is out |
+| 1 | Santa Says | Head-to-head grab heats, up to four a side: winning team 7, other team 3 | Small items to grab, one fewer than the players in a heat | Calls the commands and the grabs; host taps who came up empty |
 | 2 | Christmas Rock Paper Scissors | Champion 5, runner-up 3, semifinalists 1 each | None | Runs the bracket; host taps each winner |
 | 3 | Match the Cup | 2 per pair + 2 majority bonus (2 pairs each: 5-5) | 8 cups labeled A to H, 4 pairs of small items | Keeps the secret layout and the turns |
 | 4 | Candy Cane Sniper | 10 split by team hit rate | Mini candy canes, bucket, tape line | Names the thrower; host taps hit or miss |
-| 5 | Team Tic Tac Toe | Most boards won 7, other team 3, level 5-5 | A real 3 by 3 grid taped on the floor, 5 X and 5 O markers, 2 flip cups | Names each flipper, runs a 4-minute board clock; host taps who won the board |
-| 6 | Ping Pong Roll | 10 split by each team's average roll | Table with zones 1, 2, 3 taped at the far end, ping pong ball | Names each roller; host taps 0, 1, 2 or 3; app keeps the tally |
-| 7 | Cup Hands | 10 split by items in the bowl per player | 4 cups, 2 bowls, the host's pick of small items (for example marshmallows) | Names each pair, runs 15 seconds a person; host enters each player's count after the turn; app keeps the tally |
+| 5 | Team Tic Tac Toe | Winner 7, other team 3, a draw 5-5 | A real 3 by 3 grid taped on the floor, 5 X and 5 O markers, 2 flip cups | Nothing during play; host taps the winner |
+| 6 | Ball Roll | 10 split by each team's average roll | Table with zones 1, 2, 3 taped at the far end, a small ball | Names each roller; host taps 0, 1, 2 or 3; app keeps the tally |
+| 7 | Chopstick Cup | 10 split by items in the cup per player | 2 pairs of chopsticks, 2 cups, the host's pick of small items (for example marshmallows) | Names each pair, runs 15 seconds a person; host enters each player's count after the turn; app keeps the tally |
 | 8 | Wrap a Teammate | Host judges: winner 7, other team 3, tie 5-5 | Wrapping paper and tape for each team | Runs the 2:00 clock, keeps the safety rule on screen; host taps the verdict |
-| 9 | Grab the Mic (finale) | 10 split by words sung | Microphone | Picks the singer and the word; host taps the verdict |
+| 9 | Grab the Mic (finale) | 10 split by songs landed | Microphone | Picks the singer, shows a word as a spark, runs 10 seconds to think; singer sings three words of any song; host taps the verdict |
 
 Every game pays exactly ten points, so a night with nothing sold is exactly 90. No split rewards the bigger team: games scored on a tally divide it by headcount, or give both teams the same number of turns, before the points are shared.
 
 **Games 5 to 8 are played for real in the room.** The app never simulates them. There is no board, table or bowl to play on the screen: the app shows the animated rules, names whose turn it is, keeps the clock where there is one, and takes the score or the winner from the host.
 
-Games 5, 6 and 7 share one table, taped once before the show. The eight cups from Match the Cup come back as the flip cups and the hand cups. The whole props list with quantities, and the reset between games, is in [`docs/materials-and-setup.md`](docs/materials-and-setup.md).
+Games 5, 6 and 7 share one table, taped once before the show. Two of the eight cups from Match the Cup come back as the flip cups and two more as the chopstick cups. The whole props list with quantities, and the reset between games, is in [`docs/materials-and-setup.md`](docs/materials-and-setup.md).
 
 Tie after Grab the Mic: one sudden-death Mic word. MVP is tracked separately from team score and revealed at the finale. The host can end the night early from the freeze screen or the host menu ("End game"): the score stands as it is and the winners are crowned.
 
@@ -82,12 +82,12 @@ One set, consistent style, 1920×1080, no text or faces baked in, dark calm cent
 3. Christmas Rock Paper Scissors
 4. Match the Cup
 5. Candy Cane Sniper
-6. Ping Pong Roll
+6. Ball Roll
 7. Grab the Mic (Game 9)
 8. In between matches + scoreboard
 9. Final winner page
 
-Three of the four room games reuse a backdrop (Tic Tac Toe the versus arena of game 2, Cup Hands the workshop shelves of game 3, Wrap a Teammate the lodge of game 1), and Ping Pong Roll has backdrop 6 to itself, so the set stays at nine. Full brief: [`docs/backdrop-list.md`](docs/backdrop-list.md). Style samples for backdrop #1 are in [`assets/backdrop-samples/`](assets/backdrop-samples/) — A cinematic stage, B North Pole lodge, C modern arena. Kevin/Kady pick one, the other 8 get made in that style.
+Three of the four room games reuse a backdrop (Tic Tac Toe the versus arena of game 2, Chopstick Cup the workshop shelves of game 3, Wrap a Teammate the lodge of game 1), and Ball Roll has backdrop 6 to itself, so the set stays at nine. Full brief: [`docs/backdrop-list.md`](docs/backdrop-list.md). Style samples for backdrop #1 are in [`assets/backdrop-samples/`](assets/backdrop-samples/) — A cinematic stage, B North Pole lodge, C modern arena. Kevin/Kady pick one, the other 8 get made in that style.
 
 ## Repo layout
 
