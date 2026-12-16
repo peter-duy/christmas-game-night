@@ -26,7 +26,7 @@ export const OPENING_ART = 'assets/opening.png';
 /**
  * Backdrops: nine distinct scenes, final names backdrop-01 to backdrop-09 (Kevin, Dec 14). One scene per page:
  *   01 start, contestant entry, host ready, countdown, opening speech, team draft
- *   02 to 05 games 1 to 4, 06 Ping Pong Roll (game 6), 07 Grab the Mic (game 9)
+ *   02 to 05 games 1 to 4, 06 Ball Roll (game 6), 07 Grab the Mic (game 9)
  *   08 scoreboard, sell offer, team swap
  *   09 winner podium
  * Games 5, 7 and 8 were added without new art: each borrows the scene (and its music) of an earlier game, chosen
@@ -113,15 +113,15 @@ const def = (type: GameType, title: string, supplies: string[], scoring: string)
 };
 
 export const GAMES: Readonly<Record<GameType, GameDef>> = {
-  SANTA_SAYS: def('SANTA_SAYS', 'Santa Says', ['an open floor, nothing else'], 'Team heats, then a final: winner 7, other 3'),
+  SANTA_SAYS: def('SANTA_SAYS', 'Santa Says', ['small items to grab, one fewer than the players in a heat'], 'Grab heats, up to 4 a side: winner 7, other 3'),
   RPS: def('RPS', 'Christmas Rock Paper Scissors', ['just your hands'], 'Champion 5, runner-up 3, semifinalists 1 each'),
   MATCH_THE_CUP: def('MATCH_THE_CUP', 'Match the Cup', ['eight boxes labeled A to H'], '2 points a pair, 2 bonus for most pairs, 5 each on a tie'),
   SNIPER: def('SNIPER', 'Candy Cane Sniper', ['mini candy canes', 'a bucket or stocking', 'tape for the throwing line'], '10 points split by team hit rate'),
-  TIC_TAC_TOE: def('TIC_TAC_TOE', 'Team Tic Tac Toe', ['the taped 3 by 3 floor grid', '5 X and 5 O markers', '2 flip cups'], 'Most boards 7, other 3, level 5 each'),
-  PING_PONG: def('PING_PONG', 'Ping Pong Roll', ['the table with its 3 taped zones', 'a ping pong ball'], '10 points split by average roll'),
-  CUP_HANDS: def('CUP_HANDS', 'Cup Hands', ['4 cups', '2 bowls', "the host's pick of small items, like marshmallows"], '10 points split by items per player'),
+  TIC_TAC_TOE: def('TIC_TAC_TOE', 'Team Tic Tac Toe', ['the taped 3 by 3 floor grid', '5 X and 5 O markers', '2 flip cups'], 'Winner 7, other 3, a draw 5 each'),
+  PING_PONG: def('PING_PONG', 'Ball Roll', ['the table with its 3 taped zones', 'a small ball'], '10 points split by average roll'),
+  CUP_HANDS: def('CUP_HANDS', 'Chopstick Cup', ['2 pairs of chopsticks', '2 cups', "the host's pick of small items, like marshmallows"], '10 points split by items per player'),
   WRAP: def('WRAP', 'Wrap a Teammate', ['2 rolls of paper a team', '1 roll of tape a team', 'no scissors'], 'Host judges: 7 and 3, or 5 each'),
-  GRAB_THE_MIC: def('GRAB_THE_MIC', 'Grab the Mic', ['one microphone'], '10 points split by words sung'),
+  GRAB_THE_MIC: def('GRAB_THE_MIC', 'Grab the Mic', ['one microphone'], '10 points split by songs landed'),
 };
 
 export const gameAt = (roundIndex: number): GameDef | undefined => {
@@ -221,11 +221,6 @@ export function sniperPoints(hitsA: number, attemptsA: number, hitsB: number, at
  * Game 5. Boards are played until everyone has flipped. More boards won is 7-3; level (including every board
  * drawn) is 5 each. Both teams take the same number of flips, so headcount does not come into it.
  */
-export function ticTacToePoints(boardsA: number, boardsB: number): Split {
-  if (!whole(boardsA) || !whole(boardsB)) throw new RangeError('boards won are whole numbers');
-  return winnerSplit(boardsA === boardsB ? null : boardsA > boardsB ? 'A' : 'B');
-}
-
 /** Game 6. One roll each into a zone worth 0 to 3. Ten points in proportion to each team's average roll. */
 export function pingPongPoints(pointsA: number, rollersA: number, pointsB: number, rollersB: number): Split {
   if (pointsA > rollersA * 3 || pointsB > rollersB * 3) throw new RangeError('a roll is worth 3 at most');
@@ -935,11 +930,11 @@ export const DEMOS: Record<GameType, Demo> = {
     els: { a: 'figA', a2: 'figA', a3: 'figA', b: 'figB', b2: 'figB', lab: 'label', lab2: 'label', ok: 'ok', no: 'no' },
     frames: [
       { cue: 'GAME1-SETUP-01', pose: ['a 30 60', 'a2 44 60', 'b 58 60', 'b2 72 60'] },
-      { cue: 'GAME1-POS-01', pose: ['a 34 60 heads', 'a2 50 60 heads', 'a3 66 60 heads', 'b 90 62 s0.7 dim', 'b2 10 62 s0.7 dim', 'lab 50 13 gold t:Team_Santa’s_heat'] },
+      { cue: 'GAME1-POS-01', pose: ['a 34 60 heads', 'a2 50 60 heads', 'a3 66 60 heads', 'b 90 62 s0.7 dim', 'b2 10 62 s0.7 dim', 'lab 50 13 gold t:Up_to_4_a_side,_around_the_items'] },
       { cue: 'GAME1-RULES-01', pose: ['a 34 60 nose', 'a2 50 60 nose', 'a3 66 60 nose', 'lab 50 13 t:Santa_says…_touch_your_nose', 'ok 80 30'] },
       { cue: 'GAME1-RULES-02', pose: ['a 34 60 heads', 'a2 50 60 reach', 'a3 66 60 heads', 'lab 50 13 trap t:Hands_in_the_air!', 'no 50 28'] },
-      { cue: 'GAME1-RULES-03', pose: ['a 34 60 heads', 'a2 12 64 s0.7 dim', 'a3 88 64 s0.7 dim', 'lab 50 13 gold t:Last_one_standing_wins_the_heat', 'ok 34 28'] },
-      { cue: 'GAME1-RULES-04', pose: ['a 36 60 heads', 'b 64 60 heads', 'lab 50 13 gold t:The_final', 'lab2 50 44 t:VS'] },
+      { cue: 'GAME1-RULES-03', pose: ['a 34 60 heads', 'a2 12 64 s0.7 dim', 'a3 88 64 s0.7 dim', 'lab 50 13 gold t:Santa_says_grab:_come_up_empty,_you_are_out', 'ok 34 28'] },
+      { cue: 'GAME1-RULES-04', pose: ['a 36 60 heads', 'b 64 60 heads', 'lab 50 13 gold t:Last_one_holding_wins_the_heat', 'lab2 50 44 t:VS'] },
       { cue: 'GAME1-SCORE-01', pose: ['a 36 60 heads', 'b 64 60 dim', 'lab 50 14 gold s1.3 t:Winner_7,_other_team_3'] },
     ],
   },
@@ -981,16 +976,15 @@ export const DEMOS: Record<GameType, Demo> = {
     ],
   },
   TIC_TAC_TOE: {
-    els: { a: 'figA', b: 'figB', cup: 'cup', grid: 'grid', lab: 'label', ok: 'ok', no: 'no', ring: 'ring' },
+    els: { a: 'figA', b: 'figB', cup: 'cup', grid: 'grid', lab: 'label', ok: 'ok', no: 'no' },
     frames: [
       { cue: 'GAME5-SETUP-01', pose: ['grid 50 54 b:x---o----', 'lab 50 12 t:A_real_grid_on_the_floor:_Santa_X,_Grinch_O'] },
       { cue: 'GAME5-POS-01', pose: ['grid 50 54 b:---------', 'a 16 60', 'b 84 60', 'cup 26 50 s0.8'] },
       { cue: 'GAME5-RULES-01', pose: ['grid 50 54 b:---------', 'a 16 60 reach', 'b 84 60', 'cup 27 32 s0.8 r180', 'lab 50 12 t:One_flip._Land_it_upside_down'] },
       { cue: 'GAME5-RULES-02', pose: ['grid 50 54 b:----x----', 'a 16 60 reach', 'b 84 60', 'cup 28 54 s0.8 r180', 'ok 16 26', 'lab 50 12 gold t:Land_it,_place_your_mark'] },
       { cue: 'GAME5-RULES-03', pose: ['grid 50 54 b:----x----', 'a 16 60', 'b 84 60 reach', 'cup 73 46 s0.8 r90', 'no 84 26', 'lab 50 12 trap t:Miss:_no_mark,_turn_passes'] },
-      { cue: 'GAME5-RULES-04', pose: ['grid 50 54 b:X-o-X-o-X', 'a 16 60', 'b 84 60 dim', 'lab 50 12 gold t:Three_in_a_row_wins_the_board'] },
-      { cue: 'GAME5-RULES-05', pose: ['grid 50 54 b:xo-ox----', 'a 16 60', 'b 84 60', 'ring 28 30 t:4', 'lab 50 12 t:4_minutes_a_board._No_line:_a_draw'] },
-      { cue: 'GAME5-SCORE-01', pose: ['grid 50 54 b:X-o-X-o-X', 'a 16 60', 'b 84 60', 'lab 50 12 gold s1.2 t:Most_boards_7,_other_team_3'] },
+      { cue: 'GAME5-RULES-04', pose: ['grid 50 54 b:X-o-X-o-X', 'a 16 60', 'b 84 60 dim', 'lab 50 12 gold t:Three_in_a_row_wins'] },
+      { cue: 'GAME5-SCORE-01', pose: ['grid 50 54 b:X-o-X-o-X', 'a 16 60', 'b 84 60', 'lab 50 12 gold s1.2 t:Winner_7,_other_team_3,_draw_5_each'] },
     ],
   },
   PING_PONG: {
@@ -1005,14 +999,14 @@ export const DEMOS: Record<GameType, Demo> = {
     ],
   },
   CUP_HANDS: {
-    els: { a: 'figA', b: 'figB', ca: 'cup', cb: 'cup', ba: 'bucket', bb: 'bucket', i1: 'ball', i2: 'ball', i3: 'ball', i4: 'ball', ring: 'ring', lab: 'label', no: 'no' },
+    els: { a: 'figA', b: 'figB', ba: 'cup', bb: 'cup', i1: 'ball', i2: 'ball', i3: 'ball', i4: 'ball', ring: 'ring', lab: 'label', no: 'no' },
     frames: [
-      { cue: 'GAME7-SETUP-01', pose: ['ba 14 74 s1.3', 'bb 86 74 s1.3', 'i1 46 76', 'i2 52 72', 'i3 54 79', 'i4 48 81', 'lab 50 13 t:Host_picks_the_items,_e.g._marshmallows'] },
-      { cue: 'GAME7-POS-01', pose: ['ba 14 74 s1.3', 'bb 86 74 s1.3', 'i1 46 76', 'i2 52 72', 'i3 54 79', 'i4 48 81', 'a 32 58', 'b 68 58', 'ca 40 62 s0.7 r180', 'cb 60 62 s0.7 r180', 'lab 50 13 t:A_cup_over_each_hand'] },
-      { cue: 'GAME7-RULES-01', pose: ['ba 14 74 s1.3', 'bb 86 74 s1.3', 'i1 16 62', 'i2 84 62', 'i3 54 79', 'i4 48 81', 'a 30 58 reach', 'b 70 58 reach', 'ca 22 58 s0.7 r180', 'cb 78 58 s0.7 r180', 'ring 50 34 t:15'] },
-      { cue: 'GAME7-RULES-02', pose: ['ba 14 74 s1.3', 'bb 86 74 s1.3', 'i1 16 62', 'i2 84 62', 'i3 54 79', 'i4 48 81', 'a 32 58 dim', 'b 68 58 dim', 'lab 50 13 gold t:Time:_cups_off,_the_host_counts'] },
-      { cue: 'GAME7-PEN-01', pose: ['ba 14 74 s1.3', 'bb 86 74 s1.3', 'i1 16 62', 'i2 84 62', 'i3 30 86', 'i4 48 81', 'a 32 58', 'b 68 58', 'no 30 70', 'lab 50 13 trap t:Dropped_stays_dropped'] },
-      { cue: 'GAME7-SCORE-01', pose: ['ba 26 68 s1.6', 'bb 74 68 s1.6', 'i1 26 52', 'i2 74 52', 'lab 50 13 gold t:Items_per_player_split_10'] },
+      { cue: 'GAME7-SETUP-01', pose: ['ba 14 68 s1.2', 'bb 86 68 s1.2', 'i1 46 76', 'i2 52 72', 'i3 54 79', 'i4 48 81', 'lab 50 13 t:Host_picks_the_items,_e.g._marshmallows'] },
+      { cue: 'GAME7-POS-01', pose: ['ba 14 68 s1.2', 'bb 86 68 s1.2', 'i1 46 76', 'i2 52 72', 'i3 54 79', 'i4 48 81', 'a 32 58', 'b 68 58', 'lab 50 13 t:Chopsticks_only._No_fingers'] },
+      { cue: 'GAME7-RULES-01', pose: ['ba 14 68 s1.2', 'bb 86 68 s1.2', 'i1 16 62', 'i2 84 62', 'i3 54 79', 'i4 48 81', 'a 30 58 reach', 'b 70 58 reach', 'ring 50 34 t:15', 'lab 50 13 t:Chopsticks:_pile_to_your_cup'] },
+      { cue: 'GAME7-RULES-02', pose: ['ba 14 68 s1.2', 'bb 86 68 s1.2', 'i1 16 62', 'i2 84 62', 'i3 54 79', 'i4 48 81', 'a 32 58 dim', 'b 68 58 dim', 'lab 50 13 gold t:Time:_chopsticks_down,_the_host_counts'] },
+      { cue: 'GAME7-PEN-01', pose: ['ba 14 68 s1.2', 'bb 86 68 s1.2', 'i1 16 62', 'i2 84 62', 'i3 30 86', 'i4 48 81', 'a 32 58', 'b 68 58', 'no 30 70', 'lab 50 13 trap t:Dropped_stays_dropped'] },
+      { cue: 'GAME7-SCORE-01', pose: ['ba 26 64 s1.4', 'bb 74 64 s1.4', 'i1 26 52', 'i2 74 52', 'lab 50 13 gold t:Items_per_player_split_10'] },
     ],
   },
   WRAP: {
@@ -1021,23 +1015,23 @@ export const DEMOS: Record<GameType, Demo> = {
       { cue: 'GAME8-SETUP-01', pose: ['ga 30 74', 'gb 70 74', 'lab 50 13 t:Paper_and_tape_for_each_team'] },
       { cue: 'GAME8-POS-01', pose: ['a 26 58', 'b 74 58', 'a2 10 62 s0.8', 'a3 40 62 s0.8', 'b2 60 62 s0.8', 'b3 90 62 s0.8', 'lab 50 13 gold t:One_teammate_is_the_gift'] },
       { cue: 'GAME8-RULES-01', pose: ['a 26 58', 'b 74 58', 'a2 14 62 s0.8 reach', 'a3 38 62 s0.8', 'b2 62 62 s0.8', 'b3 86 62 s0.8 reach', 'ga 26 70 s1.3', 'gb 74 70 s1.3', 'lab 50 13 gold t:2:00._The_whole_team_wraps'] },
-      { cue: 'GAME8-SAFE-01', pose: ['a 24 56 s1.3', 'ga 24 80 s1.1', 'no 37 22', 'lab 67 38 trap s1.1 t:Face_and_neck:_never_covered'] },
-      { cue: 'GAME8-SAFE-02', pose: ['a 24 56 s1.3', 'ga 24 80 s1.1', 'no 37 62', 'lab 67 38 trap s1.1 t:Tape_on_paper._Never_skin_or_hair'] },
+      { cue: 'GAME8-SAFE-01', pose: ['a 24 54 s1.15', 'ga 24 74 s1', 'no 37 22', 'lab 67 38 trap s1.1 t:Face_and_neck:_never_covered'] },
+      { cue: 'GAME8-SAFE-02', pose: ['a 24 54 s1.15', 'ga 24 74 s1', 'no 37 62', 'lab 67 38 trap s1.1 t:Tape_on_paper._Never_skin_or_hair'] },
       { cue: 'GAME8-RULES-02', pose: ['a 26 58', 'b 74 58', 'ga 26 70 s1.3', 'gb 74 70 s1.3', 'a2 8 62 s0.8', 'b3 92 62 s0.8', 'lab 50 13 t:Hands_off._The_host_judges', 'ok 26 30'] },
       { cue: 'GAME8-SCORE-01', pose: ['a 26 58', 'b 74 58 dim', 'ga 26 70 s1.3', 'gb 74 70 s1.3', 'lab 50 14 gold s1.2 t:Winner_7,_other_team_3,_tie_5_each'] },
     ],
   },
   GRAB_THE_MIC: {
-    els: { a: 'figA', b: 'figB', mic: 'mic', card: 'card', lab: 'label', ok: 'ok', no: 'no', ring: 'ring' },
+    els: { a: 'figA', b: 'figB', mic: 'mic', card: 'card', lab: 'label', no: 'no', ring: 'ring' },
     frames: [
       { cue: 'GAME9-SETUP-01', pose: ['mic 50 72 s1.6', 'card 50 18 t:?'] },
       { cue: 'GAME9-POS-01', pose: ['mic 41 66 s1.6', 'a 30 59 reach', 'b 80 62 s0.8 dim', 'card 50 18 t:?', 'lab 22 13 gold t:The_app_picks_the_singer'] },
-      { cue: 'GAME9-RULES-01', pose: ['mic 41 66 s1.6', 'a 30 59 reach', 'b 80 62 s0.8 dim', 'card 50 18 open t:LOVE', 'ok 18 30'] },
-      { cue: 'GAME9-RULES-02', pose: ['mic 41 66 s1.6', 'a 30 59 reach', 'b 80 62 s0.8 dim', 'card 50 18 open t:LOVE', 'ring 60 60 t:5', 'lab 80 13 t:4_words_in_5_seconds'] },
+      { cue: 'GAME9-RULES-01', pose: ['mic 41 66 s1.6', 'a 30 59 reach', 'b 80 62 s0.8 dim', 'card 50 18 open t:LOVE', 'ring 60 60 t:10', 'lab 80 13 t:10_seconds_to_think'] },
+      { cue: 'GAME9-RULES-02', pose: ['mic 41 66 s1.6', 'a 30 59 reach', 'b 80 62 s0.8 dim', 'card 50 18 open t:LOVE', 'lab 80 13 t:Then_3_words_of_any_song'] },
       { cue: 'GAME9-RULES-03', pose: ['mic 41 66 s1.6', 'a 30 59 reach', 'b 80 62 s0.8 dim', 'card 50 18 open t:LOVE', 'lab 80 13 trap t:No_song_twice_tonight'] },
-      { cue: 'GAME9-PEN-01', pose: ['mic 59 66 s1.6', 'a 22 59 dim', 'b 70 59 reach', 'card 50 18 open t:LOVE', 'no 11 40', 'ring 86 60 t:5', 'lab 24 13 trap t:Miss:_the_other_team_can_steal'] },
+      { cue: 'GAME9-PEN-01', pose: ['mic 59 66 s1.6', 'a 22 59 dim', 'b 70 59 reach', 'card 50 18 open t:LOVE', 'no 11 40', 'ring 86 60 t:5', 'lab 32 13 trap t:Miss:_the_other_team_can_steal'] },
       { cue: 'GAME9-RULES-04', pose: ['mic 50 72 s1.6', 'a 22 61', 'b 78 61', 'card 50 18 t:?', 'lab 50 44 t:Same_turns_for_both_teams'] },
-      { cue: 'GAME9-SCORE-01', pose: ['mic 50 72 s1.6', 'a 22 61', 'b 78 61', 'card 50 18 open gold t:10', 'lab 50 44 gold t:Words_sung_split_the_10'] },
+      { cue: 'GAME9-SCORE-01', pose: ['mic 50 72 s1.6', 'a 22 61', 'b 78 61', 'card 50 18 open gold t:10', 'lab 50 44 gold t:Songs_landed_split_the_10'] },
     ],
   },
 };
@@ -1103,20 +1097,55 @@ interface PlayBase {
 export const SANTA_COMMANDS: readonly string[] = ['hands on heads', 'hands on knees', 'touch your nose', 'touch your shoulders', 'hands in the air', 'touch the floor', 'spin around', 'clap twice', 'point at Santa', 'freeze'];
 
 export type SantaStage = 'HEAT_A' | 'HEAT_B' | 'FINAL';
+/** How many from one team can stand in a heat. */
+export const SANTA_HEAT_SIDE = 4;
+/** The command after the last move in SANTA_COMMANDS: grab an item. */
+export const SANTA_GRAB = SANTA_COMMANDS.length;
 /**
- * Game 1 in three stages: Team Santa's heat, Team Grinch's heat, then the two heat winners in a final.
- * In a heat only that team stands. The app calls the commands and the host taps whoever is out, until one is left.
+ * Game 1 is played in head-to-head grab heats. A heat puts the same number of players from each team (up to four)
+ * in a ring around small items, one fewer than the players. The app calls the commands; on "Santa says grab"
+ * everyone grabs, whoever comes up empty is tapped out, and one item is taken away. Last one in wins the heat.
+ * HEAT_A is heat one and HEAT_B is heat two. If the two heats go to different teams, the two winners meet in FINAL.
  */
 export interface SantaPlay extends PlayBase {
   kind: 'SANTA';
   stage: SantaStage;
-  /** Still standing in this stage, in lineup order. */
+  /** Who stands in heat one and in heat two. Heat two is empty when one heat holds everybody. */
+  heats: [string[], string[]];
+  /** Still in, in this stage. */
   alive: string[];
   /** Tapped out in this stage, first out first. */
   out: string[];
-  /** Each team's heat winner, once its heat is decided. */
+  /** The winner of heat one (A) and of heat two (B), once decided. */
   winners: Record<TeamId, string | null>;
   champion: string | null;
+}
+
+/**
+ * Who plays in which heat. Everyone plays, and every heat has the same number from each team.
+ *   - Equal teams of up to four: one heat, everybody in it (2 v 2, 3 v 3, 4 v 4).
+ *   - Bigger or unequal teams: two heats. Each team is split in half (the larger half first): 5 is 3 + 2,
+ *     6 is 3 + 3, 7 is 4 + 3, 8 is 4 + 4.
+ *   - Where one team is a player short in a heat, one of its players from the other heat plays again, so the
+ *     heat is still even. Nobody sits out and no heat is uneven.
+ */
+export function santaHeats(a: readonly string[], b: readonly string[]): [string[], string[]] {
+  const two = (a.length !== b.length || Math.max(a.length, b.length) > SANTA_HEAT_SIDE) && Math.min(a.length, b.length) >= 2;
+  if (!two) return [[...a, ...b], []];
+  const half = (x: readonly string[]): [string[], string[]] => [x.slice(0, Math.ceil(x.length / 2)), x.slice(Math.ceil(x.length / 2))];
+  const [a1, a2] = half(a);
+  const [b1, b2] = half(b);
+  const level = (mine: string[], theirs: string[], spare: string[]): void => {
+    for (const id of spare) {
+      if (mine.length >= theirs.length) break;
+      mine.push(id);
+    }
+  };
+  level(a1, b1, a2.slice());
+  level(b1, a1, b2.slice());
+  level(a2, b2, a1.slice());
+  level(b2, a2, b1.slice());
+  return [[...a1, ...b1], [...a2, ...b2]];
 }
 
 export interface SantaCommand {
@@ -1127,7 +1156,8 @@ export interface SantaCommand {
   /** Silence before this command. It shrinks as a stage goes on, so nobody survives forever. */
   gapMs: number;
 }
-export const SANTA_BURST = 6;
+/** Moves in a burst. Every burst then ends with a grab. */
+export const SANTA_BURST = 5;
 
 /**
  * One burst of commands. A pure function of (seed, stage, how many are out, burst number), so a refresh or a
@@ -1151,8 +1181,10 @@ export function santaSequence(seed: number, stage: SantaStage, outCount: number,
     last = c;
     out.push({ command: c, says: rng() < 0.64, gapMs: pace + Math.floor(rng() * 500) });
   }
-  // A burst of nothing but true commands catches nobody: the last one becomes a trap.
+  // A burst of nothing but true commands catches nobody: the last move becomes a trap.
   if (out.every((c) => c.says)) out[out.length - 1]!.says = false;
+  // Then the grab. Three times in four Santa says it; otherwise it is a trap and whoever grabs is out.
+  out.push({ command: SANTA_GRAB, says: rng() < 0.75, gapMs: pace + 300 + Math.floor(rng() * 600) });
   return out;
 }
 
@@ -1233,40 +1265,16 @@ export interface MicPlay extends PlayBase {
 /** Every word that has been face up tonight. */
 export const micUsed = (play: MicPlay): string[] => play.bank.slice(0, Math.min(play.order.length, play.turn + (play.stage === 'READY' ? 0 : 1)));
 
-/** Team Santa plays X, Team Grinch plays O, on the real grid. The app only uses the letters in its prompts. */
+/** Team Santa plays X, Team Grinch plays O, on the real grid. The app only uses the letters on its table. */
 export const TTT_MARK: Readonly<Record<TeamId, 'X' | 'O'>> = { A: 'X', B: 'O' };
-/** Each board of Team Tic Tac Toe has four minutes on the app's clock. */
-export const TTT_BOARD_MS = 240_000;
 /**
- * Team Tic Tac Toe is played on a real grid in the room. The app does not see the board: it names whose flip it
- * is, keeps the board's clock, and takes the host's word for who won it.
+ * Team Tic Tac Toe is played on a real grid in the room, start to finish, with no steps on the phone.
+ * The app does one thing: it takes the host's word for who won. One tap ends the game.
  */
 export interface TttPlay extends PlayBase {
   kind: 'TTT';
-  /** Each team's flipping order. A team goes round its own list, so both teams take the same number of flips. */
-  order: Record<TeamId, string[]>;
-  /** Turns each team has finished tonight: the index into its order. */
-  taken: Split;
-  turn: TeamId;
-  /** READY: the grid is clear and the clock has not started. FLIP: turns are being taken. BOARD_END: the host has called this board. */
-  stage: 'READY' | 'FLIP' | 'BOARD_END';
-  /** Boards finished so far. */
-  boardNo: number;
-  starter: TeamId;
-  boards: Split;
-  draws: number;
-  /** Everyone who has had a flip. The game ends with the first board called after that is everybody. */
-  flipped: string[];
-  /** How the last board ended, for the table. */
-  last: TeamId | 'DRAW' | null;
+  winner: TeamId | 'DRAW' | null;
 }
-/** Whose flip it is. */
-export const tttFlipper = (play: TttPlay): string | null => {
-  const o = play.order[play.turn];
-  return o.length ? o[play.taken[play.turn] % o.length]! : null;
-};
-/** Players who have not flipped yet. */
-export const tttWaiting = (play: TttPlay): string[] => [...play.order.A, ...play.order.B].filter((id) => !play.flipped.includes(id));
 
 export const PONG_MAX_ZONE = 3;
 export interface PongPlay extends PlayBase {
@@ -1320,10 +1328,7 @@ export type PlayInput =
   | { t: 'CUP_RESOLVE' }
   | { t: 'CUP_CREDIT'; playerId: string | null }
   | { t: 'SNIPER_THROW'; r: 'HIT' | 'MISS' | 'FAULT' }
-  | { t: 'TTT_START' }
-  | { t: 'TTT_TURN' }
-  | { t: 'TTT_BOARD'; winner: TeamId | 'DRAW' }
-  | { t: 'TTT_NEXT' }
+  | { t: 'TTT_WIN'; winner: TeamId | 'DRAW' }
   | { t: 'PONG_ROLL'; zone: number }
   | { t: 'HANDS_GO' }
   | { t: 'HANDS_TIME' }
@@ -1408,35 +1413,42 @@ const leadTeam = (ctx: PlayCtx, rng: () => number): TeamId => (ctx.trailing === 
  * heat (or the final) is set, and when the final is down to one the game is over.
  */
 function santaAdvance(play: SantaPlay, ctx: PlayCtx, events: PlayEvent[], credits: Credit[]): void {
+  const teamOf = (id: string | null): TeamId | null => (id ? (seatOf(ctx, id)?.teamId ?? null) : null);
+  const finish = (champion: string | null): void => {
+    const team = teamOf(champion);
+    play.champion = champion;
+    play.raw = santaSaysPoints(team);
+    play.done = true;
+    if (champion) credits.push({ playerId: champion, points: 2, reasonCode: 'SANTA_CHAMPION' });
+    events.push({ e: 'SANTA_DONE', playerId: champion, teamId: team });
+  };
   for (;;) {
     if (play.alive.length > 1) return;
-    if (play.stage === 'FINAL') {
-      const champion = play.alive[0] ?? null;
-      const team = champion ? (seatOf(ctx, champion)?.teamId ?? null) : null;
-      play.champion = champion;
-      play.raw = santaSaysPoints(team);
-      play.done = true;
-      if (champion && play.out.length) credits.push({ playerId: champion, points: 2, reasonCode: 'SANTA_CHAMPION' });
-      events.push({ e: 'SANTA_DONE', playerId: champion, teamId: team });
-      return;
-    }
-    const t: TeamId = play.stage === 'HEAT_A' ? 'A' : 'B';
     const winner = play.alive[0] ?? null;
-    play.winners[t] = winner;
+    if (play.stage === 'FINAL') return finish(winner);
+    const first = play.stage === 'HEAT_A';
+    play.winners[first ? 'A' : 'B'] = winner;
     if (winner) {
       if (play.out.length) credits.push({ playerId: winner, points: 1, reasonCode: 'SANTA_HEAT' });
-      events.push({ e: 'SANTA_HEAT_WON', playerId: winner, teamId: t, walkover: play.out.length === 0 });
+      events.push({ e: 'SANTA_HEAT_WON', playerId: winner, teamId: teamOf(winner), walkover: play.out.length === 0 });
     }
     play.out = [];
-    if (t === 'A') {
+    if (first && play.heats[1].length) {
       play.stage = 'HEAT_B';
-      play.alive = teamSeats(ctx, 'B').map((x) => x.id);
-      events.push({ e: 'SANTA_HEAT', teamId: 'B', count: play.alive.length });
-    } else {
-      play.stage = 'FINAL';
-      play.alive = [play.winners.A, play.winners.B].filter((x): x is string => x !== null);
-      events.push({ e: 'SANTA_FINAL', a: play.winners.A, b: play.winners.B });
+      play.alive = [...play.heats[1]];
+      events.push({ e: 'SANTA_HEAT', heat: 2, count: play.alive.length });
+      continue;
     }
+    // One heat, or both heats to the same team: that team has it. Different teams: the two winners settle it.
+    const a = play.winners.A;
+    const b = first ? null : play.winners.B;
+    if (a && b && teamOf(a) !== teamOf(b)) {
+      play.stage = 'FINAL';
+      play.alive = [a, b];
+      events.push({ e: 'SANTA_FINAL', a, b });
+      continue;
+    }
+    return finish(b ?? a);
   }
 }
 
@@ -1444,7 +1456,10 @@ export function startPlay(type: GameType, seed: number, ctx: PlayCtx): PlayState
   const rng = mulberry32(seed);
   switch (type) {
     case 'SANTA_SAYS':
-      return { ...base(seed), kind: 'SANTA', stage: 'HEAT_A', alive: teamSeats(ctx, 'A').map((x) => x.id), out: [], winners: { A: null, B: null }, champion: null };
+      {
+      const heats = santaHeats(shuffledTeam(ctx, 'A', rng), shuffledTeam(ctx, 'B', rng));
+      return { ...base(seed), kind: 'SANTA', stage: 'HEAT_A', heats, alive: [...heats[0]], out: [], winners: { A: null, B: null }, champion: null };
+    }
     case 'RPS':
       return { ...base(seed), kind: 'RPS', rounds: rpsBracket(ctx, rng), champion: null, runnerUp: null };
     case 'MATCH_THE_CUP': {
@@ -1455,12 +1470,8 @@ export function startPlay(type: GameType, seed: number, ctx: PlayCtx): PlayState
       const order = alternating(ctx, rng, true);
       return { ...base(seed), kind: 'SNIPER', order, cur: 0, throws: Object.fromEntries(order.map((id) => [id, []])), faulted: [] };
     }
-    case 'TIC_TAC_TOE': {
-      const order = { A: shuffledTeam(ctx, 'A', rng), B: shuffledTeam(ctx, 'B', rng) };
-      const lead = leadTeam(ctx, rng);
-      const starter: TeamId = order[lead].length ? lead : otherTeam(lead);
-      return { ...base(seed), kind: 'TTT', order, taken: { A: 0, B: 0 }, turn: starter, stage: 'READY', boardNo: 0, starter, boards: { A: 0, B: 0 }, draws: 0, flipped: [], last: null };
-    }
+    case 'TIC_TAC_TOE':
+      return { ...base(seed), kind: 'TTT', winner: null };
     case 'PING_PONG':
       return { ...base(seed), kind: 'PONG', order: alternating(ctx, rng, false), cur: 0, rolls: {} };
     case 'CUP_HANDS':
@@ -1637,56 +1648,12 @@ export function stepPlay(before: PlayState, n: number, input: PlayInput, ctx: Pl
       }
     }
   } else if (play.kind === 'TTT') {
-    reason = 'TTT_BOARDS';
-    const flipper = tttFlipper(play);
-    const turnDone = (): void => {
-      if (flipper && !play.flipped.includes(flipper)) play.flipped.push(flipper);
-      play.taken[play.turn] += 1;
-      if (play.order[otherTeam(play.turn)].length) play.turn = otherTeam(play.turn);
-    };
-    if (input.t === 'TTT_START') {
-      if (play.stage !== 'READY') return wrong();
-      play.stage = 'FLIP';
-      events.push({ e: 'TTT_START', board: play.boardNo + 1 });
-      events.push({ e: 'TTT_TURN', playerId: flipper });
-    } else if (input.t === 'TTT_TURN') {
-      // The flipper has had their go. Landed or not is the room's business: the app only moves the relay on.
-      if (play.stage !== 'FLIP' || !flipper) return wrong();
-      turnDone();
-      events.push({ e: 'TTT_FLIPPED', playerId: flipper });
-      events.push({ e: 'TTT_TURN', playerId: tttFlipper(play) });
-    } else if (input.t === 'TTT_BOARD') {
-      if (play.stage !== 'FLIP') return wrong();
-      const winner = input.winner === 'DRAW' ? null : input.winner;
-      // A board won by the team whose flip it is was won by that flip: it counts as taken, and earns the credit.
-      if (winner !== null && winner === play.turn && flipper) {
-        credits.push({ playerId: flipper, points: 2, reasonCode: 'TTT_LINE' });
-        scorer = flipper;
-        turnDone();
-      }
-      if (winner) play.boards[winner] += 1;
-      else play.draws += 1;
-      play.last = input.winner;
-      play.boardNo += 1;
-      play.stage = 'BOARD_END';
-      events.push({ e: 'TTT_BOARD', winner, playerId: scorer });
-      const waiting = tttWaiting(play).length;
-      if (waiting === 0) {
-        play.done = true;
-        play.raw = ticTacToePoints(play.boards.A, play.boards.B);
-        events.push({ e: 'TTT_DONE', a: play.boards.A, b: play.boards.B, level: play.boards.A === play.boards.B });
-      } else events.push({ e: 'TTT_MORE', waiting });
-    } else if (input.t === 'TTT_NEXT') {
-      if (play.stage !== 'BOARD_END') return wrong();
-      // The team that has had fewer flips starts the new board; level, the start changes hands. Either way no team
-      // is ever more than one flip ahead of the other.
-      const next: TeamId = play.taken.A === play.taken.B ? otherTeam(play.starter) : play.taken.A < play.taken.B ? 'A' : 'B';
-      play.starter = play.order[next].length ? next : otherTeam(next);
-      play.turn = play.starter;
-      play.stage = 'FLIP';
-      events.push({ e: 'TTT_START', board: play.boardNo + 1 });
-      events.push({ e: 'TTT_TURN', playerId: tttFlipper(play) });
-    } else return wrong();
+    reason = 'TTT_WINNER';
+    if (input.t !== 'TTT_WIN' || !['A', 'B', 'DRAW'].includes(input.winner)) return wrong();
+    play.winner = input.winner;
+    play.done = true;
+    play.raw = winnerSplit(input.winner === 'DRAW' ? null : input.winner);
+    events.push({ e: 'TTT_DONE', winner: input.winner });
   } else if (play.kind === 'PONG') {
     reason = 'PONG_ROLLS';
     if (input.t !== 'PONG_ROLL') return wrong();

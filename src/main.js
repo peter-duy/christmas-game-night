@@ -18,8 +18,8 @@
      7. Boot, refresh recovery, wake lock, service worker
    ========================================================================== */
 import { KEYS, MIN_PLAYERS, RULES, TEAMS, TEAM_IDS, GAME_ORDER, activeTeamPlayers, clearAssets, createInitialState, createStore, currentRound, deleteAsset, firstName, freshIds, getAsset, isForeignNewer, listAssetIds, listSnapshots, loadSettings, loadState, playerById, putAsset, randomNonce, randomSeed, readSnapshot, recover, renderPath, saveSettings, scoreboard, selfTest, teamPlayers, timerRemaining, undoLabel, uuid, clampSettings, RENDER_DIRS, RENDER_LABEL, RENDER_STYLES, ROSTER, renderManifest, renderStem, POOL_PER_GAME, otherTeam, playCtx, swappedPlayerIds, winnerStage, } from './state.js';
-import { GAMES, OPENING_ART, QR_SIZE, backdropChain, backdropManifest, findReadyCode, gameAt, qrEncode, readyPayload, runOfShow, toGray, CUP_LETTERS, GAME_SCENE, HANDS_LEG_MS, HANDS_MAX_COUNT, SANTA_COMMANDS, SNIPER_CANES, TTT_BOARD_MS, TTT_MARK, WRAP_MS, handsLegs, micUsed, pongTally, rpsCurrent, rpsRoundName, santaSequence, sceneNumber, sniperTally, stepPlay, tiebreakWord, tttFlipper, tttWaiting, DEMOS, } from './games.js';
-import { BeatRunner, MUSIC_BASE, MUSIC_CREDIT, MUSIC_FILES, STATUS_LABEL, VOICE_CLIP_BASE, browserClock, createBrowserAudio, line, listWords, numberWords, pointsWords, standingsLines } from './announcer.js';
+import { GAMES, OPENING_ART, QR_SIZE, backdropChain, backdropManifest, findReadyCode, gameAt, qrEncode, readyPayload, runOfShow, toGray, CUP_LETTERS, GAME_SCENE, HANDS_LEG_MS, HANDS_MAX_COUNT, SANTA_COMMANDS, SANTA_GRAB, SNIPER_CANES, TTT_MARK, WRAP_MS, handsLegs, micUsed, pongTally, rpsCurrent, rpsRoundName, santaSequence, sceneNumber, sniperTally, stepPlay, tiebreakWord, DEMOS, } from './games.js';
+import { BeatRunner, SCRIPT, MUSIC_BASE, MUSIC_CREDIT, MUSIC_FILES, STATUS_LABEL, VOICE_CLIP_BASE, browserClock, createBrowserAudio, line, listWords, numberWords, pointsWords, standingsLines } from './announcer.js';
 function h(tag, props = {}, ...children) {
     const el = document.createElement(tag);
     for (const [k, v] of Object.entries(props)) {
@@ -128,7 +128,14 @@ function probe(url, style) {
         p = new Promise((resolve) => {
             const img = new Image();
             // True pixel art (a small source) is scaled with hard edges. A full-size file is left to scale smoothly.
-            img.onload = () => resolve({ url, style, lowRes: img.naturalWidth > 0 && img.naturalWidth <= 256 });
+            // Answer only once the picture is decoded, so the first frame that shows it does not have to wait for the decode.
+            img.onload = () => {
+                const done = () => resolve({ url, style, lowRes: img.naturalWidth > 0 && img.naturalWidth <= 256 });
+                if (typeof img.decode === 'function')
+                    img.decode().then(done, done);
+                else
+                    done();
+            };
             img.onerror = () => resolve(null);
             img.src = url;
         });
@@ -149,6 +156,161 @@ async function resolveRender(rosterId, style) {
     }
     found.set(key, hit);
     return hit;
+}
+/* ---- standing sprites ------------------------------------------------------------------------
+   Each contestant has a sheet of three poses, assets/players-pixel-sprites/<stem>.png. The sheets are drawn by hand
+   and the poses are NOT on a regular grid: they sit at different places, some reach across where a frame boundary
+   would be, and the sheets are very large (2736 x 912, about 10 MB each once decoded). Cut into three equal frames
+   they jump from side to side and show slivers of the next pose.
+   So each sheet is measured once: the three poses are found by their gaps, each is anchored on its feet, and the
+   three are redrawn onto a small, regular sheet with the feet on one spot. That sheet is what every face shows.
+   It is built ahead of need, one contestant at a time, so nothing is decoded in the middle of an animation. */
+const SPRITE_FRAME = 456;
+const sprites = new Map(); // stem -> the regular sheet (object URL), or null when there is no usable sheet
+const spriteJobs = new Map();
+let spriteQueue = Promise.resolve();
+const spriteRush = new Set();
+async function buildSprite(stem) {
+    const img = new Image();
+    img.decoding = 'async';
+    const loaded = new Promise((resolve) => {
+        img.onload = () => resolve(true);
+        img.onerror = () => resolve(false);
+    });
+    img.src = `assets/players-pixel-sprites/${stem}.png`;
+    if (!(await loaded) || !img.naturalWidth)
+        return null;
+    const W = img.naturalWidth;
+    const H = img.naturalHeight;
+    // 1. Find the three poses on a small copy: runs of columns that hold anything, split by empty columns.
+    const aw = Math.max(90, Math.round(W / 8));
+    const ah = Math.max(30, Math.round(H / 8));
+    const small = document.createElement('canvas');
+    small.width = aw;
+    small.height = ah;
+    const sctx = small.getContext('2d', { willReadFrequently: true });
+    if (!sctx)
+        return null;
+    sctx.drawImage(img, 0, 0, aw, ah);
+    const px = sctx.getImageData(0, 0, aw, ah).data;
+    const solid = (x, y) => px[(y * aw + x) * 4 + 3] > 40;
+    const filled = (x, y0 = 0) => {
+        for (let y = y0; y < ah; y++)
+            if (solid(x, y))
+                return true;
+        return false;
+    };
+    let runs = [];
+    for (let x = 0, start = -1; x <= aw; x++) {
+        const on = x < aw && filled(x);
+        if (on && start < 0)
+            start = x;
+        if (!on && start >= 0) {
+            if (x - start >= 4)
+                runs.push([start, x - 1]);
+            start = -1;
+        }
+    }
+    // Not three clear poses: fall back to three equal frames, which is what a regular sheet would be.
+    if (runs.length !== 3)
+        runs = [0, 1, 2].map((k) => [Math.round((k * aw) / 3), Math.round(((k + 1) * aw) / 3) - 1]);
+    let bottom = ah - 1;
+    while (bottom > 0 && !Array.from({ length: aw }, (_, x) => solid(x, bottom)).some(Boolean))
+        bottom--;
+    const feetFrom = Math.max(0, Math.round(bottom - ah * 0.12));
+    const poses = runs.map(([x0, x1]) => {
+        // The anchor is the middle of the feet, so a raised arm does not push the body sideways.
+        let f0 = -1;
+        let f1 = -1;
+        for (let x = x0; x <= x1; x++)
+            if (filled(x, feetFrom)) {
+                if (f0 < 0)
+                    f0 = x;
+                f1 = x;
+            }
+        const anchor = f0 < 0 ? (x0 + x1 + 1) / 2 : (f0 + f1 + 1) / 2;
+        const k = W / aw;
+        return { x0: x0 * k, x1: (x1 + 1) * k, anchor: anchor * k };
+    });
+    // 2. Redraw them on a regular sheet: one scale for all three, feet centred, standing on the bottom edge.
+    const reach = Math.max(...poses.map((q) => Math.max(q.anchor - q.x0, q.x1 - q.anchor)));
+    const F = Math.min(SPRITE_FRAME, H);
+    const scale = (F / H) * Math.min(1, H / 2 / reach);
+    const sheet = document.createElement('canvas');
+    sheet.width = F * 3;
+    sheet.height = F;
+    const ctx = sheet.getContext('2d');
+    if (!ctx)
+        return null;
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    poses.forEach((q, k) => {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(k * F, 0, F, F);
+        ctx.clip();
+        const w = q.x1 - q.x0;
+        ctx.drawImage(img, q.x0, 0, w, H, Math.round(k * F + F / 2 - (q.anchor - q.x0) * scale), Math.round(F - H * scale), w * scale, H * scale);
+        ctx.restore();
+    });
+    const blob = await new Promise((resolve) => sheet.toBlob(resolve, 'image/png'));
+    img.src = ''; // let go of the big sheet
+    if (!blob)
+        return null;
+    const url = URL.createObjectURL(blob);
+    // Decode the small sheet now, so the first face to use it paints at once.
+    const check = new Image();
+    check.src = url;
+    if (typeof check.decode === 'function')
+        await check.decode().catch(() => undefined);
+    return url;
+}
+/**
+ * The regular sheet for one contestant. Built once, one at a time, and remembered.
+ * `urgent` is for the contestant at the scanner right now: that sheet does not wait its turn behind the others.
+ */
+function prepareSprite(stem, urgent = false) {
+    if (urgent && !sprites.has(stem) && !spriteRush.has(stem)) {
+        spriteRush.add(stem);
+        const rush = buildSprite(stem).then((url) => (sprites.has(stem) ? (sprites.get(stem) ?? null) : (sprites.set(stem, url), url)), () => sprites.get(stem) ?? null);
+        spriteJobs.set(stem, rush);
+        return rush;
+    }
+    let job = spriteJobs.get(stem);
+    if (!job) {
+        job = spriteQueue.then(() => (sprites.has(stem) ? (sprites.get(stem) ?? null) : buildSprite(stem))).then((url) => (sprites.set(stem, url), url), () => (sprites.set(stem, null), null));
+        spriteQueue = job;
+        spriteJobs.set(stem, job);
+    }
+    return job;
+}
+/**
+ * Put the standing sprite on a face, once its sheet is ready. Until then the face shows its initials; with no sheet
+ * at all it shows its rendering. One layer at a time: the sprite, or the rendering, or the initials.
+ */
+function showSprite(into, rosterId) {
+    const stem = renderStem(rosterId);
+    const put = (url) => {
+        if (into.dataset['roster'] !== rosterId)
+            return;
+        const have = into.querySelector(':scope > .sprite');
+        into.classList.toggle('is-spriting', url !== null);
+        if (!url)
+            return void have?.remove();
+        if (have?.dataset['sheet'] === url)
+            return; // already standing there: leave its animation alone
+        have?.remove();
+        const sp = document.createElement('div');
+        sp.className = 'sprite';
+        sp.dataset['sheet'] = url;
+        sp.style.backgroundImage = `url(${url})`;
+        sp.setAttribute('aria-hidden', 'true');
+        into.append(sp);
+    };
+    if (sprites.has(stem))
+        return put(sprites.get(stem) ?? null);
+    into.classList.add('is-spriting');
+    void prepareSprite(stem).then(put);
 }
 function face(into, rosterId, fullName) {
     into.dataset['roster'] = rosterId;
@@ -175,7 +337,6 @@ function showFace(into, animate) {
         const old = into.querySelector(':scope > img');
         into.dataset['render'] = hit ? (hit.style === '3D' ? '3d' : 'pixel') : 'none';
         into.querySelector(':scope > video')?.remove();
-        into.querySelector(':scope > .sprite')?.remove();
         if (!hit)
             return void old?.remove();
         if (old?.getAttribute('src') !== hit.url) {
@@ -190,11 +351,6 @@ function showFace(into, animate) {
             else
                 mono.after(img);
         }
-        const sp = document.createElement('div');
-        sp.className = 'sprite';
-        sp.style.backgroundImage = `url(assets/players-pixel-sprites/${renderStem(rosterId)}.png)`;
-        sp.setAttribute('aria-hidden', 'true');
-        into.querySelector(':scope > img')?.after(sp);
         if (animate) {
             into.classList.remove('is-restyled');
             void into.offsetWidth;
@@ -206,6 +362,7 @@ function showFace(into, animate) {
         apply(found.get(key) ?? null);
     else
         void resolveRender(rosterId, style).then(apply);
+    showSprite(into, rosterId);
 }
 /** Swap every rendering on screen, wherever it is. Touches pictures only: no state, no timers, no speech. */
 function restyleFaces(animate) {
@@ -214,6 +371,10 @@ function restyleFaces(animate) {
 }
 /** Fetch both styles for the whole roster while nothing else is happening, so a switch mid-show is instant. */
 function warmRenders() {
+    // Sprites first, the contestants already entered before the rest: they are what the next screen shows.
+    const entered = state().players.map((p) => p.rosterId);
+    for (const id of [...entered, ...ROSTER.map((r) => r.id).filter((id) => !entered.includes(id))])
+        void prepareSprite(renderStem(id));
     return Promise.all(ROSTER.flatMap((r) => RENDER_STYLES.map((style) => resolveRender(r.id, style))));
 }
 /** The live 3D / Pixel switch. A setting, saved at once. The reducer never hears about it. */
@@ -329,6 +490,7 @@ function fly(ghost, from, to, ms = 620) {
     const layer = $('flyLayer');
     ghost.classList.add('fly');
     ghost.style.width = `${from.width}px`;
+    ghost.style.transformOrigin = '0 0';
     layer.append(ghost);
     const scale = to.width / from.width;
     const anim = ghost.animate([
@@ -336,8 +498,37 @@ function fly(ghost, from, to, ms = 620) {
         { transform: `translate(${(from.left + to.left) / 2}px, ${Math.min(from.top, to.top) - 40}px) scale(${(1 + scale) / 2 + 0.12})`, offset: 0.55 },
         { transform: `translate(${to.left}px, ${to.top}px) scale(${scale})` },
     ], { duration: ms / view.speed, easing: 'cubic-bezier(0.3, 0.1, 0.2, 1)', fill: 'forwards' });
-    ghost.style.transformOrigin = '0 0';
     return anim.finished.then(() => ghost.remove(), () => ghost.remove());
+}
+/**
+ * A card that is already on screen travels to a new place as itself: the same element, so its picture, frame and
+ * name move as one piece and nothing is rebuilt or re-decoded on the way. One straight, eased move on the
+ * compositor (transform only): no arc, no overshoot.
+ */
+function flyCard(card, to, ms = 560, landed = () => undefined) {
+    const from = card.getBoundingClientRect();
+    if (reducedMotion() || !from.width || !to.width) {
+        card.remove();
+        landed();
+        return Promise.resolve();
+    }
+    // Out of its parent, the card would lose the size its parent gave it. Pin it first.
+    card.style.setProperty('--chip', `${from.width}px`);
+    card.style.width = `${from.width}px`;
+    card.style.transformOrigin = '0 0';
+    card.style.animation = 'none';
+    card.classList.add('fly');
+    $('flyLayer').append(card);
+    const scale = to.width / from.width;
+    const anim = card.animate([{ transform: `translate3d(${from.left}px, ${from.top}px, 0) scale(1)` }, { transform: `translate3d(${to.left}px, ${to.top}px, 0) scale(${scale})` }], { duration: ms / view.speed, easing: 'cubic-bezier(0.45, 0, 0.2, 1)', fill: 'forwards' });
+    // On arrival the seat appears under the card and the card fades off it, so the hand-over has no pop.
+    return anim.finished.then(() => {
+        landed();
+        return card.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140, fill: 'forwards' }).finished.then(() => card.remove(), () => card.remove());
+    }, () => {
+        landed();
+        card.remove();
+    });
 }
 /* --------------------------------------------------------------------------
    2. Painting
@@ -814,12 +1005,10 @@ function roundDock(s) {
         case 'SNIPER':
             return withPills({ label: 'Hit', icon: 'i-check', run: () => sniperThrow('HIT') }, [{ label: 'Miss', kind: 'cream', run: () => sniperThrow('MISS') }], [{ label: 'Fault', kind: 'cream', run: () => sniperThrow('FAULT') }]);
         case 'TTT':
-            // The board is real and in the room. The host moves the relay on, and says who won the board.
-            if (p.stage === 'READY')
-                return view.busy ? withPills(null) : withPills({ label: 'Start the board', run: tttStart });
-            if (p.stage === 'BOARD_END')
-                return view.busy ? withPills(null) : withPills({ label: 'New board', icon: 'i-replay', run: tttNext });
-            return withPills({ label: 'Next flipper', run: tttTurn }, [{ label: `${TEAMS.A.short} board`, kind: 'red', run: () => tttBoard('A') }], [{ label: 'Draw', kind: 'cream', run: () => tttBoard('DRAW') }, { label: `${TEAMS.B.short} board`, kind: 'green', run: () => tttBoard('B') }]);
+            // The board is real and in the room, and the game runs itself. The host taps one thing: who won.
+            if (p.done)
+                return withPills(null);
+            return withPills({ label: round.sale ? 'Draw' : 'Draw: 5 each', kind: 'cream', run: () => tttWin('DRAW') }, [{ label: round.sale ? `${TEAMS.A.short} wins` : `${TEAMS.A.short} wins 7-3`, kind: 'red', run: () => tttWin('A') }], [{ label: round.sale ? `${TEAMS.B.short} wins` : `${TEAMS.B.short} wins 7-3`, kind: 'green', run: () => tttWin('B') }]);
         case 'PONG':
             return withPills(null, [{ label: 'Off: 0', kind: 'cream', run: () => pongRoll(0) }, { label: '1 point', kind: 'cream', run: () => pongRoll(1) }], [{ label: '2 points', kind: 'cream', run: () => pongRoll(2) }, { label: '3 points', run: () => pongRoll(3) }]);
         case 'HANDS':
@@ -843,7 +1032,7 @@ function roundDock(s) {
             if (p.stage === 'READY')
                 return view.busy ? withPills(null) : withPills({ label: 'Show the word', run: micReveal });
             if (p.stage === 'SING')
-                return withPills({ label: 'Correct', icon: 'i-check', run: () => micVerdict('CORRECT') }, [{ label: 'Wrong: steal', kind: 'cream', run: () => micVerdict('WRONG') }], [{ label: 'Too slow: steal', kind: 'cream', run: () => micVerdict('SLOW') }]);
+                return withPills({ label: 'Correct', icon: 'i-check', run: () => micVerdict('CORRECT') }, [{ label: 'No song: steal', kind: 'cream', run: () => micVerdict('WRONG') }], [{ label: 'Too slow: steal', kind: 'cream', run: () => micVerdict('SLOW') }]);
             // Steal pending, but the question is not on screen (an Undo, a Replay): bring it back.
             return view.busy ? withPills(null) : withPills({ label: 'Rule the steal', run: micPrompt });
     }
@@ -1002,6 +1191,8 @@ async function play(seq) {
     view.busy = seq.id;
     view.lastSeq = seq;
     view.lastSeqPhase = state().phase;
+    if (view.unlocked)
+        prepareAhead();
     paint();
     // The runner may only be held while the show itself is paused. A hold left behind by an interrupted Replay or
     // Resume line would otherwise leave every later step waiting for a Resume that never comes.
@@ -1040,7 +1231,31 @@ function unlockAudio() {
     director.unlock();
     view.unlocked = true;
     void requestWake();
-    void audio.loadClips();
+    void audio.loadClips().then(() => prepareAhead());
+}
+/**
+ * Decode the recorded lines this part of the show is about to use, before they are needed: everything for entry,
+ * scanning and the ready check up front, then the opening speech and the draft, then one game at a time.
+ * Lines with a name or a number in them are prepared when their step starts (the beat runner does that).
+ */
+let preparedFor = '';
+function prepareAhead() {
+    const s = state();
+    const round = currentRound(s);
+    const groups = {
+        START: ['OPEN-', 'APP-SOUND-', 'ENTRY-', 'APP-ENTRY-'],
+        PLAYER_SETUP: ['ENTRY-', 'APP-ENTRY-', 'READY-', 'APP-READY-'],
+        READY_CHECK: ['READY-', 'APP-READY-', 'INTRO-'],
+        COLD_OPEN: ['INTRO-', 'APP-DRAFT-'],
+        TEAM_DRAFT: ['APP-DRAFT-', 'BOARD-', 'APP-HUB-'],
+        FINALE: ['FINALE-', 'APP-FINALE-', 'APP-END-'],
+    };
+    const prefixes = groups[s.phase] ?? ['BOARD-', 'APP-HUB-', 'SELL-', 'APP-SELL-', 'SWAP-', 'APP-SWAP-', ...(round ? [`${GAMES[round.gameType].cuePrefix}-`] : [])];
+    const key = `${s.phase}|${prefixes.join()}`;
+    if (key === preparedFor)
+        return;
+    preparedFor = key;
+    director.prepare(Object.keys(SCRIPT).filter((id) => prefixes.some((x) => id.startsWith(x)) && !SCRIPT[id].includes('{')).map((id) => line(id)));
 }
 function soundCheck() {
     unlockAudio();
@@ -1097,12 +1312,17 @@ function submitName(raw) {
     $('nameInput').blur();
     void flowScan();
 }
+/** How long the scanner scans. A fixed length: it does not depend on the voice or on anything loading. */
+const SCAN_MS = 2200;
 async function flowScan() {
     const pending = state().setup.pending;
     if (!pending)
         return;
     view.setupStep = 'scan';
-    const beats = [{ line: line('ENTRY-03'), sfx: 'scan', enter: () => setScanner('scanning'), holdMs: 350 }];
+    // The scan runs on its own clock. The voice says "Scanning" alongside when it is ready; the scan never waits for it.
+    if (pending.kind !== 'MISMATCH')
+        void prepareSprite(renderStem(pending.rosterId), true);
+    const beats = [{ line: line('ENTRY-03'), sfx: 'scan', enter: () => setScanner('scanning'), fixedMs: SCAN_MS }];
     if (pending.kind === 'MATCH') {
         const first = firstName(pending.fullName);
         beats.push({ line: named('ENTRY-04', 'nickname', first, pending.rosterId), sfx: 'success', holdMs: 250, enter: () => setScanner('match', pending) });
@@ -1278,6 +1498,19 @@ async function flowCountdown() {
 let lastCount = -1;
 function tick() {
     requestAnimationFrame(tick);
+    // This runs every frame for the whole night. Nothing that goes wrong in one frame may repeat as an error on every
+    // frame after it: a failed frame is skipped, reported once, and the show carries on.
+    try {
+        tickBody();
+    }
+    catch (e) {
+        if (!tickFailed)
+            console.warn('A clock frame failed and was skipped.', e);
+        tickFailed = true;
+    }
+}
+let tickFailed = false;
+function tickBody() {
     const s = state();
     paintRings(s, Date.now());
     const t = s.timers['cold.countdown'];
@@ -1374,23 +1607,28 @@ function revealOne(i, instant) {
         return;
     }
     card.hidden = false;
-    card.replaceChildren(playerChip(p));
+    const chip = playerChip(p);
+    card.replaceChildren(chip);
     followSpot();
-    const from = card.getBoundingClientRect();
+    // The card stands in the centre, then the same card travels to its team. The wait is the card's own clock.
     window.setTimeout(() => {
         if (state().draft.status !== 'GENERATED' || view.revealed > i)
             return;
         view.revealed = i + 1;
         paintDraft(state());
         const target = document.querySelector(`.screen--draft .team__grid [data-player="${p.id}"]`);
-        if (!target)
+        if (!target || !chip.isConnected || chip.parentElement !== card) {
+            if (chip.parentElement === card)
+                card.hidden = true;
             return;
-        // Measure where the card will sit, not the first frame of its pop-in.
+        }
+        // The seat is measured where the card will sit, and stays empty until the card lands in it.
         target.classList.remove('is-in');
         target.style.visibility = 'hidden';
+        const to = target.getBoundingClientRect();
+        void flyCard(chip, to, 560, () => (target.style.visibility = ''));
         card.hidden = true;
         followSpot();
-        void fly(playerChip(p), card.hidden ? from : card.getBoundingClientRect(), target.getBoundingClientRect(), 480).then(() => (target.style.visibility = ''));
     }, 620 / view.speed);
 }
 async function flowCeremony(rerolled) {
@@ -2067,7 +2305,7 @@ const gv = {
     ringSaid: '',
     /** Grab the Mic: the word is face up. */
     wordUp: false,
-    /** Cup Hands: what the host has typed for each bowl, kept across repaints. */
+    /** Chopstick Cup: what the host has typed for each cup, kept across repaints. */
     bowls: { A: '', B: '' },
     photo: false,
     /** The scene last painted on the game stage, so an entrance plays once. */
@@ -2365,7 +2603,7 @@ const tell = (id, beats, then, settle) => {
 const tenthsWords = (tenths) => `${numberWords(Math.floor(tenths / 10))}${tenths % 10 ? ` point ${numberWords(tenths % 10)}` : ''}`;
 const isSold = () => Boolean(roundNow()?.sale);
 /**
- * The clock of the game on the table: four minutes a board in Team Tic Tac Toe, fifteen seconds a leg in Cup Hands,
+ * The clock of the game on the table: fifteen seconds a leg in Chopstick Cup,
  * two minutes in Wrap a Teammate. It is one of the saved timers, so Freeze stops it, Resume starts it where it
  * stopped, and a refresh brings it back paused.
  */
@@ -2373,7 +2611,7 @@ const gameClockId = (round) => `game:${round.id}`;
 const gameClock = (s) => {
     const round = currentRound(s);
     const p = round?.play;
-    if (!round || s.phase !== 'ROUND_PLAY' || !p || p.done || !(((p.kind === 'HANDS' || p.kind === 'WRAP') && p.stage === 'RUN') || (p.kind === 'TTT' && p.stage === 'FLIP')))
+    if (!round || s.phase !== 'ROUND_PLAY' || !p || p.done || !((p.kind === 'HANDS' || p.kind === 'WRAP') && p.stage === 'RUN'))
         return undefined;
     return s.timers[gameClockId(round)];
 };
@@ -2406,7 +2644,7 @@ function openGame(resumed) {
         case 'SNIPER':
             return sniperPrompt();
         case 'TTT':
-            return tttPrompt(resumed);
+            return tttPrompt();
         case 'PONG':
             return pongPrompt();
         case 'HANDS':
@@ -2417,8 +2655,10 @@ function openGame(resumed) {
             return micPrompt();
     }
 }
-/* Game 1: Santa Says. Team Santa's heat, Team Grinch's heat, then the two heat winners in a final. */
+/* Game 1: Santa Says. Head-to-head grab heats, up to four a side; a final only if two heats go to different teams. */
 function santaLine(c) {
+    if (c.command === SANTA_GRAB)
+        return line(c.says ? 'GAME1-GRAB-01' : 'GAME1-GRAB-02');
     const text = SANTA_COMMANDS[c.command];
     if (!c.says)
         return line('APP-SANTA-TRAP-01', { command: text[0].toUpperCase() + text.slice(1) });
@@ -2440,11 +2680,10 @@ function santaPrompt(announce) {
             return;
         return tell('g1.final', [{ line: line('GAME1-FINAL-01', { player_a: nick(p.alive[0]), player_b: nick(p.alive[1]) }), sfx: 'chime', holdMs: 300 }, { line: line('APP-SANTA-HOST-01') }]);
     }
-    const t = p.stage === 'HEAT_A' ? 'A' : 'B';
     // A heat of one has nobody to knock out. The host waves it through with Continue.
     if (p.alive.length < 2)
-        return p.alive[0] ? tell('g1.walk', [{ line: who('GAME1-HEAT-02', p.alive[0], { team: teamWord(t) }), sfx: 'chime' }]) : undefined;
-    tell(`g1.heat.${p.stage}`, [{ line: line('GAME1-HEAT-01', { team: teamWord(t) }), sfx: 'chime', holdMs: 300 }, { line: line('APP-SANTA-HOST-01') }]);
+        return p.alive[0] ? tell('g1.walk', [{ line: who('GAME1-HEAT-02', p.alive[0], { team: teamWord(teamOfPlayer(p.alive[0])) }), sfx: 'chime' }]) : undefined;
+    tell(`g1.heat.${p.stage}`, [{ line: line('GAME1-HEAT-01'), sfx: 'chime', holdMs: 300 }, { line: line('APP-SANTA-HOST-01') }]);
 }
 /**
  * One burst of commands, then the next, and the next: they only stop when the host taps someone out or holds them.
@@ -2465,9 +2704,17 @@ function santaRun() {
             beats.push({ waitMs: c.gapMs });
         beats.push({ line: santaLine(c), enter: () => { gv.santa.cmd = c; paint(); } });
     }
+    const last = seq[seq.length - 1];
     tell(`g1.run.${p.stage}.${p.out.length}.${burst}`, beats, () => {
         if (gv.santa.phase !== 'run')
             return;
+        // Santa said grab: the floor stops there. The host taps whoever came up empty, and the commands start again by
+        // themselves after that. A trap grab catches whoever fell for it and the commands simply carry on.
+        if (last.command === SANTA_GRAB && last.says) {
+            gv.santa = { phase: 'idle', cmd: last, burst: burst + 1 };
+            paint();
+            return say(line('APP-SANTA-GRAB-01'));
+        }
         gv.santa.burst = burst + 1;
         santaRun();
     });
@@ -2679,68 +2926,23 @@ function sniperThrow(r) {
     tell('g4.throw', beats, end ? sniperPrompt : undefined);
 }
 /* Game 5: Team Tic Tac Toe. The grid, the cups and the markers are real. The app runs the relay and the board clock. */
-const tttCall = (id, team) => who('GAME5-LIVE-01', id, { team: teamWord(team) });
-function tttPrompt(resumed) {
+function tttPrompt() {
     const p = playNow();
     if (p?.kind !== 'TTT')
         return;
     paint();
-    if (p.stage === 'BOARD_END')
-        return director.showCaption(line('GAME5-LIVE-04'));
-    const id = tttFlipper(p);
-    if (p.stage === 'READY')
-        return resumed ? director.showCaption(line('APP-TTT-HOST-01')) : tell('g5.host', [{ line: line('APP-TTT-HOST-01') }]);
-    // A board that came back with an Undo has lost its clock: it gets a fresh one. After a refresh the saved clock is still there, paused.
-    if (resumed && !gameClock(state()))
-        startGameClock(TTT_BOARD_MS);
-    if (id)
-        say(tttCall(id, p.turn));
+    if (!p.done)
+        say(line('APP-TTT-HOST-01'));
 }
-/** Start a board: its four minutes go on the clock and the first flipper is called. */
-function tttBegin() {
-    const p = playNow();
-    if (p?.kind !== 'TTT')
-        return;
-    const id = tttFlipper(p);
-    startGameClock(TTT_BOARD_MS);
-    director.playSfx('begin');
-    paint();
-    tell('g5.go', [{ line: line('GAME5-LIVE-02'), holdMs: 200 }, ...(id ? [{ line: tttCall(id, p.turn) }] : [])]);
-}
-function tttStart() {
-    if (gameStep({ t: 'TTT_START' }, 'starting the board', true))
-        tttBegin();
-}
-function tttTurn() {
-    const p0 = playNow();
-    if (p0?.kind !== 'TTT')
-        return;
-    if (!gameStep({ t: 'TTT_TURN' }, `${nick(tttFlipper(p0))}'s flip`, true))
-        return;
-    const p = playNow();
-    paint();
-    const id = p?.kind === 'TTT' ? tttFlipper(p) : null;
-    if (p?.kind === 'TTT' && id)
-        say(tttCall(id, p.turn));
-}
-function tttBoard(winner) {
-    const ev = gameStep({ t: 'TTT_BOARD', winner }, winner === 'DRAW' ? 'the drawn board' : `${teamWord(winner)}'s board`, true);
+/** The one tap of the game: who won on the floor. */
+function tttWin(winner) {
+    const ev = gameStep({ t: 'TTT_WIN', winner }, 'the Tic Tac Toe result', true);
     if (!ev)
         return;
-    clearGameClock();
     paint();
-    const beats = [winner === 'DRAW' ? { line: line('GAME5-RESULT-02'), sfx: 'chime', holdMs: 300 } : { line: line('GAME5-RESULT-01', { team: teamWord(winner) }), sfx: 'success', holdMs: 300 }];
-    const done = happened(ev, 'TTT_DONE');
-    if (done)
-        return tell('g5.last', beats, () => void flowResult([line('GAME5-END-01'), done['level'] ? line('GAME5-END-03') : line('GAME5-END-02', { team: teamWord(Number(done['a']) > Number(done['b']) ? 'A' : 'B') })]));
-    beats.push({ line: line('GAME5-LIVE-04') });
-    tell('g5.board', beats);
+    tell('g5.last', [winner === 'DRAW' ? { line: line('GAME5-RESULT-02'), sfx: 'chime', holdMs: 300 } : { line: line('GAME5-RESULT-01', { team: teamWord(winner) }), sfx: 'success', holdMs: 300 }], () => void flowResult([line('GAME5-END-01'), winner === 'DRAW' ? line('GAME5-END-03') : line('GAME5-END-02', { team: teamWord(winner) })]));
 }
-function tttNext() {
-    if (gameStep({ t: 'TTT_NEXT' }, 'the new board', true))
-        tttBegin();
-}
-/* Game 6: Ping Pong Roll. The table is real; the host taps what each roll scored and the app keeps the tally. */
+/* Game 6: Ball Roll. The table is real; the host taps what each roll scored and the app keeps the tally. */
 function pongPrompt() {
     const p = playNow();
     if (p?.kind !== 'PONG')
@@ -2777,7 +2979,7 @@ function pongRoll(zone) {
     };
     tell('g6.last', beats, () => void flowResult(done['none'] && !isSold() ? [line('GAME6-END-01'), line('GAME6-END-03')] : [line('GAME6-END-01'), line('GAME6-END-02', { santa_average_words: average('A'), grinch_average_words: average('B') })]));
 }
-/* Game 7: Cup Hands. The relay is real; the app keeps the fifteen seconds, takes each player's count from the host and keeps the tally. */
+/* Game 7: Chopstick Cup. The relay is real; the app keeps the fifteen seconds, takes each player's count from the host and keeps the tally. */
 function handsPrompt() {
     const p = playNow();
     if (p?.kind !== 'HANDS')
@@ -2937,7 +3139,7 @@ function micReveal() {
         return;
     // The word and the clock arrive in the same frame. The word itself is never spoken.
     gv.wordUp = true;
-    startRing(5_000, 'sing');
+    startRing(10_000, 'think');
     director.playSfx('begin');
     paint();
     say(line('GAME9-LIVE-02'));
@@ -3018,7 +3220,7 @@ function tableOf(s, round, p) {
         case 'SANTA': {
             // The heat on the floor: everyone in it is a button. A tap means that contestant is out.
             const c = gv.santa.cmd;
-            const team = p.stage === 'HEAT_A' ? 'A' : p.stage === 'HEAT_B' ? 'B' : null;
+            const heatName = p.stage === 'FINAL' ? 'The final' : p.heats[1].length ? (p.stage === 'HEAT_A' ? 'Heat one of two' : 'Heat two of two') : 'The heat';
             const inStage = [...p.alive, ...p.out];
             const chips = s.players.filter((x) => inStage.includes(x.id)).map((x) => {
                 const gone = p.out.includes(x.id);
@@ -3034,7 +3236,7 @@ function tableOf(s, round, p) {
                 return chip;
             });
             const through = TEAM_IDS.filter((t) => p.winners[t] !== null && p.stage !== 'FINAL');
-            return h('div', { class: 'tbl tbl--heat' }, plate(c ? santaLine(c).caption : team ? `${TEAMS[team].name}: the heat` : 'The final', c ? 'bigplate--cmd' : 'bigplate--quiet'), h('div', { class: 'heat', style: `--n:${Math.max(2, chips.length)}` }, ...chips), h('div', { class: 'tally' }, h('span', { class: 'tag', text: p.alive.length < 2 ? 'Straight through' : `${p.alive.length} standing. Tap whoever is out` }), ...through.map((t) => h('span', { class: `tally__t tally__t--${t}` }, icon(TEAMS[t].icon), `${nick(p.winners[t])} is through`))));
+            return h('div', { class: 'tbl tbl--heat' }, plate(c ? santaLine(c).caption : heatName, c ? 'bigplate--cmd' : 'bigplate--quiet'), h('div', { class: 'heat', style: `--n:${Math.max(2, chips.length)}` }, ...chips), h('div', { class: 'tally' }, h('span', { class: 'tag', text: p.alive.length < 2 ? 'Straight through' : `${p.alive.length} in, ${Math.max(1, p.alive.length - 1)} ${p.alive.length - 1 === 1 ? 'item' : 'items'} on the floor. Tap whoever is out` }), ...through.map((t) => { const team = teamOfPlayer(p.winners[t]); return h('span', { class: `tally__t tally__t--${team}` }, icon(TEAMS[team].icon), `${nick(p.winners[t])} won heat ${t === 'A' ? 'one' : 'two'}`); })));
         }
         case 'RPS': {
             const cur = rpsCurrent(p);
@@ -3065,12 +3267,9 @@ function tableOf(s, round, p) {
             return h('div', { class: 'tbl tbl--lane' }, hero(id), h('div', { class: 'lane' }, h('div', { class: 'canes', 'aria-label': `${mine.length} of 3 thrown` }, ...[0, 1, 2].map((i) => token('i-cane', mine[i] === 'H' ? 'is-hit' : mine[i] === 'M' ? 'is-miss' : ''))), h('div', { class: 'tally' }, ...TEAM_IDS.map((t) => { const x = sniperTally(p, ctx, t); return h('span', { class: `tally__t tally__t--${t}` }, icon(TEAMS[t].icon), `${x.hits} of ${x.attempts}`); })), h('span', { class: 'tag tag--quiet', text: `${Math.min(p.cur + 1, p.order.length)} of ${p.order.length}${next ? `, then ${nick(next)}` : ''}${p.faulted.includes(id) ? '. Retry used' : ''}` })), token('i-bucket', 'token--big'));
         }
         case 'TTT': {
-            // No board on screen: the board is on the floor. The table shows whose flip it is, the clock and the boards won.
-            const id = tttFlipper(p);
-            const waiting = tttWaiting(p).length;
-            const mark = TTT_MARK[p.turn];
-            const last = p.last === null ? '' : p.last === 'DRAW' ? 'Board drawn' : `${TEAMS[p.last].short} takes the board`;
-            return h('div', { class: 'tbl tbl--lane tbl--relay' }, id && p.stage !== 'BOARD_END' ? hero(id) : token('i-trophy', 'token--big'), h('div', { class: 'lane' }, plate(p.stage === 'BOARD_END' ? last : p.stage === 'READY' ? `${nick(id)} flips first, for ${mark}` : `${nick(id)} flips for ${mark}`, 'bigplate--quiet'), h('div', { class: 'tally' }, ...TEAM_IDS.map((t) => h('span', { class: `tally__t tally__t--${t}` }, icon(TEAMS[t].icon), `${TTT_MARK[t]}: ${p.boards[t]} ${p.boards[t] === 1 ? 'board' : 'boards'}`))), h('span', { class: 'tag tag--quiet', text: `Board ${p.boardNo + (p.stage === 'BOARD_END' ? 0 : 1)}. ${waiting ? `${waiting} still to flip` : 'Everyone has flipped'}` })), h('div', { class: 'lane lane--prop' }, p.stage === 'FLIP' ? ringEl() : token('i-cup', 'token--big')));
+            // No board on screen and nothing to step through: the game is on the floor. The table says so and waits for the winner.
+            const result = p.winner === null ? 'Playing on the floor board' : p.winner === 'DRAW' ? 'A draw' : `${TEAMS[p.winner].name} wins`;
+            return h('div', { class: 'tbl tbl--lane tbl--relay' }, token(p.winner === null ? 'i-cup' : 'i-trophy', 'token--big'), h('div', { class: 'lane' }, plate(result, 'bigplate--quiet'), h('div', { class: 'tally' }, ...TEAM_IDS.map((t) => h('span', { class: `tally__t tally__t--${t}` }, icon(TEAMS[t].icon), `${TEAMS[t].short} plays ${TTT_MARK[t]}`))), h('span', { class: 'tag tag--quiet', text: p.winner === null ? 'Host: tap the winner when the game is over' : 'Result in' })));
         }
         case 'PONG': {
             // The table is real. The app is the tally: who rolls, what each team has, and what the last roll was worth.
@@ -3094,7 +3293,7 @@ function tableOf(s, round, p) {
                 };
                 const lock = button({ label: 'Lock the count', kind: 'gold', run: () => undefined }, 'btn--small bowls__lock');
                 lock.type = 'submit';
-                const form = h('form', { class: 'bowls', autocomplete: 'off', novalidate: true }, field('A'), token('i-bucket', 'token--big'), field('B'), lock);
+                const form = h('form', { class: 'bowls', autocomplete: 'off', novalidate: true }, field('A'), token('i-cup', 'token--big'), field('B'), lock);
                 form.addEventListener('submit', (e) => { e.preventDefault(); handsCount(); });
                 return h('div', { class: 'tbl tbl--bowls' }, form);
             }
@@ -3102,7 +3301,7 @@ function tableOf(s, round, p) {
                 const id = p.order[t][p.leg];
                 return h('div', { class: 'vs__side' }, id ? hero(id) : h('span', { class: 'tag tag--quiet', text: `${TEAMS[t].short}: all done` }), tally(t));
             };
-            return h('div', { class: 'tbl tbl--vs' }, side('A'), h('div', { class: 'vs__mid' }, p.stage === 'RUN' ? ringEl() : token('i-cup', 'token--big'), h('span', { class: 'tag', text: `Leg ${Math.min(p.leg + 1, handsLegs(p))} of ${handsLegs(p)}` }), h('span', { class: 'tag tag--quiet', text: p.stage === 'RUN' ? 'Cup hands only' : p.done ? 'The tally is in' : '15 seconds each' })), side('B'));
+            return h('div', { class: 'tbl tbl--vs' }, side('A'), h('div', { class: 'vs__mid' }, p.stage === 'RUN' ? ringEl() : token('i-cup', 'token--big'), h('span', { class: 'tag', text: `Leg ${Math.min(p.leg + 1, handsLegs(p))} of ${handsLegs(p)}` }), h('span', { class: 'tag tag--quiet', text: p.stage === 'RUN' ? 'Chopsticks only' : p.done ? 'The tally is in' : '15 seconds each' })), side('B'));
         }
         case 'WRAP': {
             const safe = h('span', { class: 'tag tag--safe', text: 'Face and neck stay clear. Tape on paper only.' });
@@ -3115,7 +3314,7 @@ function tableOf(s, round, p) {
         case 'MIC': {
             const id = p.order[Math.min(p.turn, p.order.length - 1)];
             const word = p.bank[p.turn] ?? '';
-            return h('div', { class: 'tbl tbl--mic' }, h('div', { class: `wordcard${gv.wordUp ? ' is-up' : ''}` }, h('span', { class: 'wordcard__w', style: `--len:${Math.max(4, gv.wordUp ? word.length : 1)}`, text: gv.wordUp ? word : '?' })), h('div', { class: 'lane' }, ringEl(), h('span', { class: 'tag', text: `Word ${Math.min(p.turn + 1, p.order.length)} of ${p.order.length}` }), h('div', { class: 'tally' }, ...TEAM_IDS.map((t) => h('span', { class: `tally__t tally__t--${t}` }, icon(TEAMS[t].icon), `${p.words[t]} sung`)))), id ? hero(id, p.stage === 'STEAL' ? 'is-out' : '') : token('i-mic', 'token--big'));
+            return h('div', { class: 'tbl tbl--mic' }, h('div', { class: `wordcard${gv.wordUp ? ' is-up' : ''}` }, h('span', { class: 'wordcard__w', style: `--len:${Math.max(4, gv.wordUp ? word.length : 1)}`, text: gv.wordUp ? word : '?' })), h('div', { class: 'lane' }, ringEl(), h('span', { class: 'tag', text: `Turn ${Math.min(p.turn + 1, p.order.length)} of ${p.order.length}` }), ...(p.stage === 'STEAL' ? [] : [h('span', { class: 'tag tag--quiet', text: p.stage === 'SING' ? 'Think 10 s, then 3 words of any song' : 'The word is only a spark' })]), h('div', { class: 'tally' }, ...TEAM_IDS.map((t) => h('span', { class: `tally__t tally__t--${t}` }, icon(TEAMS[t].icon), `${p.words[t]} landed`)))), id ? hero(id, p.stage === 'STEAL' ? 'is-out' : '') : token('i-mic', 'token--big'));
         }
     }
 }
@@ -3161,7 +3360,7 @@ function paintRound(s) {
         return;
     // Entrances play once per scene (a new match, a new thrower, a new word), not on every repaint of the same one.
     const cur = p?.kind === 'RPS' ? rpsCurrent(p) : null;
-    const scene = [step, round.id, !p ? '' : p.kind === 'RPS' ? `${cur?.r}.${cur?.m}` : p.kind === 'SNIPER' ? p.cur : p.kind === 'MIC' ? p.turn : p.kind === 'SANTA' ? p.stage : p.kind === 'TTT' ? `${p.boardNo}.${p.taken.A + p.taken.B}` : p.kind === 'PONG' ? p.cur : p.kind === 'HANDS' ? `${p.leg}.${p.stage === 'COUNT'}` : p.kind === 'WRAP' ? p.stage : ''].join('|');
+    const scene = [step, round.id, !p ? '' : p.kind === 'RPS' ? `${cur?.r}.${cur?.m}` : p.kind === 'SNIPER' ? p.cur : p.kind === 'MIC' ? p.turn : p.kind === 'SANTA' ? p.stage : p.kind === 'TTT' ? 0 : p.kind === 'PONG' ? p.cur : p.kind === 'HANDS' ? `${p.leg}.${p.stage === 'COUNT'}` : p.kind === 'WRAP' ? p.stage : ''].join('|');
     const fresh = scene !== gv.scene;
     gv.scene = scene;
     const row = scoreboard(s).rounds[round.index];
@@ -3215,7 +3414,7 @@ function paintRings(s, now) {
         }
     }
     else if (gameClock(s)) {
-        // The room games run on a saved clock. At zero Cup Hands and Wrap a Teammate move on by themselves, once;
+        // The room games run on a saved clock. At zero Chopstick Cup and Wrap a Teammate move on by themselves, once;
         // a Tic Tac Toe board waits for the host's call.
         const clock = gameClock(s);
         const kind = round.play.kind;
@@ -3224,7 +3423,7 @@ function paintRings(s, now) {
         on = true;
         scale = view.speed;
         const real = left * view.speed;
-        const call = left <= 0 ? 'done' : kind === 'TTT' ? (real <= 60_000 ? 'GAME5-LIVE-03' : '') : kind === 'HANDS' ? (real <= 5_000 ? 'GAME7-LIVE-04' : '') : real <= 10_000 ? 'GAME8-LIVE-05' : real <= 60_000 ? 'GAME8-LIVE-04' : '';
+        const call = left <= 0 ? 'done' : kind === 'HANDS' ? (real <= 5_000 ? 'GAME7-LIVE-04' : '') : real <= 10_000 ? 'GAME8-LIVE-05' : real <= 60_000 ? 'GAME8-LIVE-04' : '';
         const key = `${clock.id}:${clock.startedAt}:${call}`;
         if (call && !s.pause && gv.ringSaid !== key) {
             gv.ringSaid = key;
@@ -3234,11 +3433,6 @@ function paintRings(s, now) {
                 return handsTime(true);
             else if (kind === 'WRAP')
                 return wrapTime(true);
-            else {
-                // A board's clock decides nothing by itself: the announcer calls time and the host says how the board ended.
-                director.playSfx('buzzer');
-                say(line('GAME5-RESULT-03'));
-            }
         }
     }
     else if (gv.ring) {
@@ -3249,6 +3443,9 @@ function paintRings(s, now) {
         if (left <= 0 && gv.ringSaid !== gv.ring.label && !s.pause) {
             gv.ringSaid = gv.ring.label;
             director.playSfx('buzzer');
+            // Grab the Mic: thinking time is over. The singer sings three words now, and the host rules on it.
+            if (gv.ring.label === 'think')
+                say(line('GAME9-LIVE-04'));
         }
     }
     el.hidden = !on;
@@ -3845,7 +4042,25 @@ function wire() {
     if ('ResizeObserver' in window)
         new ResizeObserver(() => refit()).observe($('scene'));
 }
+/* Audio is never fatal. iOS suspends the sound engine when the route changes (AirPlay on or off, a call, the lock
+   screen); the next touch wakes it. A promise nobody was waiting on is noted once and never stops the show. */
+function hardenAudio() {
+    document.addEventListener('pointerdown', () => { if (view.unlocked) {
+        try {
+            director.unlock();
+        }
+        catch { /* the device voice carries on */ }
+    } }, { capture: true, passive: true });
+    let noted = false;
+    window.addEventListener('unhandledrejection', (e) => {
+        e.preventDefault();
+        if (!noted)
+            console.warn('Something in the background failed; the show carries on.', e.reason);
+        noted = true;
+    });
+}
 function boot() {
+    hardenAudio();
     app = $('app');
     storage = safeStorage();
     settings = loadSettings(storage);
@@ -3889,7 +4104,7 @@ function boot() {
     paint();
     requestAnimationFrame(tick);
     // Pictures loaded on this phone first, then both bundled styles for the whole roster, off the critical path.
-    void loadLocalRenders().then(() => window.setTimeout(() => void warmRenders(), 1200));
+    void loadLocalRenders().then(() => window.setTimeout(() => void warmRenders(), 300));
     if (loaded.kind === 'RESTORED' && loaded.from === 'BACKUP')
         notice('The last save was damaged, so the one before it was restored.', 'Check the score and carry on. The damaged save was kept for the developer.', 9000);
     if (loaded.kind === 'CORRUPT') {
@@ -3926,7 +4141,7 @@ function boot() {
         }).catch(() => undefined);
     }
     // A handle for the test scripts in docs/. Read-only use; the show never depends on it.
-    window.__npg = { state, view, gv, spokenLog, demos: DEMOS, buildDemo, setDemo, currentRound: () => currentRound(state()), activeTeamPlayers, winnerStage: () => winnerStage(state()), scoreboard: () => scoreboard(state()) };
+    window.__npg = { state, view, gv, spokenLog, clipStats: () => audio.clipStats(), sprites, prepareAhead, demos: DEMOS, buildDemo, setDemo, currentRound: () => currentRound(state()), activeTeamPlayers, winnerStage: () => winnerStage(state()), scoreboard: () => scoreboard(state()) };
 }
 if (typeof document !== 'undefined') {
     if (document.readyState === 'loading')

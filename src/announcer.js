@@ -101,18 +101,21 @@ export const SCRIPT = {
     "APP-RULES-READY-01": "Host, tap Begin when the room is ready.",
     "APP-ROUND-POINTS-01": "Team Santa takes {santa_game_points_words}. Team Grinch takes {grinch_game_points_words}.",
     "GAME1-TITLE-01": "Game one. Santa Says.",
-    "GAME1-SETUP-01": "No props. Just you, an open floor, and your ability to follow simple instructions.",
-    "GAME1-POS-01": "One team at a time. Team Santa takes the floor first. Team Grinch, you watch… and you judge.",
+    "GAME1-SETUP-01": "Small items in the middle of the floor. One fewer than the players in the heat. Somebody will come up empty.",
+    "GAME1-POS-01": "Heats are head to head. Up to four from Team Santa and the same number from Team Grinch, in a ring around the items.",
     "GAME1-RULES-01": "Santa will give commands. Move only when Santa says.",
     "GAME1-RULES-02": "But if Santa doesn't say it… freeze. That was a trap. There will be many.",
-    "GAME1-RULES-03": "Move on a trap, or obey too slowly, and the host taps you out. Last one standing wins the heat.",
-    "GAME1-RULES-04": "Then Team Grinch plays its own heat. Two heat winners. One final. Head to head.",
-    "GAME1-SCORE-01": "The champion's team takes seven points. The other team takes three. Ten points on the table.",
+    "GAME1-RULES-03": "When Santa says grab, grab an item. Come up empty, or move on a trap, and you are out.",
+    "GAME1-RULES-04": "Last one holding an item wins the heat. Everyone plays. If the heats split, the two winners meet in a final.",
+    "GAME1-SCORE-01": "The winning team takes seven points. The other team takes three. Ten points on the table.",
     "GAME1-READY-01": "Hands on heads. Eyes on Santa. Trust no one.",
     "GAME1-COUNT-01": "Ready… begin!",
-    "GAME1-HEAT-01": "Team {team}, this is your heat. On your feet. Spread out.",
+    "GAME1-HEAT-01": "Next heat. Players on screen, to the floor. Items in the middle. Hands off until Santa says.",
     "GAME1-HEAT-02": "{nickname} stands alone for Team {team}, and goes straight through.",
     "APP-SANTA-HOST-01": "Host, tap anyone who is out. The commands will not wait.",
+    "GAME1-GRAB-01": "Santa says… grab!",
+    "GAME1-GRAB-02": "Grab!",
+    "APP-SANTA-GRAB-01": "Hands up! Host, tap whoever came up empty, and take one item away.",
     "GAME1-LIVE-01": "Santa says… hands on heads.",
     "GAME1-LIVE-02": "Santa says… touch your nose.",
     "GAME1-LIVE-03": "Santa says… hands in the air.",
@@ -194,22 +197,16 @@ export const SCRIPT = {
     "GAME5-RULES-01": "On your turn, flip the cup. One try. It has to land upside down.",
     "GAME5-RULES-02": "Land it, and you carry your team's mark to the grid and set it down.",
     "GAME5-RULES-03": "Miss, and you place nothing. Either way the turn passes, and your next teammate steps up.",
-    "GAME5-RULES-04": "Three in a row wins the board. A full grid with no line is a draw. We play boards until everyone has flipped.",
-    "GAME5-RULES-05": "Every board is on a four-minute clock. If time runs out with no line, that board is a draw.",
-    "GAME5-SCORE-01": "Most boards won takes seven points. The other team takes three. Level is five each. Ten total.",
+    "GAME5-RULES-04": "Three in a row wins the game. A full grid with no line is a draw.",
+    "GAME5-SCORE-01": "The winning team takes seven points. The other team takes three. A draw is five each. Ten total.",
     "GAME5-READY-01": "Cups on the edge. Markers in hand. Strategy optional.",
-    "APP-TTT-HOST-01": "Host, tap Next flipper after every flip, and tap the winner when a board is won.",
-    "GAME5-LIVE-02": "Four minutes on the board clock. Go!",
-    "GAME5-LIVE-01": "{nickname}, flip for Team {team}!",
-    "GAME5-LIVE-03": "One minute left on this board.",
+    "APP-TTT-HOST-01": "Teams, play. Host, when it is over, tap the winner.",
     "GAME5-RESULT-01": "Three in a row! Team {team} takes the board!",
     "GAME5-RESULT-02": "No line. That board is a draw.",
-    "GAME5-RESULT-03": "Time! No three in a row means this board is a draw. Host, call it.",
-    "GAME5-LIVE-04": "Not everyone has flipped yet. Clear the grid. New board.",
     "GAME5-END-01": "That's Team Tic Tac Toe. Three in a row has never been this stressful.",
-    "GAME5-END-02": "Team {team} wins it on boards.",
-    "GAME5-END-03": "Boards are level. Nothing between them.",
-    "GAME6-TITLE-01": "Game six. Ping Pong Roll.",
+    "GAME5-END-02": "Team {team} wins it. Seven points.",
+    "GAME5-END-03": "A draw. Five points each.",
+    "GAME6-TITLE-01": "Game six. Ball Roll.",
     "GAME6-SETUP-01": "One table. Three zones taped at the far end. One point, two points, and at the very edge, three.",
     "GAME6-POS-01": "Roller at the near end. One ball. One roll. Everyone gets a turn.",
     "GAME6-RULES-01": "Roll the ball along the table. Where it stops is what you score.",
@@ -223,30 +220,30 @@ export const SCRIPT = {
     "GAME6-RESULT-02": "Two points. Very tidy.",
     "GAME6-RESULT-03": "One point. It counts.",
     "GAME6-RESULT-04": "Zero. The table giveth, and the table taketh away.",
-    "GAME6-END-01": "That's Ping Pong Roll. Physics remains undefeated.",
+    "GAME6-END-01": "That's Ball Roll. Physics remains undefeated.",
     "GAME6-END-02": "Team Santa averages {santa_average_words} a roll. Team Grinch, {grinch_average_words}.",
     "GAME6-END-03": "Nobody scored a single point. Five each, and we never speak of this again.",
-    "GAME7-TITLE-01": "Game seven. Cup Hands.",
-    "GAME7-SETUP-01": "Two bowls. One pile of small items in the middle. Host's choice. Marshmallows are traditional.",
-    "GAME7-POS-01": "One player from each team at the table. A cup over each hand. No fingers. No thumbs.",
-    "GAME7-RULES-01": "You have fifteen seconds. Carry items from the pile to your team's bowl, using only your cup hands.",
-    "GAME7-RULES-02": "When time is called, cups off. The host counts what you carried, and the next teammate steps in. Everyone gets one turn.",
-    "GAME7-PEN-01": "Drop it on the way, and it stays dropped. Only what is in the bowl counts.",
+    "GAME7-TITLE-01": "Game seven. Chopstick Cup.",
+    "GAME7-SETUP-01": "Two cups. One pile of small items in the middle. Host's choice. Marshmallows are traditional.",
+    "GAME7-POS-01": "One player from each team at the table. One pair of chopsticks each. No fingers. No thumbs.",
+    "GAME7-RULES-01": "You have fifteen seconds. Pick items up with your chopsticks and drop them into your team's cup.",
+    "GAME7-RULES-02": "When time is called, chopsticks down. The host counts your cup, and the next teammate steps in. Everyone gets one turn.",
+    "GAME7-PEN-01": "Chopsticks only. Drop it on the way, and it stays dropped. Only what is in the cup counts.",
     "GAME7-SCORE-01": "Every count goes on your team's tally. Items per player split the ten points, so a bigger team gets no bigger share.",
-    "GAME7-READY-01": "Cups on. Dignity off.",
-    "GAME7-LIVE-01": "Leg {leg_words}. {player_a} for Team Santa. {player_b} for Team Grinch. Cups on.",
-    "GAME7-LIVE-02": "Leg {leg_words}. {nickname} goes alone for Team {team}. Cups on.",
+    "GAME7-READY-01": "Chopsticks up. Dignity off.",
+    "GAME7-LIVE-01": "Leg {leg_words}. {player_a} for Team Santa. {player_b} for Team Grinch. Chopsticks ready.",
+    "GAME7-LIVE-02": "Leg {leg_words}. {nickname} goes alone for Team {team}. Chopsticks ready.",
     "GAME7-LIVE-03": "Fifteen seconds. Go!",
     "GAME7-LIVE-04": "Five seconds!",
-    "GAME7-RESULT-01": "Time! Cups off. Step away from the bowl.",
+    "GAME7-RESULT-01": "Time! Chopsticks down. Step away from the cup.",
     "GAME7-LIVE-05": "That's everyone. Here comes the tally.",
     "APP-HANDS-COUNT-01": "Host, count them out loud, then lock it in.",
     "APP-HANDS-BAD-01": "That count does not add up. Whole numbers only, host.",
     "GAME7-RESULT-03": "{player_a}, {santa_count_words}. {player_b}, {grinch_count_words}.",
     "GAME7-RESULT-04": "{nickname}, {count_words}.",
     "GAME7-RESULT-02": "Team Santa, {santa_count_words} in all. Team Grinch, {grinch_count_words}.",
-    "GAME7-END-01": "That's Cup Hands. Opposable thumbs: deeply underrated.",
-    "GAME7-END-02": "Nothing in either bowl. Remarkable. Five points each.",
+    "GAME7-END-01": "That's Chopstick Cup. Fine motor skills: deeply underrated.",
+    "GAME7-END-02": "Nothing in either cup. Remarkable. Five points each.",
     "GAME8-TITLE-01": "Game eight. Wrap a Teammate.",
     "GAME8-SETUP-01": "Each team gets wrapping paper and tape. And one teammate brave enough to become a gift.",
     "GAME8-POS-01": "Choose who gets wrapped. They stand still. Everyone else on the team wraps.",
@@ -270,25 +267,26 @@ export const SCRIPT = {
     "GAME9-TITLE-01": "Final game. Grab the Mic.",
     "GAME9-SETUP-01": "One microphone. Center stage. Twenty words waiting in the dark. Maximum drama.",
     "GAME9-POS-01": "No racing for it. The North Pole picks the singer. When your name is called, the mic is yours.",
-    "GAME9-RULES-01": "A word appears. Sing a real song line with that exact word in it.",
-    "GAME9-RULES-02": "At least four words of the song. Start within five seconds. No humming your way out.",
+    "GAME9-RULES-01": "A word appears. It is only your spark. You get ten seconds to think of a song.",
+    "GAME9-RULES-02": "Then sing three words of a real song. Any song. Three words in a row. No humming your way out.",
     "GAME9-RULES-03": "No song repeats tonight. Your shower playlist has limits.",
-    "GAME9-PEN-01": "Wrong song, repeated song, or too slow, and the other team gets one steal. Five seconds. Anyone on that team may sing.",
+    "GAME9-PEN-01": "No song, a repeated song, or silence, and the other team gets one steal. Five seconds. Anyone may sing.",
     "GAME9-RULES-04": "Both teams get the same number of turns, and everyone sings at least once.",
-    "GAME9-SCORE-01": "Every word you land counts for your team. Words sung split the ten points. Everything can still change.",
+    "GAME9-SCORE-01": "Every song you land counts for your team. Songs landed split the ten points. Everything can still change.",
     "GAME9-READY-01": "Voices warmed? Friendships warmed? Here we go.",
     "GAME9-LIVE-01": "{nickname}, the mic is yours. Singing for Team {team}.",
-    "GAME9-LIVE-02": "Your word is on the screen. Five seconds. Sing!",
+    "GAME9-LIVE-02": "Your word is on the screen. Ten seconds to think.",
+    "GAME9-LIVE-04": "Time. Three words. Sing!",
     "GAME9-LIVE-03": "Last word of the night. Make it count.",
     "GAME9-RESULT-01": "That's correct! That one counts for Team {team}!",
     "GAME9-RESULT-02": "No! Team {other_team}, steal chance. Five seconds. Anyone may sing.",
     "GAME9-RESULT-03": "Too slow! Team {other_team}, steal chance. Five seconds. Anyone may sing.",
     "GAME9-RESULT-04": "Stolen! That one counts for Team {team}. Betrayal, but make it musical.",
-    "GAME9-RESULT-05": "No steal. Nobody scores. The word wins this one.",
+    "GAME9-RESULT-05": "No steal. Nobody scores. Silence wins this one.",
     "APP-MIC-THIEF-01": "Who stole it? Host, tap the singer.",
     "GAME9-END-01": "That's Grab the Mic. Voices cracked. Legends made.",
     "GAME9-END-02": "Team Santa landed {santa_count_words}. Team Grinch landed {grinch_count_words}.",
-    "GAME9-END-03": "Not one word landed. Five points each. The songs win.",
+    "GAME9-END-03": "Not one song landed. Five points each. Silence wins.",
     "FINALE-01": "Contestants. Nine games are done. The leaderboard has spoken.",
     "APP-END-01": "The host has called time. {games_played} played. The leaderboard has spoken.",
     "FINALE-02": "Final score. Team Santa, {santa_points_words}. Team Grinch, {grinch_points_words}.",
@@ -359,7 +357,31 @@ export function line(cueId, vars = {}, speechVars = {}) {
     const keys = [...template.matchAll(/\{([a-z_]+)\}/g)].map((m) => m[1]);
     const id = cueId.toLowerCase();
     const clipKeys = keys.length === 0 ? [id] : keys.every((k) => k in vars) ? [`${id}__${keys.map((k) => slug(String(vars[k]))).join('_')}`] : [];
-    return { cueId, caption: fill(template, vars), speech: fill(template, { ...vars, ...speechVars }), clipKeys };
+    const out = { cueId, caption: fill(template, vars), speech: fill(template, { ...vars, ...speechVars }), clipKeys };
+    if (keys.length > 0 && keys.every((k) => k in vars))
+        out.segments = segmentKeys(id, template, vars);
+    return out;
+}
+/** Placeholders that hold a contestant's name. Every other placeholder is a word or a number to say. */
+export const NAME_PLACEHOLDERS = ['nickname', 'entered_name', 'player_a', 'player_b', 'mvp_nickname', 'names'];
+/** The clip key of one placeholder's value: val__name__kev, val__say__twenty-six, val__say__santa. */
+export const valueClipKey = (placeholder, value) => `val__${NAME_PLACEHOLDERS.includes(placeholder) ? 'name' : 'say'}__${slug(String(value))}`;
+/**
+ * A line with placeholders, cut where the placeholders are. Each stretch of fixed words is a numbered piece of the
+ * cue, and each placeholder is a value clip shared by every cue. Punctuation between two pieces is not a piece.
+ *   "Identity confirmed. Welcome, {nickname}!"  with Kev  ->  entry-04.s1, val__name__kev
+ */
+export function segmentKeys(id, template, vars) {
+    const out = [];
+    let n = 0;
+    for (const part of template.split(/(\{[a-z_]+\})/)) {
+        const m = /^\{([a-z_]+)\}$/.exec(part);
+        if (m)
+            out.push(valueClipKey(m[1], vars[m[1]]));
+        else if (/[\p{L}\p{N}]/u.test(part))
+            out.push(`${id.toLowerCase()}.s${++n}`);
+    }
+    return out;
 }
 const ONES = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
 const TENS = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
@@ -550,6 +572,68 @@ export class AudioDirector {
             return;
         this.env.sfx.play(name, ESSENTIAL.has(name));
     }
+    /** The takes recorded for one clip key: the key itself, then key~2, key~3 … for as long as they are in the manifest. */
+    takes(key) {
+        const out = this.env.clips.has(key) ? [key] : [];
+        for (let n = 2; n <= 9 && this.env.clips.has(`${key}~${n}`); n++)
+            out.push(`${key}~${n}`);
+        return out;
+    }
+    /** One take of a key. With several takes they come round in a fixed shuffled order, and never the same one twice running. */
+    take(key) {
+        const all = this.takes(key);
+        if (all.length < 2)
+            return all[0] ?? null;
+        let bag = this.bags.get(key);
+        if (!bag || bag.order.length !== all.length) {
+            let seed = 2166136261;
+            for (let i = 0; i < key.length; i++)
+                seed = Math.imul(seed ^ key.charCodeAt(i), 16777619);
+            const order = all.map((_, i) => i);
+            for (let i = order.length - 1; i > 0; i--) {
+                seed = Math.imul(seed ^ (seed >>> 15), 2246822507) + 0x9e3779b9;
+                const j = (seed >>> 0) % (i + 1);
+                [order[i], order[j]] = [order[j], order[i]];
+            }
+            bag = { order, at: 0 };
+            this.bags.set(key, bag);
+        }
+        const i = bag.order[bag.at % bag.order.length];
+        bag.at++;
+        return all[i];
+    }
+    /**
+     * The recorded form of a line, best first: the whole line (one of its takes), then its pieces in order when every
+     * piece is recorded. Null means no recording fits and the device voice says it.
+     */
+    pickClip(l) {
+        for (const k of l.clipKeys) {
+            const t = this.take(k);
+            if (t)
+                return [t];
+        }
+        if (l.segments && l.segments.length > 1 && l.segments.every((k) => this.takes(k).length > 0))
+            return l.segments.map((k) => this.take(k));
+        return null;
+    }
+    /**
+     * Lines that are about to be spoken. Their clips are fetched and decoded now, so the voice starts on time.
+     * The take chosen here is the take the line will use.
+     */
+    prepare(lines) {
+        if (!this.env.clips.prepare || this.settings.voiceSource !== 'AUTO')
+            return;
+        const keys = [];
+        for (const l of lines) {
+            const k = this.picked.get(l) ?? this.pickClip(l);
+            if (!k)
+                continue;
+            this.picked.set(l, k);
+            keys.push(...k);
+        }
+        if (keys.length)
+            this.env.clips.prepare(keys);
+    }
     /** Show a line without saying it. */
     showCaption(l) {
         this.env.hooks.onCaption({ text: l.caption, cueId: l.cueId, spoken: false });
@@ -609,13 +693,16 @@ export class AudioDirector {
     voiceWanted() {
         return !this.settings.muted && this.settings.voiceOn;
     }
+    picked = new WeakMap();
+    bags = new Map();
     async run(l, my) {
         const alive = () => my === this.token;
         if (this.voiceWanted() && this.settings.voiceSource === 'AUTO') {
-            const key = l.clipKeys.find((k) => this.env.clips.has(k));
-            if (key) {
+            const keys = this.picked.get(l) ?? this.pickClip(l);
+            this.picked.delete(l);
+            if (keys) {
                 this.env.hooks.onCaption({ text: l.caption, cueId: l.cueId, spoken: true });
-                const r = await this.voice(my, estimateSpeechMs(l.speech, 1) * 2.5 + 4000, false, (cb) => this.env.clips.play(key, cb));
+                const r = await this.voice(my, estimateSpeechMs(l.speech, 1) * 2.5 + 4000, false, (cb) => this.env.clips.play(keys.length === 1 ? keys[0] : keys, cb));
                 if (!alive())
                     return 'cancelled';
                 if (r === 'ended')
@@ -765,6 +852,8 @@ export class BeatRunner {
         const start = Math.min(Math.max(0, from), Math.max(0, seq.beats.length - 1));
         return new Promise((resolve) => {
             this.resolve = resolve;
+            // Every line of this step is fetched and decoded now, while the first one is being said.
+            this.director.prepare(seq.beats.slice(start).flatMap((b) => (b.line ? [b.line] : [])));
             for (let i = 0; i < start; i++)
                 seq.beats[i].enter?.({ instant: true });
             void this.loop(gen, start);
@@ -877,6 +966,19 @@ export class BeatRunner {
             if (beat.sfx)
                 this.director.playSfx(beat.sfx);
             this.entered = true;
+            if (beat.fixedMs !== undefined) {
+                if (beat.line)
+                    void this.director.speak(beat.line);
+                let left = beat.fixedMs;
+                while (left > 0) {
+                    if (!(await this.gate(gen)))
+                        return;
+                    left = await this.sleep(left);
+                    if (gen !== this.gen)
+                        return;
+                }
+                continue;
+            }
             if (beat.line) {
                 for (;;) {
                     const r = await this.director.speak(beat.line);
@@ -1054,6 +1156,17 @@ export function createWebSpeechDriver() {
 }
 /** Where recorded announcer clips live. docs/announcer-script.md says audio/; the repo layout keeps media under assets/. */
 export const VOICE_CLIP_BASE = 'assets/audio/';
+/** The wording version of the script. A manifest that carries "words": "v18" has clips for these words. */
+export const CLIP_WORDS = 'v18';
+/**
+ * Clips that exist on main with the words of an earlier script. Until the manifest is marked "words": "v18"
+ * the app leaves them alone and the device voice says those lines with the right words.
+ */
+export const REWORDED_CLIPS = new Set(["app-ttt-host-01", "game1-pos-01", "game1-rules-03", "game1-rules-04", "game1-score-01", "game1-setup-01", "game5-end-02__grinch", "game5-end-02__santa", "game5-end-03", "game5-rules-04", "game5-score-01", "game6-end-01", "game6-title-01", "game7-end-01", "game7-end-02", "game7-pen-01", "game7-pos-01", "game7-ready-01", "game7-result-01", "game7-rules-01", "game7-rules-02", "game7-setup-01", "game7-title-01", "game9-end-03", "game9-live-02", "game9-pen-01", "game9-result-05", "game9-rules-01", "game9-rules-02", "game9-score-01"]);
+/** How much decoded voice the phone keeps at once, in seconds of audio (about 0.2 MB a second). */
+export const CLIP_CACHE_SECONDS = 200;
+/** How long a line waits for a clip that is not decoded yet before the device voice takes it. */
+export const CLIP_START_WAIT_MS = 650;
 const tone = (g, out, o) => {
     const osc = g.ctx.createOscillator();
     const amp = g.ctx.createGain();
@@ -1175,8 +1288,6 @@ export function createBrowserAudio(settings, hooks) {
     const clipKeys = new Set();
     /** key -> the file name exactly as the manifest spells it. GitHub Pages is case-sensitive, so "OPEN-01.mp3" stays "OPEN-01.mp3". */
     const clipFiles = new Map();
-    const clipData = new Map();
-    let playing = null;
     const ensure = () => {
         if (graph)
             return graph;
@@ -1351,58 +1462,149 @@ export function createBrowserAudio(settings, hooks) {
         },
         nowPlaying: () => musicTrack,
     };
+    const held = new Map();
+    let stamp = 0;
+    let live = null;
+    const trimCache = (keep) => {
+        let total = 0;
+        for (const h of held.values())
+            total += h.buffer?.duration ?? 0;
+        if (total <= CLIP_CACHE_SECONDS)
+            return;
+        for (const [key, h] of [...held].sort((a, b) => a[1].used - b[1].used)) {
+            if (total <= CLIP_CACHE_SECONDS)
+                break;
+            if (!h.buffer || keep.has(key))
+                continue;
+            total -= h.buffer.duration;
+            held.delete(key);
+        }
+    };
+    const hold = (key, g) => {
+        let h = held.get(key);
+        if (!h) {
+            const entry = { buffer: null, used: 0, ready: Promise.resolve(null) };
+            entry.ready = fetch(`${VOICE_CLIP_BASE}${clipFiles.get(key) ?? `${key}.mp3`}`)
+                .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
+                .then((raw) => new Promise((resolve, reject) => void g.ctx.decodeAudioData(raw, resolve, reject)))
+                .then((buffer) => {
+                entry.buffer = buffer;
+                return buffer;
+            });
+            // A clip that cannot be fetched or decoded is forgotten, and the device voice says that line from now on.
+            entry.ready.catch(() => {
+                if (held.get(key) === entry)
+                    held.delete(key);
+                clipKeys.delete(key);
+            });
+            held.set(key, entry);
+            h = entry;
+        }
+        h.used = ++stamp;
+        return h;
+    };
     const clips = {
         has: (key) => clipKeys.has(key),
+        prepare(keys) {
+            const g = graph ?? ensure();
+            if (!g)
+                return;
+            const wanted = new Set(keys.filter((k) => clipKeys.has(k)));
+            for (const k of wanted)
+                void hold(k, g).ready.then(() => trimCache(wanted), () => undefined);
+        },
         play(key, cb) {
             const g = graph;
             if (!g || g.ctx.state !== 'running')
                 return cb.onError('no-audio');
-            let data = clipData.get(key);
-            if (!data) {
-                data = fetch(`${VOICE_CLIP_BASE}${clipFiles.get(key) ?? `${key}.mp3`}`)
-                    .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
-                    .then((buf) => g.ctx.decodeAudioData(buf));
-                clipData.set(key, data);
-            }
-            let cancelled = false;
-            const src = g.ctx.createBufferSource();
-            playing = src;
-            src.onended = () => {
-                if (playing === src)
-                    playing = null;
-                if (!cancelled)
-                    cb.onEnd();
-            };
-            data.then((buffer) => {
-                if (playing !== src)
-                    return;
-                src.buffer = buffer;
-                src.connect(g.vo);
-                src.start();
-                cb.onStart();
-            }, () => {
-                clipKeys.delete(key);
-                clipData.delete(key);
-                if (playing === src)
-                    playing = null;
-                cb.onError('clip');
-            });
-            src.cancelClip = () => {
-                cancelled = true;
-            };
-        },
-        stop() {
-            const src = playing;
-            playing = null;
-            if (!src)
-                return;
-            src.cancelClip?.();
+            const keys = typeof key === 'string' ? [key] : key;
+            let parts;
             try {
-                src.stop();
+                parts = keys.map((k) => hold(k, g));
             }
             catch {
-                /* not started yet */
+                return cb.onError('clip');
             }
+            let over = false;
+            const sources = [];
+            const me = {
+                stop() {
+                    over = true;
+                    window.clearTimeout(late);
+                    for (const src of sources) {
+                        src.onended = null;
+                        try {
+                            src.stop();
+                        }
+                        catch {
+                            /* not started yet */
+                        }
+                    }
+                },
+            };
+            live = me;
+            // The voice joins when it is ready. A clip that is still loading after this long hands the line to the device voice.
+            const late = window.setTimeout(() => {
+                if (over)
+                    return;
+                over = true;
+                if (live === me)
+                    live = null;
+                cb.onError('clip-late');
+            }, CLIP_START_WAIT_MS);
+            Promise.all(parts.map((h) => h.ready)).then((buffers) => {
+                window.clearTimeout(late);
+                if (over)
+                    return;
+                // The sound engine can be taken away between the tap and now (a route change on iOS). Then the device voice says it.
+                if (g.ctx.state !== 'running') {
+                    over = true;
+                    if (live === me)
+                        live = null;
+                    return cb.onError('no-audio');
+                }
+                try {
+                    let at = g.ctx.currentTime + 0.02;
+                    buffers.forEach((buffer, i) => {
+                        const src = g.ctx.createBufferSource();
+                        src.buffer = buffer;
+                        src.connect(g.vo);
+                        src.start(at);
+                        at += buffer.duration;
+                        sources.push(src);
+                        if (i === buffers.length - 1)
+                            src.onended = () => {
+                                if (over)
+                                    return;
+                                over = true;
+                                if (live === me)
+                                    live = null;
+                                cb.onEnd();
+                            };
+                    });
+                    cb.onStart();
+                    trimCache(new Set(keys));
+                }
+                catch {
+                    me.stop();
+                    if (live === me)
+                        live = null;
+                    cb.onError('clip');
+                }
+            }, () => {
+                window.clearTimeout(late);
+                if (over)
+                    return;
+                over = true;
+                if (live === me)
+                    live = null;
+                cb.onError('clip');
+            });
+        },
+        stop() {
+            const was = live;
+            live = null;
+            was?.stop();
         },
     };
     const speech = createWebSpeechDriver();
@@ -1412,6 +1614,14 @@ export function createBrowserAudio(settings, hooks) {
         speech,
         music,
         graph: () => graph,
+        clipStats() {
+            let decoded = 0;
+            let seconds = 0;
+            for (const h of held.values())
+                if (h.buffer)
+                    (decoded++, (seconds += h.buffer.duration));
+            return { listed: clipKeys.size, held: held.size, decoded, seconds: Math.round(seconds) };
+        },
         async loadClips() {
             try {
                 const r = await fetch(`${VOICE_CLIP_BASE}manifest.json`, { cache: 'no-cache' });
@@ -1420,10 +1630,15 @@ export function createBrowserAudio(settings, hooks) {
                 const m = (await r.json());
                 clipKeys.clear();
                 clipFiles.clear();
+                // Clips recorded before the words of their line changed must not be played: Joe would say the old rule.
+                // Once the new takes are in, the manifest says so with "words": "v18" and they are used again.
+                const current = m.words === CLIP_WORDS;
                 if (Array.isArray(m.clips))
                     for (const k of m.clips)
                         if (typeof k === 'string') {
                             const key = k.toLowerCase().replace(/\.mp3$/, '');
+                            if (!current && REWORDED_CLIPS.has(key))
+                                continue;
                             clipKeys.add(key);
                             clipFiles.set(key, /\.mp3$/i.test(k) ? k : `${k}.mp3`);
                         }
