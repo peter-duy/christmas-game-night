@@ -91,7 +91,7 @@ const memory = () => { const m = new Map(); return { m, getItem: (k) => (m.has(k
 
 /* ============================== 1. STATE ============================== */
 head('1. State machine, roster and entry');
-await test('the on-device self-test passes here too (19 checks)', () => { const rows = S.selfTest(); const bad = rows.filter((r) => !r.pass); ok(!bad.length, bad.map((r) => `${r.name}: ${r.detail}`).join('; ')); eq(rows.length, 19, 'row count'); });
+await test('the on-device self-test passes here too (18 checks)', () => { const rows = S.selfTest(); const bad = rows.filter((r) => !r.pass); ok(!bad.length, bad.map((r) => `${r.name}: ${r.detail}`).join('; ')); eq(rows.length, 18, 'row count'); });
 await test('roster matching table: 36 typed names', () => {
   const table = [
     ['Kevin Duy', 'kevin-duy'], ['kevin duy', 'kevin-duy'], ['KEVIN  DUY', 'kevin-duy'], ['Kevin-Duy', 'kevin-duy'], ['Kev', 'kevin-duy'], ['kevin', 'kevin-duy'], ['Kevin Dyu', 'kevin-duy'], ['Kevin Du', 'kevin-duy'],
@@ -238,16 +238,16 @@ await test('re-roll and swaps only before the lock; after it the reducer refuses
 head('3. Score ledger');
 await test('double-tapping every scoring control awards once', () => {
   let s = intoPlay(locked(8));
-  const tap = { type: 'SCORE_AWARD', sourceActionId: 'tap-1', teamId: 'A', playerId: null, points: 2, reasonCode: 'SANTA_GRAB' };
+  const tap = { type: 'SCORE_AWARD', sourceActionId: 'tap-1', teamId: 'A', playerId: null, points: 2, reasonCode: 'TEST_AWARD' };
   s = must(s, tap);
   for (let i = 0; i < 5; i++) { const r = act(s, tap); ok(r.ok && r.duplicate && r.state === s, 'duplicate tap changed something'); }
   const manual = { type: 'SCORE_MANUAL', sourceActionId: 'fix-1', roundIndex: 0, teamId: 'B', pointsDelta: 1, reason: 'missed grab' };
   s = must(s, manual); ok(act(s, manual).duplicate, 'manual twice');
-  const same = { actionId: 'same-action', at: clock, type: 'SCORE_AWARD', sourceActionId: 'tap-2', teamId: 'B', playerId: null, points: 2, reasonCode: 'SANTA_GRAB' };
+  const same = { actionId: 'same-action', at: clock, type: 'SCORE_AWARD', sourceActionId: 'tap-2', teamId: 'B', playerId: null, points: 2, reasonCode: 'TEST_AWARD' };
   const first = S.reduce(s, same); ok(first.ok && !first.duplicate, 'first'); ok(S.reduce(first.state, same).duplicate, 'the same action replayed');
   eq([S.scoreboard(first.state).A, S.scoreboard(first.state).B, first.state.scoreEvents.length], [2, 3, 3], 'totals');
 });
-await test('each game pays at most 10 and the night at most 90, whatever is tapped (29,700 random awards)', () => {
+await test('each game pays at most 10 and the night at most 80, whatever is tapped (29,700 random awards)', () => {
   const rng = S.mulberry32(5); let s = locked(10);
   for (let g = 0; g < S.GAME_COUNT; g++) {
     s = intoPlay(s);
@@ -255,7 +255,7 @@ await test('each game pays at most 10 and the night at most 90, whatever is tapp
     const row = S.scoreboard(s).rounds[g]; ok(row.awarded <= 10 && row.A >= 0 && row.B >= 0, `game ${g + 1} pool`);
     s = finish(s); if (g < S.GAME_COUNT - 1) s = interlude(s);
   }
-  const sb = S.scoreboard(s); ok(sb.A + sb.B <= 90, 'night total'); eq(S.ledgerViolations(s), [], 'ledger'); eq(s.phase, 'FINALE', 'phase');
+  const sb = S.scoreboard(s); ok(sb.A + sb.B <= 80, 'night total'); eq(S.ledgerViolations(s), [], 'ledger'); eq(s.phase, 'FINALE', 'phase');
 });
 await test('totals are derived: they always equal the sum of the ledger rows', () => {
   let s = intoPlay(locked(8)); s = award(s, 'A', 4); s = award(s, 'B', 2); s = must(s, { type: 'SCORE_MANUAL', sourceActionId: 'm', roundIndex: 0, teamId: 'A', pointsDelta: -1, reason: 'recount' });
@@ -344,8 +344,8 @@ await test('a swap follows the Game 2 and Game 4 leaderboards and no others', ()
 });
 await test('each team sends one of its own; points stay with the team, MVP credit travels with the player', () => {
   let s = intoPlay(locked(8)); const star = S.teamPlayers(s, 'A')[0];
-  s = must(s, { type: 'SCORE_AWARD', sourceActionId: 'g', teamId: 'A', playerId: star.id, points: 2, reasonCode: 'SANTA_GRAB' });
-  s = must(s, { type: 'MVP_CREDIT', sourceActionId: 'c', playerId: star.id, points: 1, reasonCode: 'SANTA_GRAB' });
+  s = must(s, { type: 'SCORE_AWARD', sourceActionId: 'g', teamId: 'A', playerId: star.id, points: 2, reasonCode: 'TEST_AWARD' });
+  s = must(s, { type: 'MVP_CREDIT', sourceActionId: 'c', playerId: star.id, points: 1, reasonCode: 'TEST_AWARD' });
   s = must(finish(s), { type: 'INTERLUDE_NEXT' }); s = finish(intoPlay(s)); s = must(s, { type: 'INTERLUDE_NEXT' });
   refuse(s, { type: 'INTERLUDE_NEXT' }, 'SWAP_PENDING');
   s = must(s, { type: 'SWAP_OPEN', windowId: 'w', seed: 1 });
@@ -374,9 +374,9 @@ await test('no decision in 30 seconds: the app picks, the same way after a refre
 });
 
 head('6. A whole night, start to finale');
-await test('nine full games with real scoring, one sold, two swaps: finale totals reconcile with the ledger', () => {
+await test('eight full games with real scoring, one sold, two swaps: finale totals reconcile with the ledger', () => {
   let s = locked(12, 'night'); const push = (x, split) => { let y = x; for (const t of ['A', 'B']) if (split[t] > 0) y = award(y, t, split[t]); return y; };
-  const results = [G.santaSaysPoints('A'), G.rpsPoints('B', 'A', ['A', 'B']), G.matchTheCupPoints(3, 1), G.sniperPoints(7, 18, 11, 18), G.winnerSplit('A'), G.pingPongPoints(9, 6, 11, 6), G.cupHandsPoints(40, 6, 31, 6), G.wrapPoints(null), G.micPoints(5, 3)];
+  const results = [G.rpsPoints('B', 'A', ['A', 'B']), G.matchTheCupPoints(3, 1), G.sniperPoints(7, 18, 11, 18), G.winnerSplit('A'), G.pingPongPoints(9, 6, 11, 6), G.cupHandsPoints(40, 6, 31, 6), G.wrapPoints(null), G.micPoints(5, 3)];
   let expected = { A: 0, B: 0 };
   for (let g = 0; g < S.GAME_COUNT; g++) {
     s = intoPlay(s, g === 2 ? 'ACCEPT' : 'REFUSE');
@@ -386,21 +386,21 @@ await test('nine full games with real scoring, one sold, two swaps: finale total
     s = finish(s); if (g < S.GAME_COUNT - 1) s = interlude(s, g === 1 ? 'NOMINATED' : 'RANDOM');
   }
   const sb = S.scoreboard(s); eq([sb.A, sb.B], [expected.A, expected.B], 'finale totals');
-  eq(sb.rounds.map((r) => r.awarded).reduce((a, b) => a + b, 0), sb.A + sb.B, 'per-game rows add up'); ok(sb.A + sb.B <= 90, 'night cap');
-  eq([s.phase, s.session.status, s.swapEvents.length, s.sellOffers.length], ['FINALE', 'COMPLETE', 2, 8], 'shape of the night: two swaps, and a sell offer before each of games 2 to 9'); eq(S.ledgerViolations(s), [], 'ledger');
+  eq(sb.rounds.map((r) => r.awarded).reduce((a, b) => a + b, 0), sb.A + sb.B, 'per-game rows add up'); ok(sb.A + sb.B <= 80, 'night cap');
+  eq([s.phase, s.session.status, s.swapEvents.length, s.sellOffers.length], ['FINALE', 'COMPLETE', 2, 7], 'shape of the night: two swaps, and a sell offer before each of games 2 to 8'); eq(S.ledgerViolations(s), [], 'ledger');
   console.log(`        ledger rows ${s.scoreEvents.length}, final ${S.TEAMS.A.name} ${sb.A} - ${S.TEAMS.B.name} ${sb.B}, per game ${sb.rounds.map((r) => `${r.A}-${r.B}${r.sold ? ' (sold)' : ''}`).join(', ')}`);
 });
-await test('with nothing sold and every point claimed the night is exactly 90', () => {
-  let s = locked(8, 'full'); const full = [G.santaSaysPoints('B'), G.rpsPoints('A', 'B', ['A', 'B']), G.matchTheCupPoints(1, 3), G.sniperPoints(1, 12, 9, 12), G.winnerSplit('A'), G.pingPongPoints(0, 4, 7, 4), G.cupHandsPoints(12, 4, 12, 4), G.wrapPoints('B'), G.micPoints(8, 0)];
+await test('with nothing sold and every point claimed the night is exactly 80', () => {
+  let s = locked(8, 'full'); const full = [G.rpsPoints('A', 'B', ['A', 'B']), G.matchTheCupPoints(1, 3), G.sniperPoints(1, 12, 9, 12), G.winnerSplit('A'), G.pingPongPoints(0, 4, 7, 4), G.cupHandsPoints(12, 4, 12, 4), G.wrapPoints('B'), G.micPoints(8, 0)];
   for (let g = 0; g < S.GAME_COUNT; g++) { eq(full[g].A + full[g].B, 10, `game ${g + 1} is worth ten`); s = intoPlay(s); for (const t of ['A', 'B']) if (full[g][t]) s = award(s, t, full[g][t]); s = finish(s); if (g < S.GAME_COUNT - 1) s = interlude(s); }
-  eq(S.scoreboard(s).A + S.scoreboard(s).B, 90, 'ninety'); eq([S.NIGHT_TOTAL, S.GAME_COUNT, S.GAME_ORDER.length], [90, 9, 9], 'the constants agree'); eq(S.GAME_ORDER, ['SANTA_SAYS', 'RPS', 'MATCH_THE_CUP', 'SNIPER', 'TIC_TAC_TOE', 'PING_PONG', 'CUP_HANDS', 'WRAP', 'GRAB_THE_MIC'], 'the order of the night');
+  eq(S.scoreboard(s).A + S.scoreboard(s).B, 80, 'eighty'); eq([S.NIGHT_TOTAL, S.GAME_COUNT, S.GAME_ORDER.length], [80, 8, 8], 'the constants agree'); ok(!JSON.stringify([S.GAME_ORDER, Object.keys(G.GAMES), Object.keys(G.DEMOS)]).includes('SANTA'), 'Santa Says is still in the list of games'); eq(Object.values(G.GAMES).map((g) => [g.number, g.cuePrefix]), [[1, 'GAME2'], [2, 'GAME3'], [3, 'GAME4'], [4, 'GAME5'], [5, 'GAME6'], [6, 'GAME7'], [7, 'GAME8'], [8, 'GAME9']], 'games are numbered 1 to 8 and keep the cue names their clips were recorded under'); eq(S.GAME_ORDER, ['RPS', 'MATCH_THE_CUP', 'SNIPER', 'TIC_TAC_TOE', 'PING_PONG', 'CUP_HANDS', 'WRAP', 'GRAB_THE_MIC'], 'the order of the night');
 });
 
 await test('winner stage (finale hook): final teams after swaps, winners only on the podium, MVP, betrayal recap in order', () => {
   let s = locked(12, 'podium'); const before = S.winnerStage(s);
   eq([before.ready, before.winner, before.podium.length, before.betrayals.length], [false, null, 0, 0], 'nothing is decided before the night is played');
   const draftSide = Object.fromEntries(s.players.map((p) => [p.id, p.teamId]));
-  const results = [G.santaSaysPoints('A'), G.rpsPoints('B', 'A', ['A', 'B']), G.matchTheCupPoints(3, 1), G.sniperPoints(7, 18, 11, 18), G.winnerSplit('A'), G.pingPongPoints(9, 6, 11, 6), G.cupHandsPoints(40, 6, 31, 6), G.wrapPoints(null), G.micPoints(5, 3)];
+  const results = [G.rpsPoints('B', 'A', ['A', 'B']), G.matchTheCupPoints(3, 1), G.sniperPoints(7, 18, 11, 18), G.winnerSplit('A'), G.pingPongPoints(9, 6, 11, 6), G.cupHandsPoints(40, 6, 31, 6), G.wrapPoints(null), G.micPoints(5, 3)];
   for (let g = 0; g < S.GAME_COUNT; g++) {
     s = intoPlay(s, g === 2 ? 'ACCEPT' : 'REFUSE'); const sale = s.rounds[g].sale;
     const split = sale ? { A: 0, B: 0, [S.otherTeam(sale.sellerTeamId)]: G.scaleSold(results[g][S.otherTeam(sale.sellerTeamId)]) } : results[g];
@@ -414,7 +414,7 @@ await test('winner stage (finale hook): final teams after swaps, winners only on
   if (w.winner === 'TIE') eq(w.podium.length, 12, 'a tie puts everyone up'); else { eq(w.podium.map((x) => x.playerId).sort(), w.teams[w.winner].map((x) => x.playerId).sort(), 'only winners stand on the podium'); ok(!w.podium.some((x) => s.players.find((p) => p.id === x.playerId).teamId !== w.winner), 'a loser is on the podium'); }
   const swaps = w.betrayals.filter((b) => b.kind === 'SWAP'), sells = w.betrayals.filter((b) => b.kind === 'SELL');
   eq([swaps.length, swaps.map((b) => b.afterGame).join(), sells.length, sells.filter((b) => b.sold).length, sells.find((b) => b.sold).game, sells.find((b) => b.sold).banked], [4, '2,2,4,4', s.sellOffers.filter((o) => o.playerId).length, 1, 3, 4], 'two swaps of two people, every offer that reached a player, one accepted before game 3 for 4 points');
-  eq(s.sellOffers.length, 8, 'a sell step before each of games 2 to 9'); ok(sells.length >= 5 && sells.length <= 8, `${sells.length} offers reached a player`);
+  eq(s.sellOffers.length, 7, 'a sell step before each of games 2 to 8'); ok(sells.length >= 4 && sells.length <= 7, `${sells.length} offers reached a player`);
   for (const b of swaps) { eq(draftSide[b.playerId] === b.from || swaps.some((x) => x.playerId === b.playerId && x.to === b.from), true, 'a swap leaves from where the player stood'); eq(w.teams[b.to].concat(w.teams[b.from]).find((x) => x.playerId === b.playerId).startedOn, draftSide[b.playerId], 'the podium remembers the side the delegation gave them'); }
   const top = Math.max(0, ...S.mvpStandings(s).map((r) => r.points)); eq(w.mvp.map((x) => x.mvpPoints), w.mvp.map(() => top), 'MVP holds the top credit'); ok(top === 0 ? w.mvp.length === 0 : w.mvp.length >= 1, 'MVP list');
   console.log(`        winner ${w.winner}, ${w.score.A}-${w.score.B}, podium of ${w.podium.length}, ${w.mvp.length} MVP at ${top} credit, recap: ${w.betrayals.map((b) => (b.kind === 'SWAP' ? `swap after game ${b.afterGame}` : `${b.sold ? 'SOLD' : 'refused'} game ${b.game}`)).join(' | ')}`);
@@ -476,9 +476,9 @@ await test('snapshots before destructive actions (last 10 kept); migrations are 
 });
 
 /* ============================== 2. GAMES ============================== */
-head('8. Scoring economy (10 points a game, 90 a night)');
+head('8. Scoring economy (10 points a game, 80 a night)');
 await test('every game’s scoring, checked exhaustively: never above 10, exactly 10 where the rules promise it', () => {
-  eq([G.santaSaysPoints('A'), G.santaSaysPoints('B'), G.santaSaysPoints(null)], [{ A: 7, B: 3 }, { A: 3, B: 7 }, { A: 5, B: 5 }], 'santa says: the champion’s team 7, the other 3');
+  
   for (const c of ['A', 'B']) for (const r of ['A', 'B']) for (const s1 of ['A', 'B']) for (const s2 of ['A', 'B']) { const p = G.rpsPoints(c, r, [s1, s2]); eq(p.A + p.B, 10, 'rps'); }
   eq([G.rpsPoints('A', 'B', []), G.rpsPoints('A', null, [])], [{ A: 5, B: 3 }, { A: 5, B: 0 }], 'small brackets');
   eq([G.matchTheCupPoints(4, 0), G.matchTheCupPoints(3, 1), G.matchTheCupPoints(2, 2), G.matchTheCupPoints(1, 3), G.matchTheCupPoints(0, 4), G.matchTheCupPoints(1, 1)], [{ A: 10, B: 0 }, { A: 8, B: 2 }, { A: 5, B: 5 }, { A: 2, B: 8 }, { A: 0, B: 10 }, { A: 2, B: 2 }], 'cup');
@@ -510,7 +510,7 @@ await test('every game’s scoring, checked exhaustively: never above 10, exactl
 await test('a sold game: seller’s team 4, other team 0-6, total never above 10', () => {
   eq(Array.from({ length: 11 }, (_, n) => G.scaleSold(n)), [0, 1, 1, 2, 2, 3, 4, 4, 5, 5, 6], 'scale');
   for (let n = 0; n <= 10; n++) { const p = G.soldGamePoints({ A: n, B: 10 - n }, 'B'); eq(p.B, 4, 'bank'); ok(p.A <= 6 && p.A + p.B <= 10, 'cap'); }
-  eq(G.runOfShow().map((r) => `${r.sellBefore ? 's' : '-'}${r.swapAfter ? 'w' : '-'}`), ['--', 'sw', 's-', 'sw', 's-', 's-', 's-', 's-', 's-'], 'run of show: a sell offer before every game from 2 to 9, a swap after games 2 and 4');
+  eq(G.runOfShow().map((r) => `${r.sellBefore ? 's' : '-'}${r.swapAfter ? 'w' : '-'}`), ['--', 'sw', 's-', 'sw', 's-', 's-', 's-', 's-'], 'run of show: a sell offer before every game from 2 to 8, a swap after games 2 and 4');
 });
 
 head('9. Host Ready code');
@@ -575,10 +575,10 @@ await test('verifier: refuses every other code and every codeless frame', () => 
 
 /* ============================== 3. ANNOUNCER ============================== */
 head('10. Script, captions, cue ids');
-await test('303 scripted cues, read from docs/elevenlabs-lines.txt with no drift; nothing is spoken that is not in the script file', () => {
-  eq(Object.keys(A.SCRIPT).length, 303, 'cue count');
+await test('274 scripted cues, read from docs/elevenlabs-lines.txt with no drift; nothing is spoken that is not in the script file', () => {
+  eq(Object.keys(A.SCRIPT).length, 274, 'cue count'); ok(!Object.keys(A.SCRIPT).some((id) => /^GAME1-|SANTA/.test(id)) && !Object.values(A.SCRIPT).some((t) => /santa says|grab an item|heat/i.test(t)), 'a Santa Says line is still in the script');
   const path = join(root, 'docs', 'elevenlabs-lines.txt');
-  if (existsSync(path)) { const rows = readFileSync(path, 'utf8').split(/\r?\n/); let n = 0; for (let i = 0; i < rows.length; i++) if (A.SCRIPT[rows[i].trim()] !== undefined) { eq(A.SCRIPT[rows[i].trim()], rows[i + 1].trim(), rows[i].trim()); n++; } eq(n, 303, 'all cues compared'); }
+  if (existsSync(path)) { const rows = readFileSync(path, 'utf8').split(/\r?\n/); let n = 0; for (let i = 0; i < rows.length; i++) if (A.SCRIPT[rows[i].trim()] !== undefined) { eq(A.SCRIPT[rows[i].trim()], rows[i + 1].trim(), rows[i].trim()); n++; } eq(n, 274, 'all cues compared'); }
   eq(Object.keys(A.APP_CUES), [], 'every line, the APP- host prompts included, now lives in the script file');
   ok(Object.keys(A.SCRIPT).filter((id) => id.startsWith('APP-')).length >= 50, 'the host prompts are in the script');
   eq(A.line('ENTRY-07', { entered_name: 'Bob Smith' }).caption, 'You don’t look like Bob Smith?'.replace('’', "'"), 'the mismatch line, word for word');
@@ -638,9 +638,9 @@ await test('docs/elevenlabs-cues.json, the list for the ElevenLabs API: every cu
     }
     if (keys.length && !c.generate) ok(keys.some((k) => !['team', 'other_team', 'winning_team', 'losing_team', 'command', 'letter', 'supplies', 'game_title', 'game_number_words'].includes(k)), `${c.id} only takes fixed values and should have its variants listed`);
   }
-  eq(new Set(files).size, files.length, 'two clips share a file name'); eq([doc.counts.files, doc.counts.cues, fixed], [files.length, 303, 223 - notSpoken.filter((id) => !A.SCRIPT[id].includes('{')).length], 'counts');
+  eq(new Set(files).size, files.length, 'two clips share a file name'); eq([doc.counts.files, doc.counts.cues, fixed], [files.length, 274, 202 - notSpoken.filter((id) => !A.SCRIPT[id].includes('{')).length], 'counts');
   const count = (id) => doc.cues.find((c) => c.id === id).files.length;
-  eq([count('GAME5-RESULT-01'), count('APP-ROUND-SOLD-01'), count('APP-SANTA-TRAP-01'), count('APP-SANTA-SAYS-01'), count('APP-HUB-NEXT-01'), count('APP-HUB-SUPPLIES-01'), count('GAME3-LIVE-02')], [2, 0, G.SANTA_COMMANDS.length, G.SANTA_COMMANDS.length - 4, S.GAME_COUNT, S.GAME_COUNT, G.CUP_LETTERS.length], 'variants: both teams, every command, every game, every box');
+  eq([count('GAME5-RESULT-01'), count('APP-ROUND-SOLD-01'), count('APP-HUB-NEXT-01'), count('APP-HUB-SUPPLIES-01'), count('GAME3-LIVE-02')], [2, 0, S.GAME_COUNT, S.GAME_COUNT, G.CUP_LETTERS.length], 'variants: both teams, every command, every game, every box');
   for (const g of Object.values(G.GAMES)) ok(doc.cues.find((c) => c.id === 'APP-HUB-NEXT-01').files.some((f) => f.text.includes(g.title)), `${g.title} has no "up next" clip`);
   // Removed lines are not in the script, and nothing left to generate mentions a game or a rule that is gone.
   const texts = new Set(doc.cues.flatMap((c) => c.files.map((f) => f.text)));
@@ -652,11 +652,12 @@ await test('docs/elevenlabs-cues.json, the list for the ElevenLabs API: every cu
   eq(doc.generate_now.map((g) => g.file).sort(), doc.cues.flatMap((c) => c.files.filter((f) => !f.have).map((f) => f.file)).sort(), 'generate_now is exactly the files not marked "have"');
   ok(doc.generate_now.every((g) => g.text && !/[{}]/.test(g.text) && files.includes(g.file)), 'a generate_now entry is incomplete'); eq(doc.counts.have + doc.counts.generate_now, files.length, 'have + generate_now');
   ok(doc.delete_files.every((f) => !files.includes(f)), 'a wanted clip is on the delete list');
-  for (const id of ['GAME1-GRAB-01', 'GAME1-GRAB-02', 'APP-SANTA-GRAB-01', 'GAME9-LIVE-04', 'GAME6-TITLE-01', 'GAME7-TITLE-01', 'GAME9-RULES-01', 'GAME5-SCORE-01']) ok(doc.generate_now.some((g) => g.id === id), `${id} should be generated for this version`);
+  for (const id of ['GAME2-TITLE-01', 'INTRO-05', 'FINALE-01', 'APP-HUB-PLAN-01', 'GAME6-TITLE-01', 'GAME7-TITLE-01', 'GAME8-TITLE-01']) ok(doc.generate_now.some((g) => g.id === id), `${id} should be generated for this version`);
+  for (const id of ['GAME9-LIVE-04', 'GAME9-RULES-01', 'GAME5-SCORE-01', 'GAME9-TITLE-01']) ok(!doc.generate_now.some((g) => g.id === id), `${id} is on main with these words and must not be asked for again`);
   ok(doc.generate_now.some((g) => /Ball Roll/.test(g.text) && g.id === 'APP-HUB-NEXT-01') && doc.generate_now.some((g) => /Chopstick Cup/.test(g.text) && g.id === 'APP-HUB-NEXT-01'), 'the up-next lines of the renamed games are regenerated');
   ok(!doc.generate_now.some((g) => g.id === 'OPEN-01' || g.id === 'GAME3-RULES-01'), 'an untouched line is on the generate list');
   // The app holds back exactly the clips whose words changed, until the manifest is marked as regenerated.
-  eq([...A.REWORDED_CLIPS].sort(), doc.generate_now.filter((g) => g.why === 'words changed').map((g) => g.file.split('/').pop().replace(/\.mp3$/, '').toLowerCase()).sort(), 'the held-back clips are the reworded ones'); eq(A.CLIP_WORDS, 'v18', 'wording version'); ok(doc.how_to_use.some((x) => x.includes('"words": "v18"')), 'the cue list tells peet to mark the manifest');
+  ok(doc.generate_now.filter((g) => g.why === 'words changed').every((g) => A.REWORDED_CUES.has(A.cueOfClip(g.file.split('/').pop()))), 'a clip with old words on main would still be played'); ok(doc.cues.every((c) => c.files.every((f) => !f.have || !A.REWORDED_CUES.has(c.id.toLowerCase()))), 'a held-back line is marked as already recorded'); eq([A.cueOfClip('game7-live-01__one_kev_ethan'), A.cueOfClip('GAME5-END-02__santa~2'), A.cueOfClip('entry-04.s1')], ['game7-live-01', 'game5-end-02', 'entry-04'], 'which cue a clip belongs to'); eq(A.CLIP_WORDS, 'v19', 'wording version'); ok(doc.how_to_use.some((x) => x.includes('"words": "v19"')), 'the cue list tells peet to mark the manifest'); ok(doc.delete_files.some((f) => /GAME1-TITLE-01\.mp3$/.test(f)) && doc.delete_files.filter((f) => /\/(GAME1-|APP-SANTA-)/i.test(f)).length >= 30 && !doc.cues.some((c) => /^GAME1-|SANTA/.test(c.id)), 'the Santa Says clips are on the delete list and nowhere else');
   if (onMain && onMain.size > 100) { ok(doc.cues.every((c) => c.files.every((f) => !f.have || onMain.has(f.file))), 'a clip marked "have" is not in assets/audio'); ok(doc.delete_files.every((f) => onMain.has(f)), 'the delete list names a file that is not there'); }
   console.log(`        ${doc.cues.length} cues: ${doc.counts.new} new, ${doc.counts['re-record']} re-record, ${doc.counts.unchanged} unchanged; ${files.length} clips in all, ${doc.counts.have} on main, ${doc.counts.generate_now} to generate, ${doc.delete_files.length} to delete; ${doc.removed.length} cues removed`);
 });
@@ -728,6 +729,15 @@ await test('clips are prepared ahead: a step hands every line it will speak to t
   const dv = rig({ clips: ['open-01'], settings: { voiceSource: 'DEVICE' } }); const none = []; dv.clips.prepare = (k) => none.push(k); dv.director.prepare([A.line('OPEN-01')]); eq(none, [], 'device voice chosen: nothing is fetched');
   const old = rig({ clips: ['open-01'] }); old.director.prepare([A.line('OPEN-01')]); ok(true, 'a clip driver without prepare is fine');
 });
+await test('a beat with a floor: a delegation card always gets its time in the centre and its flight, however short, late or silent the line is; a long line is never cut', async () => {
+  const deal = (r, n = 3) => { const at = []; const seq = { id: 'deal', beats: Array.from({ length: n }, (_, i) => ({ line: L(`Card ${i}`, 'INTRO-08'), holdMs: 450, minMs: 1480, enter: () => at.push(r.clk.t) })) }; return { at, done: r.runner.run(seq) }; };
+  for (const [name, over] of [['muted', { settings: { muted: true } }], ['clip fails', { clips: ['intro-08'], clipFail: true }], ['no clip, device voice', {}], ['clip ready', { clips: ['intro-08'] }]]) {
+    const r = rig(over); const { at, done } = deal(r); await Promise.all([done, r.clk.advance(60000)]); const gaps = at.slice(1).map((t, i) => t - at[i]);
+    eq(at.length, 3, `${name}: three cards`); ok(gaps.every((g) => g >= 1480), `${name}: the next card came up after ${gaps.join(', ')} ms; a card needs 1480`);
+  }
+  const m = rig({}); const at = []; const quiet = m.runner.run({ id: 'quiet', beats: [0, 1, 2].map(() => ({ holdMs: 450, minMs: 1480, enter: () => at.push(m.clk.t) })) }); await Promise.all([quiet, m.clk.advance(60000)]); eq(at.slice(1).map((t, i) => t - at[i]), [1480, 1480], 'with nothing to say the cards are dealt on the floor exactly');
+  const slow = rig({ mode: 'noend' }); const long = deal(slow, 2); await Promise.all([long.done, slow.clk.advance(120000)]); ok(long.at[1] - long.at[0] > 1480, 'a line that runs long still gets its full time');
+});
 await test('a beat on its own clock: the scan lasts exactly its length whether the voice is instant, slow, stalled or missing; Freeze holds it and Skip ends it at once', async () => {
   const scan = (r) => { const at = {}; const seq = { id: 'scan', beats: [{ line: L('Scanning… scanning…', 'ENTRY-03'), fixedMs: 2200, enter: () => (at.scan = r.clk.t) }, { line: L('Identity confirmed.', 'ENTRY-04'), enter: () => (at.reveal = r.clk.t) }], settle: () => (at.settled = r.clk.t) }; return { at, done: r.runner.run(seq) }; };
   for (const [name, over] of [['clip ready', { clips: ['entry-03'] }], ['clip fails', { clips: ['entry-03'], clipFail: true }], ['no clip, device voice', {}], ['device voice stalls', { mode: 'stall' }], ['device voice never ends', { mode: 'noend' }], ['muted', { settings: { muted: true } }]]) {
@@ -787,14 +797,14 @@ await test('the style is a setting, not game state: no reducer action can carry 
   const s = locked(8, 'style'); ok(!JSON.stringify(s).includes('renderStyle') && !JSON.stringify(s).includes('players-pixel'), 'the saved show mentions a render style');
   const r = S.reduce(s, { type: 'SET_RENDER_STYLE', style: 'PIXEL', actionId: 'x', at: 1 }); ok(!r.ok && r.state === s && r.error.code === 'UNKNOWN_ACTION', 'the reducer accepted a render-style action');
 });
-await test('nine final backdrops, backdrop-01 to backdrop-09, mapped to the nineteen pages; games 5, 7 and 8 reuse a room with no new art; each falls back to the opening scene', () => {
+await test('nine final backdrops, backdrop-01 to backdrop-09, mapped to the eighteen pages; two games reuse a room with no new art; each falls back to the opening scene', () => {
   eq(Object.values(G.BACKDROPS), Array.from({ length: 9 }, (_, i) => `assets/backdrops/backdrop-0${i + 1}.webp`), 'the nine file names');
   const scene = (page) => Number(G.backdropChain(page)[0].match(/backdrop-0(\d)\.webp$/)[1]);
-  eq(['start', 'entry', 'ready', 'countdown', 'intro', 'draft'].map(scene), [1, 1, 1, 1, 1, 1], 'scene 01'); eq(S.GAME_ORDER.map(scene), [2, 3, 4, 5, 3, 6, 4, 2, 7], 'games 1 to 4 keep scenes 02 to 05, Ping Pong Roll has 06, games 5, 7 and 8 borrow 03, 04 and 02, and Grab the Mic keeps 07');
+  eq(['start', 'entry', 'ready', 'countdown', 'intro', 'draft'].map(scene), [1, 1, 1, 1, 1, 1], 'scene 01'); eq(S.GAME_ORDER.map(scene), [3, 4, 5, 3, 6, 4, 2, 7], 'Rock Paper Scissors 03, Match the Cup 04, Sniper 05, Tic Tac Toe borrows 03, Ball Roll 06, Chopstick Cup borrows 04, Wrap a Teammate has the lodge 02, Grab the Mic 07');
   ok(S.GAME_ORDER.every((t, i) => i === 0 || scene(t) !== scene(S.GAME_ORDER[i - 1])), 'no two games in a row share a room'); eq(S.GAME_ORDER.map((t) => G.sceneNumber(G.GAME_SCENE[t])), S.GAME_ORDER.map(scene), 'the music follows the room');
-  eq(['scoreboard', 'sell', 'swap'].map(scene), [8, 8, 8], 'scene 08'); eq(scene('winner'), 9, 'scene 09'); eq(Object.keys(G.PAGES).length, 19, 'nineteen pages');
+  eq(['scoreboard', 'sell', 'swap'].map(scene), [8, 8, 8], 'scene 08'); eq(scene('winner'), 9, 'scene 09'); eq(Object.keys(G.PAGES).length, 18, 'eighteen pages');
   for (const key of Object.keys(G.PAGES)) { const chain = G.backdropChain(key); eq(new Set(chain).size, chain.length, `${key}: a file is listed twice`); ok(chain.includes(G.BACKDROPS.opening), `${key}: ends at the opening scene`); ok(chain.every((f) => /^assets\/backdrops\/backdrop-0\d(-[a-z-]+)?\.webp$/.test(f)), `${key}: ${chain}`); }
-  eq(G.backdropChain('SNIPER')[1], 'assets/backdrops/backdrop-05-candy-cane-sniper.webp', 'the long name from docs/backdrop-list.md is accepted too'); ok(G.backdropManifest().length === new Set(G.backdropManifest()).size && G.backdropManifest().includes(G.OPENING_ART) && G.backdropManifest().length === 18, 'manifest: the opening art, nine scenes, and a long name for every scene but 06');
+  eq(G.backdropChain('SNIPER')[1], 'assets/backdrops/backdrop-05-candy-cane-sniper.webp', 'the long name from docs/backdrop-list.md is accepted too'); ok(G.backdropManifest().length === new Set(G.backdropManifest()).size && G.backdropManifest().includes(G.OPENING_ART) && G.backdropManifest().length === 17, 'manifest: the opening art, nine scenes, and a long name for every scene but 02 and 06');
 });
 
 /* ============================== 4. DESIGN TOKENS ============================== */

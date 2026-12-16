@@ -1,6 +1,6 @@
 # Christmas Game Night — Backdrop List (9 total)
 
-For Kady (Design & Media). Nine backdrops cover the whole show, all nine games included: Games 5 to 8 were added on Dec 15, 2026 without new art (see the table at the end for which room each one uses). The app puts title text, captions, avatars, and the point tracker on top, so every backdrop needs a calm, darker center and detail pushed to the edges.
+For Kady (Design & Media). Nine backdrops cover the whole show, all eight games included (see the table at the end for which room each game uses). The app puts title text, captions, avatars, and the point tracker on top, so every backdrop needs a calm, darker center and detail pushed to the edges.
 
 ## Specs for every backdrop
 - Size: 1920 x 1080 minimum, 16:9
@@ -17,27 +17,27 @@ For Kady (Design & Media). Nine backdrops cover the whole show, all nine games i
 File: `backdrop-01-opening-selection.webp`
 Grand Christmas stage, deep green curtain or arched proscenium, gold trim, spotlight beams, gentle falling snow, empty center stage. Used for the cold open, player introductions, and the team draft. Split red Santa / green Grinch lighting at the left and right edges so the draft moment reads without needing a separate backdrop. No copyrighted character art, colors and props only.
 
-### 2. Game 1 — Santa Says (also Game 8 — Wrap a Teammate)
-File: `backdrop-02-santa-says.webp`
-Cozy North Pole command room, big red Santa chair or control panel at the edge, cup, candy cane, and ornament props at the bottom corners, warm fireplace glow on one side. Center stays clear for giant commands.
+### 2. Game 7 — Wrap a Teammate (the lodge)
+File: `backdrop-02.webp`
+Cozy North Pole lodge room, big red armchair at the edge, warm fireplace glow on one side, props at the bottom corners. Center stays clear for the two gifts and the clock.
 
-### 3. Game 2 — Christmas Rock Paper Scissors (also Game 5 — Team Tic Tac Toe)
+### 3. Game 1 — Christmas Rock Paper Scissors (also Game 4 — Team Tic Tac Toe)
 File: `backdrop-03-rps.webp`
 Versus arena: two facing spotlights left and right, snowy tournament stage, Santa fist, reindeer antlers, and elf ears as subtle icons in the corners. Center divide clear for the VS moment.
 
-### 4. Game 3 — Match the Cup (also Game 7 — Chopstick Cup)
+### 4. Game 2 — Match the Cup (also Game 6 — Chopstick Cup)
 File: `backdrop-04-match-the-cup.webp`
 Mysterious gift vault or Santa's workshop shelves with wrapped boxes and cups along the edges, moody teal-green light, sparkle accents. Eight boxes appear in the center in the app, so keep the middle empty and darker.
 
-### 5. Game 4 — Candy Cane Sniper
+### 5. Game 3 — Candy Cane Sniper
 File: `backdrop-05-candy-cane-sniper.webp`
 Snowy target range at dusk, candy cane striped poles, bucket or stocking target glowing at the far end, string lights overhead, lane lines leading to center. Aim and precision energy, no weapons, candy canes only.
 
-### 6. Game 6 — Ball Roll
+### 6. Game 5 — Ball Roll
 File: `backdrop-06.webp`
 Snowy stadium field at night, stadium lights, falling snow, a wide open floor. It was painted for a game that is no longer in the show and is now the Ball Roll arena: sporty, wide, center open. If Kady repaints it, a long table under the floodlights would suit the game better; the app only needs the file name `backdrop-06.webp`.
 
-### 7. Game 9 — Grab the Mic (the finale game)
+### 7. Game 8 — Grab the Mic (the finale game)
 File: `backdrop-07-grab-the-mic.webp`
 Concert stage, vintage microphone silhouette at one edge, music notes and stage lights, crowd bokeh at the bottom, most energetic backdrop of the set. The word appears huge in the center, so center must stay dark and clean.
 
@@ -56,20 +56,19 @@ Winner's stage, three-tier podium silhouette at bottom center, confetti in the a
 - [ ] Center of each image dark and calm enough for white captions
 - [ ] Files named exactly as listed above, in one shared folder
 
-## Which room each of the nine games uses
+## Which room each of the eight games uses
 
-No new backdrops were made for the four added games. Three of them borrow an existing room, and its music with it, chosen so that no two games in a row are played in the same room; Ball Roll has room 06 to itself. The mapping lives in one place in the code: `GAME_SCENE` in `src/games.ts`.
+Two games borrow the room of an earlier game, and its music with it, chosen so that no two games in a row are played in the same room. The mapping lives in one place in the code: `GAME_SCENE` in `src/games.ts`.
 
 | Game | Backdrop |
 |------|----------|
-| 1 Santa Says | 02 |
-| 2 Christmas Rock Paper Scissors | 03 |
-| 3 Match the Cup | 04 |
-| 4 Candy Cane Sniper | 05 |
-| 5 Team Tic Tac Toe | 03 (the versus arena) |
-| 6 Ball Roll | 06 (the stadium) |
-| 7 Chopstick Cup | 04 (the workshop shelves) |
-| 8 Wrap a Teammate | 02 (the lodge) |
-| 9 Grab the Mic | 07 |
+| 1 Christmas Rock Paper Scissors | 03 |
+| 2 Match the Cup | 04 |
+| 3 Candy Cane Sniper | 05 |
+| 4 Team Tic Tac Toe | 03 (the versus arena) |
+| 5 Ball Roll | 06 (the stadium) |
+| 6 Chopstick Cup | 04 (the workshop shelves) |
+| 7 Wrap a Teammate | 02 (the lodge) |
+| 8 Grab the Mic | 07 |
 
-If Kady later paints rooms for Games 5, 7 and 8, add them as `backdrop-10` to `backdrop-12` and point `GAME_SCENE` at them; nothing else needs to change.
+If Kady later paints rooms for Games 4 and 6, add them as `backdrop-10` and `backdrop-11` and point `GAME_SCENE` at them; nothing else needs to change.

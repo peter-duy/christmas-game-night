@@ -10,7 +10,7 @@
         BeatRunner. Beats only ever present; every change to the show goes
         through store.dispatch(), where the reducer can refuse it.
      4. Host controls: freeze, replay, skip, undo, mute, host menu
-     5. The nine games: view state, the rules demo, flows for a round (title,
+     5. The eight games: view state, the rules demo, flows for a round (title,
         sell offer, rules, play, result), the leaderboard and swap, the
         finale and winner's stage. The rules of each game live in games.ts;
         this file only asks the host, tells the room and paints the table.
@@ -24,15 +24,15 @@ import {
   isForeignNewer, listAssetIds, listSnapshots, loadSettings, loadState, playerById, putAsset, randomNonce, randomSeed, readSnapshot,
   recover, renderPath, saveSettings, scoreboard, selfTest, teamPlayers, timerRemaining, undoLabel, uuid, clampSettings,
   RENDER_DIRS, RENDER_LABEL, RENDER_STYLES, ROSTER, renderManifest, renderStem,
-  POOL_PER_GAME, otherTeam, playCtx, swappedPlayerIds, winnerStage,
+  POOL_PER_GAME, matchRoster, otherTeam, playCtx, swappedPlayerIds, winnerStage,
 } from './state.js';
 import type { ActionInput, AppState, EntryOutcome, GameType, Player, PodiumSpot, ReduceResult, Rejection, RenderStyle, Round, Settings, StorageLike, Store, TeamId } from './state.js';
 import {
   GAMES, OPENING_ART, QR_SIZE, backdropChain, backdropManifest, findReadyCode, gameAt, qrEncode, readyPayload, runOfShow, toGray,
-  CUP_LETTERS, GAME_SCENE, HANDS_LEG_MS, HANDS_MAX_COUNT, SANTA_COMMANDS, SANTA_GRAB, SNIPER_CANES, TTT_MARK, WRAP_MS, handsLegs, micUsed, pongTally, rpsCurrent, rpsRoundName, santaSequence, sceneNumber, sniperTally, stepPlay, tiebreakWord,
+  CUP_LETTERS, GAME_SCENE, HANDS_LEG_MS, HANDS_MAX_COUNT, SNIPER_CANES, TTT_MARK, WRAP_MS, handsLegs, micUsed, pongTally, rpsCurrent, rpsRoundName, sceneNumber, sniperTally, stepPlay, tiebreakWord,
   DEMOS,
 } from './games.js';
-import type { DemoKind, MicPlay, PageKey, PlayEvent, PlayInput, PlayState, QrCode, SantaCommand, CupItem } from './games.js';
+import type { DemoKind, MicPlay, PageKey, PlayEvent, PlayInput, PlayState, QrCode, CupItem } from './games.js';
 import { BeatRunner, SCRIPT, MUSIC_BASE, MUSIC_CREDIT, MUSIC_FILES, STATUS_LABEL, VOICE_CLIP_BASE, browserClock, createBrowserAudio, line, listWords, numberWords, pointsWords, standingsLines } from './announcer.js';
 import type { AudioDirector, AudioStatus, Beat, BrowserAudio, Line, Sequence, SfxName } from './announcer.js';
 
@@ -196,9 +196,66 @@ async function resolveRender(rosterId: string, style: RenderStyle): Promise<Foun
    and the poses are NOT on a regular grid: they sit at different places, some reach across where a frame boundary
    would be, and the sheets are very large (2736 x 912, about 10 MB each once decoded). Cut into three equal frames
    they jump from side to side and show slivers of the next pose.
-   So each sheet is measured once: the three poses are found by their gaps, each is anchored on its feet, and the
-   three are redrawn onto a small, regular sheet with the feet on one spot. That sheet is what every face shows.
-   It is built ahead of need, one contestant at a time, so nothing is decoded in the middle of an animation. */
+   So the three poses of each sheet are redrawn onto a small, regular sheet with the body on one spot. That sheet is
+   what every face shows. Where each pose sits is written down below for the sheets in the repo (measured once, at
+   full size, from the files), so no phone has to work it out and every browser cuts the same frames. A sheet that
+   is not in the table, or that has been redrawn at another size, is measured on the spot.
+   The small sheets are built ahead of need, one contestant at a time, and kept on the phone, so from the second
+   load on they are there at once and nothing large is decoded in the middle of an animation. */
+
+/** stem -> [sheet width, sheet height, [left, right, centre of the body] for each of the three poses], in sheet pixels. */
+const SPRITE_POSES: Record<string, [number, number, [number, number, number][]]> = {
+  'arwen-finn': [2736, 912, [[173,710,446],[978,1622,1350],[1893,2626,2260]]],
+  'brian-taylor': [2736, 912, [[292,763,530],[973,1603,1410],[1794,2562,2172]]],
+  'eli-taylor': [2736, 912, [[320,775,549],[1066,1573,1366],[1804,2548,2165]]],
+  'ethan-taylor': [2736, 912, [[338,797,567],[984,1586,1376],[1792,2520,2143]]],
+  'kaden-duy': [2736, 912, [[355,773,564],[1018,1571,1381],[1820,2505,2145]]],
+  'kady-duy': [2736, 912, [[218,665,444],[1001,1661,1388],[1898,2670,2286]]],
+  'karrie-taylor': [2736, 912, [[372,867,614],[1050,1602,1401],[1781,2431,2098]]],
+  'kayla-duy': [2736, 912, [[378,784,580],[996,1587,1393],[1805,2532,2162]]],
+  'kevin-duy': [2736, 912, [[201,764,483],[1047,1726,1299],[1840,2606,2221]]],
+  'mckhoi': [2736, 912, [[287,747,519],[984,1605,1395],[1844,2578,2209]]],
+  'my-yen-le': [2736, 912, [[296,646,473],[1164,1592,1346],[2056,2484,2254]]],
+  'natalia-padmore': [2736, 912, [[233,696,464],[1052,1644,1326],[1856,2606,2230]]],
+};
+/** Built sheets kept on the phone. The name carries the version, so a new build of the app rebuilds them once. */
+const SPRITE_STORE = 'npg-sprite-sheets-19';
+const spriteKey = (stem: string): string => `sprite-sheets/${stem}.png`;
+async function savedSprite(stem: string): Promise<Blob | null> {
+  try {
+    if (typeof caches === 'undefined') return null;
+    const hit = await (await caches.open(SPRITE_STORE)).match(spriteKey(stem));
+    const blob = hit ? await hit.blob() : null;
+    return blob && blob.size > 0 ? blob : null;
+  } catch {
+    return null;
+  }
+}
+async function keepSprite(stem: string, blob: Blob): Promise<void> {
+  try {
+    if (typeof caches === 'undefined') return;
+    await (await caches.open(SPRITE_STORE)).put(spriteKey(stem), new Response(blob, { headers: { 'content-type': 'image/png' } }));
+  } catch {
+    /* private mode or no room: the sheet is simply built again next time */
+  }
+}
+/** Sheets kept by an earlier version of the app are dropped. */
+function dropOldSprites(): void {
+  try {
+    if (typeof caches === 'undefined') return;
+    void caches.keys().then((keys) => keys.filter((k) => k.startsWith('npg-sprite-sheets-') && k !== SPRITE_STORE).forEach((k) => void caches.delete(k))).catch(() => undefined);
+  } catch {
+    /* nothing to drop */
+  }
+}
+/** A blob as a picture that is decoded and ready to paint. */
+async function spriteUrl(blob: Blob): Promise<string> {
+  const url = URL.createObjectURL(blob);
+  const check = new Image();
+  check.src = url;
+  if (typeof check.decode === 'function') await check.decode().catch(() => undefined);
+  return url;
+}
 
 const SPRITE_FRAME = 456;
 const sprites = new Map<string, string | null>(); // stem -> the regular sheet (object URL), or null when there is no usable sheet
@@ -206,17 +263,8 @@ const spriteJobs = new Map<string, Promise<string | null>>();
 let spriteQueue: Promise<unknown> = Promise.resolve();
 const spriteRush = new Set<string>();
 
-async function buildSprite(stem: string): Promise<string | null> {
-  const img = new Image();
-  img.decoding = 'async';
-  const loaded = new Promise<boolean>((resolve) => {
-    img.onload = () => resolve(true);
-    img.onerror = () => resolve(false);
-  });
-  img.src = `assets/players-pixel-sprites/${stem}.png`;
-  if (!(await loaded) || !img.naturalWidth) return null;
-  const W = img.naturalWidth;
-  const H = img.naturalHeight;
+/** Where the three poses are on a sheet that is not in the table: runs of filled columns, split at the gaps. */
+function measurePoses(img: HTMLImageElement, W: number, H: number): { x0: number; x1: number; anchor: number }[] | null {
   // 1. Find the three poses on a small copy: runs of columns that hold anything, split by empty columns.
   const aw = Math.max(90, Math.round(W / 8));
   const ah = Math.max(30, Math.round(H / 8));
@@ -246,7 +294,7 @@ async function buildSprite(stem: string): Promise<string | null> {
   let bottom = ah - 1;
   while (bottom > 0 && !Array.from({ length: aw }, (_, x) => solid(x, bottom)).some(Boolean)) bottom--;
   const feetFrom = Math.max(0, Math.round(bottom - ah * 0.12));
-  const poses = runs.map(([x0, x1]) => {
+  return runs.map(([x0, x1]) => {
     // The anchor is the middle of the feet, so a raised arm does not push the body sideways.
     let f0 = -1;
     let f1 = -1;
@@ -259,7 +307,25 @@ async function buildSprite(stem: string): Promise<string | null> {
     const k = W / aw;
     return { x0: x0 * k, x1: (x1 + 1) * k, anchor: anchor * k };
   });
-  // 2. Redraw them on a regular sheet: one scale for all three, feet centred, standing on the bottom edge.
+}
+
+async function buildSprite(stem: string): Promise<string | null> {
+  const kept = await savedSprite(stem);
+  if (kept) return spriteUrl(kept);
+  const img = new Image();
+  img.decoding = 'async';
+  const loaded = new Promise<boolean>((resolve) => {
+    img.onload = () => resolve(true);
+    img.onerror = () => resolve(false);
+  });
+  img.src = `assets/players-pixel-sprites/${stem}.png`;
+  if (!(await loaded) || !img.naturalWidth) return null;
+  const W = img.naturalWidth;
+  const H = img.naturalHeight;
+  const known = SPRITE_POSES[stem];
+  const poses = known && known[0] === W && known[1] === H ? known[2].map(([x0, x1, anchor]) => ({ x0, x1, anchor })) : measurePoses(img, W, H);
+  if (!poses) return null;
+  // Redraw them on a regular sheet: one scale for all three, the body centred, standing on the bottom edge.
   const reach = Math.max(...poses.map((q) => Math.max(q.anchor - q.x0, q.x1 - q.anchor)));
   const F = Math.min(SPRITE_FRAME, H);
   const scale = (F / H) * Math.min(1, H / 2 / reach);
@@ -282,12 +348,9 @@ async function buildSprite(stem: string): Promise<string | null> {
   const blob = await new Promise<Blob | null>((resolve) => sheet.toBlob(resolve, 'image/png'));
   img.src = ''; // let go of the big sheet
   if (!blob) return null;
-  const url = URL.createObjectURL(blob);
-  // Decode the small sheet now, so the first face to use it paints at once.
-  const check = new Image();
-  check.src = url;
-  if (typeof check.decode === 'function') await check.decode().catch(() => undefined);
-  return url;
+  void keepSprite(stem, blob);
+  // Decoded now, so the first face to use it paints at once.
+  return spriteUrl(blob);
 }
 
 /**
@@ -317,8 +380,10 @@ function prepareSprite(stem: string, urgent = false): Promise<string | null> {
 }
 
 /**
- * Put the standing sprite on a face, once its sheet is ready. Until then the face shows its initials; with no sheet
- * at all it shows its rendering. One layer at a time: the sprite, or the rendering, or the initials.
+ * Put the standing sprite on a face, once its sheet is ready. Until then, and with no sheet at all, the face shows
+ * its rendering; the initials are only for a contestant with no picture of any kind. One layer at a time.
+ * A face marked data-hold keeps what it is showing: the scanner uses it so a figure that has been revealed is never
+ * swapped for another while the room is looking at it.
  */
 function showSprite(into: HTMLElement, rosterId: string): void {
   const stem = renderStem(rosterId);
@@ -336,9 +401,11 @@ function showSprite(into: HTMLElement, rosterId: string): void {
     sp.setAttribute('aria-hidden', 'true');
     into.append(sp);
   };
+  if (into.dataset['hold'] === '1') return;
   if (sprites.has(stem)) return put(sprites.get(stem) ?? null);
-  into.classList.add('is-spriting');
-  void prepareSprite(stem).then(put);
+  void prepareSprite(stem).then((url) => {
+    if (into.dataset['hold'] !== '1') put(url);
+  });
 }
 
 function face(into: HTMLElement, rosterId: string, fullName: string): void {
@@ -352,6 +419,18 @@ function face(into: HTMLElement, rosterId: string, fullName: string): void {
   showFace(into, false);
 }
 
+/** Renderings decoded ahead of need, one element each, waiting for the face that will show them. */
+const warmPics = new Map<string, HTMLImageElement>();
+function warmPicture(rosterId: string): void {
+  void resolveRender(rosterId, settings.renderStyle).then((hit) => {
+    if (!hit || warmPics.has(hit.url)) return;
+    const img = new Image();
+    img.src = hit.url;
+    warmPics.set(hit.url, img);
+    if (typeof img.decode === 'function') void img.decode().catch(() => undefined);
+  });
+}
+
 /** Put the right picture into one face. The initials stay underneath, so a missing file is never a blank. */
 function showFace(into: HTMLElement, animate: boolean): void {
   const rosterId = into.dataset['roster'];
@@ -363,10 +442,13 @@ function showFace(into: HTMLElement, animate: boolean): void {
     if (!mono) return; // the face was cleared while the picture was on its way
     const old = into.querySelector<HTMLImageElement>(':scope > img');
     into.dataset['render'] = hit ? (hit.style === '3D' ? '3d' : 'pixel') : 'none';
+    into.classList.toggle('has-pic', !!hit);
     into.querySelector(':scope > video')?.remove();
     if (!hit) return void old?.remove();
     if (old?.getAttribute('src') !== hit.url) {
-      const img = new Image();
+      // A picture fetched and decoded ahead of the scan is used as it is, so it is on screen in the same frame.
+      const img = warmPics.get(hit.url) ?? new Image();
+      warmPics.delete(hit.url);
       img.alt = '';
       img.draggable = false;
       if (hit.style === 'PIXEL' && hit.lowRes) img.className = 'is-pixelart';
@@ -531,39 +613,32 @@ function fly(ghost: HTMLElement, from: DOMRect, to: DOMRect, ms = 620): Promise<
 }
 
 /**
- * A card that is already on screen travels to a new place as itself: the same element, so its picture, frame and
- * name move as one piece and nothing is rebuilt or re-decoded on the way. One straight, eased move on the
- * compositor (transform only): no arc, no overshoot.
+ * A card that is already on screen travels to a new place as itself and where it is: the same element, still inside
+ * its parent, moved by a transform alone. Its picture, frame, number and name are one piece, nothing is rebuilt,
+ * re-parented or re-decoded on the way, and it keeps every size its parent gave it. One straight, eased move on the
+ * compositor: no arc, no overshoot.
  */
 function flyCard(card: HTMLElement, to: DOMRect, ms = 560, landed: () => void = () => undefined): Promise<void> {
+  // Its entrance is over, or is cut short here: the card is measured at rest, at its real size, never mid-turn.
+  card.style.animation = 'none';
+  card.style.transformOrigin = '0 0';
   const from = card.getBoundingClientRect();
   if (reducedMotion() || !from.width || !to.width) {
-    card.remove();
     landed();
     return Promise.resolve();
   }
-  // Out of its parent, the card would lose the size its parent gave it. Pin it first.
-  card.style.setProperty('--chip', `${from.width}px`);
-  card.style.width = `${from.width}px`;
-  card.style.transformOrigin = '0 0';
-  card.style.animation = 'none';
-  card.classList.add('fly');
-  $('flyLayer').append(card);
-  const scale = to.width / from.width;
+  card.classList.add('is-flight');
   const anim = card.animate(
-    [{ transform: `translate3d(${from.left}px, ${from.top}px, 0) scale(1)` }, { transform: `translate3d(${to.left}px, ${to.top}px, 0) scale(${scale})` }],
+    [{ transform: 'translate3d(0, 0, 0) scale(1)' }, { transform: `translate3d(${to.left - from.left}px, ${to.top - from.top}px, 0) scale(${to.width / from.width})` }],
     { duration: ms / view.speed, easing: 'cubic-bezier(0.45, 0, 0.2, 1)', fill: 'forwards' },
   );
   // On arrival the seat appears under the card and the card fades off it, so the hand-over has no pop.
   return anim.finished.then(
     () => {
       landed();
-      return card.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140, fill: 'forwards' }).finished.then(() => card.remove(), () => card.remove());
+      return card.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140, fill: 'forwards' }).finished.then(() => undefined, () => undefined);
     },
-    () => {
-      landed();
-      card.remove();
-    },
+    () => landed(),
   );
 }
 
@@ -751,10 +826,21 @@ function setScanner(mode: 'idle' | 'scanning' | 'match' | 'mismatch' | 'dupe', p
   stamp.hidden = mode === 'idle' || mode === 'scanning';
   stamp.className = `stamp${mode === 'match' ? '' : ' stamp--no'}`;
   stamp.replaceChildren(icon(mode === 'match' ? 'i-check' : 'i-cross'), mode === 'match' ? 'Identified' : mode === 'dupe' ? 'Already in' : 'No match');
-  if (mode === 'match' && pending?.kind === 'MATCH') face($('scanFace'), pending.rosterId, pending.fullName);
+  if (mode === 'match' && pending?.kind === 'MATCH') {
+    const f = $('scanFace');
+    // Decided once, at the reveal: the sprite if its sheet is ready, otherwise the rendering, and no swap after that.
+    if (f.dataset['roster'] !== pending.rosterId) {
+      if (sprites.get(renderStem(pending.rosterId))) delete f.dataset['hold'];
+      else f.dataset['hold'] = '1';
+    }
+    face(f, pending.rosterId, pending.fullName);
+  }
   if (mode === 'idle') {
-    $('scanFace').replaceChildren();
-    delete $('scanFace').dataset['roster'];
+    const f = $('scanFace');
+    f.replaceChildren();
+    f.classList.remove('is-spriting', 'has-pic');
+    delete f.dataset['roster'];
+    delete f.dataset['hold'];
   }
 }
 
@@ -1000,11 +1086,6 @@ function roundDock(s: AppState): Dock {
   if (p.done) return view.busy ? withPills(null) : withPills({ label: 'Show the result', run: () => void flowResult([]) });
   if (gv.pick) return withPills(gv.pick.primary ?? null, gv.pick.left ?? [], gv.pick.right ?? []);
   switch (p.kind) {
-    case 'SANTA':
-      // The commands roll by themselves; the host only taps who is out. Hold stops them, Run starts them again.
-      if (gv.santa.phase === 'run') return withPills(null, [{ label: 'Hold commands', kind: 'cream', run: santaHold }]);
-      if (view.busy) return withPills(null);
-      return p.alive.length < 2 ? withPills({ label: 'Continue', run: santaWalkover }) : withPills({ label: 'Run the commands', run: santaRun });
     case 'RPS': {
       const m = rpsCurrent(p)?.match;
       return m ? withPills({ label: 'Tie', kind: 'cream', run: () => rpsThrow('tie') }, [{ label: nick(m.a), kind: teamOfPlayer(m.a!) === 'A' ? 'red' : 'green', run: () => rpsThrow('a') }], [{ label: nick(m.b), kind: teamOfPlayer(m.b!) === 'A' ? 'red' : 'green', run: () => rpsThrow('b') }]) : withPills(null);
@@ -1199,7 +1280,7 @@ async function play(seq: Sequence): Promise<boolean> {
   if (runner.isPaused && !state().pause) runner.resume();
   const outcome = await runner.run(seq, at);
   if (outcome === 'cancelled') {
-    // Whatever cut the narration short (Hold in Santa Says, a ruling tapped over a line), the dock is repainted
+    // Whatever cut the narration short (a ruling tapped over a line), the dock is repainted
     // once the step is no longer busy, so the way forward it was hiding comes back.
     if (view.busy === seq.id) {
       view.busy = null;
@@ -1321,7 +1402,10 @@ async function flowScan(): Promise<void> {
   if (!pending) return;
   view.setupStep = 'scan';
   // The scan runs on its own clock. The voice says "Scanning" alongside when it is ready; the scan never waits for it.
-  if (pending.kind !== 'MISMATCH') void prepareSprite(renderStem(pending.rosterId), true);
+  if (pending.kind !== 'MISMATCH') {
+    void prepareSprite(renderStem(pending.rosterId), true);
+    warmPicture(pending.rosterId); // the stand-in, should the sheet be late
+  }
   const beats: Beat[] = [{ line: line('ENTRY-03'), sfx: 'scan', enter: () => setScanner('scanning'), fixedMs: SCAN_MS }];
   if (pending.kind === 'MATCH') {
     const first = firstName(pending.fullName);
@@ -1581,6 +1665,12 @@ function goDraft(): void {
   void flowCeremony(false);
 }
 
+/** One card of the delegation: how long it stands in the centre, and how long it takes to reach its team. */
+const DRAFT_HOLD_MS = 620;
+const DRAFT_FLY_MS = 560;
+/** The least time a card's beat lasts, so the next card never comes up while this one is still on its way. */
+const DRAFT_BEAT_MS = DRAFT_HOLD_MS + DRAFT_FLY_MS + 140 + 160;
+
 function revealOne(i: number, instant: boolean): void {
   const s = state();
   const p = playerById(s, s.draft.revealOrder[i] ?? '');
@@ -1593,6 +1683,7 @@ function revealOne(i: number, instant: boolean): void {
     return;
   }
   card.hidden = false;
+  $('draftMid').dataset['card'] = '1'; // the centre belongs to the card: the VS badge steps aside
   const chip = playerChip(p);
   card.replaceChildren(chip);
   followSpot();
@@ -1610,10 +1701,17 @@ function revealOne(i: number, instant: boolean): void {
     target.classList.remove('is-in');
     target.style.visibility = 'hidden';
     const to = target.getBoundingClientRect();
-    void flyCard(chip, to, 560, () => (target.style.visibility = ''));
-    card.hidden = true;
-    followSpot();
-  }, 620 / view.speed);
+    $('draftMid').classList.add('is-dealing');
+    void flyCard(chip, to, DRAFT_FLY_MS, () => (target.style.visibility = '')).then(() => {
+      // The card has handed over to its seat. If the next card is already up, the centre is its to keep.
+      if (chip.parentElement !== card) return;
+      chip.remove();
+      card.hidden = true;
+      $('draftMid').dataset['card'] = '0';
+      $('draftMid').classList.remove('is-dealing');
+      followSpot();
+    });
+  }, DRAFT_HOLD_MS / view.speed);
 }
 
 async function flowCeremony(rerolled: boolean): Promise<void> {
@@ -1622,10 +1720,14 @@ async function flowCeremony(rerolled: boolean): Promise<void> {
   const all = (): void => {
     view.revealed = order.length;
     $('draftCard').hidden = true;
+    $('draftCard').replaceChildren();
+    $('draftMid').classList.remove('is-dealing');
     paintDraft(state());
   };
   const none = (): void => {
     view.revealed = 0;
+    $('draftCard').replaceChildren();
+    $('draftMid').classList.remove('is-dealing');
     paintDraft(state());
   };
   if (view.resumeAt?.segment !== 'draft.ceremony') none();
@@ -1637,7 +1739,7 @@ async function flowCeremony(rerolled: boolean): Promise<void> {
     beats: [
       ...(rerolled ? [{ line: line('APP-DRAFT-REROLL-01'), sfx: 'whoosh' as SfxName }] : []),
       { line: line('INTRO-07'), sfx: 'chime', holdMs: 200, enter: ({ instant }) => { if (!instant) none(); } },
-      ...order.map((p, i): Beat => ({ line: named(p.teamId === 'A' ? 'INTRO-08' : 'INTRO-09', 'nickname', p.nickname, p.rosterId), sfx: 'flip', holdMs: 450, enter: ({ instant }) => revealOne(i, instant) })),
+      ...order.map((p, i): Beat => ({ line: named(p.teamId === 'A' ? 'INTRO-08' : 'INTRO-09', 'nickname', p.nickname, p.rosterId), sfx: 'flip', holdMs: 450, minMs: DRAFT_BEAT_MS, enter: ({ instant }) => revealOne(i, instant) })),
       { line: line('INTRO-10'), sfx: 'success', holdMs: 250, enter: all },
       { line: line('APP-DRAFT-ROSTER-01', { names: names('A') }) },
       { line: line('APP-DRAFT-ROSTER-02', { names: names('B') }) },
@@ -2290,7 +2392,7 @@ async function startOver(): Promise<void> {
 
 /* ==========================================================================
    6. The games (Milestone 2)
-   A game runs: title card -> sell offer (games 2 to 9) -> rules demo -> Begin
+   A game runs: title card -> sell offer (games 2 to 8) -> rules demo -> Begin
    -> play -> result. Everything that matters is in saved state (the round,
    the offer, round.play). `gv` below is only what the screen is doing right
    now, and can always be rebuilt from state after a refresh.
@@ -2319,8 +2421,7 @@ const gv = {
   demoLoop: 0,
   /** When set, the table gives way to the two team plaques and the host taps a contestant. */
   pick: null as PickAsk | null,
-  /** Santa Says: whether the commands are rolling, the one on screen, and how many bursts this stretch has run. */
-  santa: { phase: 'idle' as 'idle' | 'run', cmd: null as SantaCommand | null, burst: 0 },
+
   /** Match the Cup: boxes face up at this moment. Only ever the two just chosen. */
   cupOpen: [] as number[],
   /** Boxes whose lid has already been seen coming off, so a repaint does not lift it a second time. */
@@ -2342,7 +2443,7 @@ const gv = {
 };
 function resetGv(step: GameStepName): void {
   window.clearInterval(gv.demoLoop);
-  Object.assign(gv, { step, demo: 0, demoLoop: 0, pick: null, santa: { phase: 'idle', cmd: null, burst: 0 }, cupOpen: [], cupSeen: [], ring: null, ringSaid: '', wordUp: false, bowls: { A: '', B: '' } });
+  Object.assign(gv, { step, demo: 0, demoLoop: 0, pick: null, cupOpen: [], cupSeen: [], ring: null, ringSaid: '', wordUp: false, bowls: { A: '', B: '' } });
 }
 
 /** After a reload: put the game view where the saved show says it stands, so what waits behind "Recovered" is the real table. */
@@ -2573,7 +2674,7 @@ async function flowResult(closing: Line[], pointsCue?: string): Promise<void> {
   gv.pick = null;
   gv.ring = null;
   paint();
-  const points = line(pointsCue ?? (round.gameType === 'SANTA_SAYS' ? 'GAME1-END-02' : 'APP-ROUND-POINTS-01'), { santa_game_points_words: pointsWords(row.A).toLowerCase(), grinch_game_points_words: pointsWords(row.B).toLowerCase() });
+  const points = line(pointsCue ?? 'APP-ROUND-POINTS-01', { santa_game_points_words: pointsWords(row.A).toLowerCase(), grinch_game_points_words: pointsWords(row.B).toLowerCase() });
   await play({ id: 'round.result', settle: syncTracker, beats: [...closing.map((l, i): Beat => ({ line: l, sfx: i === 0 ? 'success' : undefined, holdMs: 300 })), { line: points, enter: pay, holdMs: 400 }] });
 }
 
@@ -2588,7 +2689,7 @@ function finishRound(): void {
   void flowBoard();
 }
 
-/* ---- the nine games: what the host taps, what the announcer says. Games 5 to 8 are played for real in the room: the app
+/* ---- the eight games: what the host taps, what the announcer says. Team Tic Tac Toe, Ball Roll, Chopstick Cup and Wrap a Teammate are played for real in the room: the app
    names whose turn it is, keeps the clock, and takes the score or the winner from the host. ---- */
 
 const tell = (id: string, beats: Beat[], then?: () => void, settle?: () => void): void => {
@@ -2632,9 +2733,6 @@ function openGame(resumed: boolean): void {
   gv.cupOpen = [];
   if (p.done) return void flowResult([]);
   switch (p.kind) {
-    case 'SANTA':
-      // After a refresh or an Undo nothing runs by itself: the host starts the commands again.
-      return santaPrompt(!resumed);
     case 'RPS':
       return rpsOpen(resumed);
     case 'CUP':
@@ -2654,100 +2752,7 @@ function openGame(resumed: boolean): void {
   }
 }
 
-/* Game 1: Santa Says. Head-to-head grab heats, up to four a side; a final only if two heats go to different teams. */
-
-function santaLine(c: SantaCommand): Line {
-  if (c.command === SANTA_GRAB) return line(c.says ? 'GAME1-GRAB-01' : 'GAME1-GRAB-02');
-  const text = SANTA_COMMANDS[c.command]!;
-  if (!c.says) return line('APP-SANTA-TRAP-01', { command: text[0]!.toUpperCase() + text.slice(1) });
-  const scripted: Record<number, string> = { 0: 'GAME1-LIVE-01', 2: 'GAME1-LIVE-02', 4: 'GAME1-LIVE-03', 7: 'GAME1-LIVE-04' };
-  return scripted[c.command] ? line(scripted[c.command]!) : line('APP-SANTA-SAYS-01', { command: text });
-}
-/** Set the stage on the table and say what it is. Nothing rolls until the host starts the commands. */
-function santaPrompt(announce: boolean): void {
-  const p = playNow();
-  if (p?.kind !== 'SANTA') return;
-  gv.santa = { phase: 'idle', cmd: null, burst: 0 };
-  gv.pick = null;
-  paint();
-  if (!announce) return director.showCaption(line('APP-SANTA-PAUSE-01'));
-  if (p.stage === 'FINAL') {
-    if (p.alive.length < 2) return;
-    return tell('g1.final', [{ line: line('GAME1-FINAL-01', { player_a: nick(p.alive[0]), player_b: nick(p.alive[1]) }), sfx: 'chime', holdMs: 300 }, { line: line('APP-SANTA-HOST-01') }]);
-  }
-  // A heat of one has nobody to knock out. The host waves it through with Continue.
-  if (p.alive.length < 2) return p.alive[0] ? tell('g1.walk', [{ line: who('GAME1-HEAT-02', p.alive[0], { team: teamWord(teamOfPlayer(p.alive[0])) }), sfx: 'chime' }]) : undefined;
-  tell(`g1.heat.${p.stage}`, [{ line: line('GAME1-HEAT-01'), sfx: 'chime', holdMs: 300 }, { line: line('APP-SANTA-HOST-01') }]);
-}
-/**
- * One burst of commands, then the next, and the next: they only stop when the host taps someone out or holds them.
- * Each command appears on screen the moment its line starts.
- */
-function santaRun(): void {
-  const p = playNow();
-  if (p?.kind !== 'SANTA' || p.done || p.alive.length < 2 || state().pause) return;
-  const burst = gv.santa.burst;
-  const seq = santaSequence(p.seed, p.stage, p.out.length, burst);
-  gv.santa = { phase: 'run', cmd: null, burst };
-  gv.pick = null;
-  paint();
-  const beats: Beat[] = burst === 0 && p.out.length === 0 ? [{ line: line('GAME1-COUNT-01'), sfx: 'begin', holdMs: 300 }] : [];
-  for (const c of seq) {
-    if (c.gapMs) beats.push({ waitMs: c.gapMs });
-    beats.push({ line: santaLine(c), enter: () => { gv.santa.cmd = c; paint(); } });
-  }
-  const last = seq[seq.length - 1]!;
-  tell(`g1.run.${p.stage}.${p.out.length}.${burst}`, beats, () => {
-    if (gv.santa.phase !== 'run') return;
-    // Santa said grab: the floor stops there. The host taps whoever came up empty, and the commands start again by
-    // themselves after that. A trap grab catches whoever fell for it and the commands simply carry on.
-    if (last.command === SANTA_GRAB && last.says) {
-      gv.santa = { phase: 'idle', cmd: last, burst: burst + 1 };
-      paint();
-      return say(line('APP-SANTA-GRAB-01'));
-    }
-    gv.santa.burst = burst + 1;
-    santaRun();
-  });
-}
-function santaHold(): void {
-  runner.cancel();
-  view.busy = null;
-  gv.santa = { phase: 'idle', cmd: null, burst: gv.santa.burst };
-  paint();
-  director.showCaption(line('APP-SANTA-PAUSE-01'));
-}
-/** The host tapped someone out. The commands stop for the announcement and then carry on by themselves. */
-function santaOut(id: string): void {
-  const ev = gameStep({ t: 'SANTA_OUT', playerId: id }, `${nick(id)} going out`, true);
-  if (ev) santaAfter(ev);
-}
-function santaWalkover(): void {
-  const ev = gameStep({ t: 'SANTA_WALKOVER' }, 'the walkover', true);
-  if (ev) santaAfter(ev);
-}
-function santaAfter(ev: PlayEvent[]): void {
-  gv.santa = { phase: 'idle', cmd: null, burst: 0 };
-  paint();
-  const beats: Beat[] = [];
-  let moved = false;
-  for (const e of ev) {
-    const id = e['playerId'] as string | null;
-    if (e.e === 'SANTA_OUT' && Number(e['left']) >= 2) beats.push({ line: who('GAME1-OUT-01', id!, { count_words: numberWords(Number(e['left'])) }), sfx: 'buzzer' });
-    if (e.e === 'SANTA_HEAT_WON' && id) {
-      moved = true;
-      // A walkover into the next heat was already announced when that heat came up; after a knockout it is news.
-      beats.push({ line: who(e['walkover'] ? 'GAME1-HEAT-02' : 'GAME1-HEAT-03', id, { team: teamWord(e['teamId'] as TeamId) }), sfx: 'success', holdMs: 300 });
-    }
-    if (e.e === 'SANTA_DONE') {
-      if (id) beats.push({ line: who('GAME1-FINAL-02', id, { team: teamWord(e['teamId'] as TeamId) }), sfx: 'success', holdMs: 400, enter: pay });
-      return tell('g1.last', beats, () => void flowResult([line('GAME1-END-01')]), syncTracker);
-    }
-  }
-  tell('g1.out', beats, moved ? () => santaPrompt(true) : santaRun);
-}
-
-/* Game 2: Christmas Rock Paper Scissors */
+/* Christmas Rock Paper Scissors */
 
 function rpsOpen(resumed: boolean): void {
   const p = playNow();
@@ -2789,7 +2794,7 @@ function rpsThrow(win: 'a' | 'b' | 'tie'): void {
   tell('g2.throw', beats, () => rpsCall(Boolean(won)));
 }
 
-/* Game 3: Match the Cup. The secret is read in exactly one place: the painter, for boxes in gv.cupOpen or already found. */
+/* Match the Cup. The secret is read in exactly one place: the painter, for boxes in gv.cupOpen or already found. */
 
 function cupPrompt(): void {
   const p = playNow();
@@ -2851,7 +2856,7 @@ function cupCredit(id: string | null): void {
   cupPrompt();
 }
 
-/* Game 4: Candy Cane Sniper */
+/* Candy Cane Sniper */
 
 function sniperPrompt(): void {
   const p = playNow();
@@ -2881,7 +2886,7 @@ function sniperThrow(r: 'HIT' | 'MISS' | 'FAULT'): void {
   tell('g4.throw', beats, end ? sniperPrompt : undefined);
 }
 
-/* Game 5: Team Tic Tac Toe. The grid, the cups and the markers are real. The app runs the relay and the board clock. */
+/* Team Tic Tac Toe. The grid, the cups and the markers are real. The host taps the winner. */
 
 function tttPrompt(): void {
   const p = playNow();
@@ -2898,7 +2903,7 @@ function tttWin(winner: TeamId | 'DRAW'): void {
     () => void flowResult([line('GAME5-END-01'), winner === 'DRAW' ? line('GAME5-END-03') : line('GAME5-END-02', { team: teamWord(winner) })]));
 }
 
-/* Game 6: Ball Roll. The table is real; the host taps what each roll scored and the app keeps the tally. */
+/* Ball Roll. The table is real; the host taps what each roll scored and the app keeps the tally. */
 
 function pongPrompt(): void {
   const p = playNow();
@@ -2930,7 +2935,7 @@ function pongRoll(zone: number): void {
   tell('g6.last', beats, () => void flowResult(done['none'] && !isSold() ? [line('GAME6-END-01'), line('GAME6-END-03')] : [line('GAME6-END-01'), line('GAME6-END-02', { santa_average_words: average('A'), grinch_average_words: average('B') })]));
 }
 
-/* Game 7: Chopstick Cup. The relay is real; the app keeps the fifteen seconds, takes each player's count from the host and keeps the tally. */
+/* Chopstick Cup. The relay is real; the app keeps the fifteen seconds, takes each player's count from the host and keeps the tally. */
 
 function handsPrompt(): void {
   const p = playNow();
@@ -2992,7 +2997,7 @@ function handsCount(): void {
   tell('g7.last', [leg, { line: line('GAME7-LIVE-05') }, { line: line('GAME7-RESULT-02', { santa_count_words: numberWords(Number(done['a'])), grinch_count_words: numberWords(Number(done['b'])) }), holdMs: 300 }], () => void flowResult(done['none'] && !isSold() ? [line('GAME7-END-01'), line('GAME7-END-02')] : [line('GAME7-END-01')]));
 }
 
-/* Game 8: Wrap a Teammate. The wrapping is real; the app keeps the two minutes and takes the host's verdict. */
+/* Wrap a Teammate. The wrapping is real; the app keeps the two minutes and takes the host's verdict. */
 
 function wrapPrompt(): void {
   const p = playNow();
@@ -3046,7 +3051,7 @@ function wrapVerdict(winner: TeamId | 'TIE'): void {
   tell('g8.last', [{ line: winner === 'TIE' ? line('GAME8-RESULT-03') : line('GAME8-RESULT-02', { team: teamWord(winner) }), sfx: 'success', holdMs: 400 }], () => void flowResult([line('GAME8-END-01')]));
 }
 
-/* Game 9: Grab the Mic. The app names the singer; the word comes off a shuffled bank of twenty. */
+/* Grab the Mic. The app names the singer; the word comes off a shuffled bank of twenty. */
 
 function micPrompt(): void {
   const p = playNow();
@@ -3138,31 +3143,6 @@ const plate = (text: string, cls = ''): HTMLElement => h('p', { class: `bigplate
 function tableOf(s: AppState, round: Round, p: PlayState): HTMLElement {
   const ctx = playCtx(s, round);
   switch (p.kind) {
-    case 'SANTA': {
-      // The heat on the floor: everyone in it is a button. A tap means that contestant is out.
-      const c = gv.santa.cmd;
-      const heatName = p.stage === 'FINAL' ? 'The final' : p.heats[1].length ? (p.stage === 'HEAT_A' ? 'Heat one of two' : 'Heat two of two') : 'The heat';
-      const inStage = [...p.alive, ...p.out];
-      const chips = s.players.filter((x) => inStage.includes(x.id)).map((x) => {
-        const gone = p.out.includes(x.id);
-        const chip = playerChip(x, { button: true }) as HTMLButtonElement;
-        chip.disabled = gone || p.alive.length < 2;
-        if (gone) {
-          chip.classList.add('is-benched');
-          chip.append(h('span', { class: 'pchip__flag', text: 'Out' }));
-        } else chip.setAttribute('aria-label', `${x.nickname}: tap if out`);
-        chip.addEventListener('click', () => santaOut(x.id));
-        return chip;
-      });
-      const through = TEAM_IDS.filter((t) => p.winners[t] !== null && p.stage !== 'FINAL');
-      return h('div', { class: 'tbl tbl--heat' },
-        plate(c ? santaLine(c).caption : heatName, c ? 'bigplate--cmd' : 'bigplate--quiet'),
-        h('div', { class: 'heat', style: `--n:${Math.max(2, chips.length)}` }, ...chips),
-        h('div', { class: 'tally' },
-          h('span', { class: 'tag', text: p.alive.length < 2 ? 'Straight through' : `${p.alive.length} in, ${Math.max(1, p.alive.length - 1)} ${p.alive.length - 1 === 1 ? 'item' : 'items'} on the floor. Tap whoever is out` }),
-          ...through.map((t) => { const team = teamOfPlayer(p.winners[t]!); return h('span', { class: `tally__t tally__t--${team}` }, icon(TEAMS[team].icon), `${nick(p.winners[t])} won heat ${t === 'A' ? 'one' : 'two'}`); })),
-      );
-    }
     case 'RPS': {
       const cur = rpsCurrent(p);
       if (!cur) return h('div', { class: 'tbl' }, p.champion ? hero(p.champion, 'hero--big') : null, h('div', { class: 'stamp stamp--gold' }, icon('i-crown'), 'Champion'));
@@ -3304,11 +3284,11 @@ function paintRound(s: AppState): void {
   stage.dataset['step'] = step;
   stage.parentElement!.dataset['step'] = step;
   const teams = s.players.map((x) => `${x.id}${x.teamId}${x.active ? '' : 'x'}`).join();
-  const key = step === 'rules' || step === 'ready' ? `demo|${round.id}` : [step, round.id, JSON.stringify(p), JSON.stringify(gv.santa), gv.cupOpen.join(), gv.wordUp, offer?.status, gv.pick ? `${gv.pick.team}|${gv.pick.off.join()}|${gv.pick.stamp}|${JSON.stringify(gv.pick.flag ?? {})}` : '', teams, view.tracker.A, view.tracker.B].join('|');
+  const key = step === 'rules' || step === 'ready' ? `demo|${round.id}` : [step, round.id, JSON.stringify(p), gv.cupOpen.join(), gv.wordUp, offer?.status, gv.pick ? `${gv.pick.team}|${gv.pick.off.join()}|${gv.pick.stamp}|${JSON.stringify(gv.pick.flag ?? {})}` : '', teams, view.tracker.A, view.tracker.B].join('|');
   if (!changed('round', key)) return;
   // Entrances play once per scene (a new match, a new thrower, a new word), not on every repaint of the same one.
   const cur = p?.kind === 'RPS' ? rpsCurrent(p) : null;
-  const scene = [step, round.id, !p ? '' : p.kind === 'RPS' ? `${cur?.r}.${cur?.m}` : p.kind === 'SNIPER' ? p.cur : p.kind === 'MIC' ? p.turn : p.kind === 'SANTA' ? p.stage : p.kind === 'TTT' ? 0 : p.kind === 'PONG' ? p.cur : p.kind === 'HANDS' ? `${p.leg}.${p.stage === 'COUNT'}` : p.kind === 'WRAP' ? p.stage : ''].join('|');
+  const scene = [step, round.id, !p ? '' : p.kind === 'RPS' ? `${cur?.r}.${cur?.m}` : p.kind === 'SNIPER' ? p.cur : p.kind === 'MIC' ? p.turn : p.kind === 'TTT' ? 0 : p.kind === 'PONG' ? p.cur : p.kind === 'HANDS' ? `${p.leg}.${p.stage === 'COUNT'}` : p.kind === 'WRAP' ? p.stage : ''].join('|');
   const fresh = scene !== gv.scene;
   gv.scene = scene;
   const row = scoreboard(s).rounds[round.index]!;
@@ -3512,7 +3492,7 @@ async function flowFinale(): Promise<void> {
   gv.pick = null;
   syncTracker();
   paint();
-  // Ended early by the host: say how many games were played instead of "nine games are done".
+  // Ended early by the host: say how many games were played instead of "eight games are done".
   const playedGames = s.rounds.filter((r) => r.status === 'COMPLETE').length;
   const opening = playedGames >= GAME_ORDER.length ? line('FINALE-01') : line('APP-END-01', { games_played: playedGames === 0 ? 'No games' : `${numberWords(playedGames)[0]!.toUpperCase()}${numberWords(playedGames).slice(1)} ${playedGames === 1 ? 'game' : 'games'}` });
   const ok = await play({ id: 'finale.open', beats: [{ line: opening, sfx: 'chime', holdMs: 400 }, { line: line('FINALE-02', { santa_points_words: numberWords(sb.A), grinch_points_words: numberWords(sb.B) }), holdMs: 400 }] });
@@ -3862,6 +3842,14 @@ function wire(): void {
     });
   for (const type of ['pointerdown', 'keydown', 'input'] as const) $('hostMenu').addEventListener(type, menuTouched);
 
+  // A head start for the scan: as soon as what is typed names one contestant, that contestant's pictures are fetched.
+  $<HTMLInputElement>('nameInput').addEventListener('input', (e) => {
+    if (view.setupStep === 'nick') return;
+    const hit = matchRoster((e.target as HTMLInputElement).value, state().roster);
+    if (hit.kind !== 'MATCH') return;
+    void prepareSprite(renderStem(hit.rosterId), true);
+    warmPicture(hit.rosterId);
+  });
   $<HTMLFormElement>('entryForm').addEventListener('submit', (e) => {
     e.preventDefault();
     const input = $<HTMLInputElement>('nameInput');
@@ -3995,6 +3983,7 @@ function boot(): void {
   paint();
   requestAnimationFrame(tick);
   // Pictures loaded on this phone first, then both bundled styles for the whole roster, off the critical path.
+  dropOldSprites();
   void loadLocalRenders().then(() => window.setTimeout(() => void warmRenders(), 300));
 
   if (loaded.kind === 'RESTORED' && loaded.from === 'BACKUP') notice('The last save was damaged, so the one before it was restored.', 'Check the score and carry on. The damaged save was kept for the developer.', 9000);

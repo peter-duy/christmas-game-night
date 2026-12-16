@@ -1,14 +1,14 @@
-# The North Pole Games — Announcer Script (ElevenLabs-Ready, nine games)
+# The North Pole Games — Announcer Script (ElevenLabs-Ready, eight games)
 
-Full narrator script, start to end, for the nine-game, 90-point show (finalized Dec 15, 2026; recording voice: Grandfather Joe). Every spoken line is also the giant caption/subtitle — subtitles run the entire time. Each cue syncs to an animation beat; the announcer never explains into a static screen.
+Full narrator script, start to end, for the eight-game, 80-point show (finalized Dec 15, 2026; recording voice: Grandfather Joe). Every spoken line is also the giant caption/subtitle — subtitles run the entire time. Each cue syncs to an animation beat; the announcer never explains into a static screen.
 
 **Voice:** Kevin's taste sample is the north star — warm, playful, mischievous, betrayal-teasing TV host. Short punchy lines, dramatic pauses (ellipses), numbers as words in standings, nicknames after entry. Kevin's sample lines appear verbatim in OPEN-01/03, ENTRY-01, and INTRO-01 to INTRO-04.
 
-**Placeholders:** `{nickname}`, `{entered_name}`, `{count_words}`, `{names}`, `{player_a}`, `{player_b}`, `{game_number_words}`, `{game_title}`, `{supplies}`, `{santa_points_words}`, `{grinch_points_words}`, `{team}`, `{offer_text}`, `{other_team}`, `{santa_game_points_words}`, `{grinch_game_points_words}`, `{command}`, `{letter}`, `{santa_average_words}`, `{grinch_average_words}`, `{leg_words}`, `{santa_count_words}`, `{grinch_count_words}`, `{games_played}`, `{winning_team}`, `{losing_team}`, `{mvp_nickname}`, `{swap_words}`, `{sell_words}`, `{points_words}` are filled by the app at runtime. `{team}` and `{other_team}` are always "Santa" or "Grinch", so every line that uses only those is generated once per team (see the `variants` in `docs/elevenlabs-cues.json`). Lines that carry a name, a number or a title cannot be recorded ahead of the night; the app speaks those with the device voice.
+**Placeholders:** `{nickname}`, `{entered_name}`, `{count_words}`, `{names}`, `{player_a}`, `{player_b}`, `{game_number_words}`, `{game_title}`, `{supplies}`, `{santa_points_words}`, `{grinch_points_words}`, `{team}`, `{offer_text}`, `{other_team}`, `{santa_game_points_words}`, `{grinch_game_points_words}`, `{letter}`, `{santa_average_words}`, `{grinch_average_words}`, `{leg_words}`, `{santa_count_words}`, `{grinch_count_words}`, `{games_played}`, `{winning_team}`, `{losing_team}`, `{mvp_nickname}`, `{swap_words}`, `{sell_words}`, `{points_words}` are filled by the app at runtime. `{team}` and `{other_team}` are always "Santa" or "Grinch", so every line that uses only those is generated once per team (see the `variants` in `docs/elevenlabs-cues.json`). Lines that carry a name, a number or a title cannot be recorded ahead of the night; the app speaks those with the device voice.
 
 **Audio files:** `assets/audio/<CUE-ID>.mp3`, e.g. `assets/audio/INTRO-05.mp3`, each listed in `assets/audio/manifest.json`. See `docs/elevenlabs-lines.txt` for the paste-ready recording list; it is the single source of the words, and `node docs/build-cues.mjs` copies them into the app.
 
-**Cue ids are stable.** Ids that start with `APP-` are the host prompts and connecting lines the app needs between the scripted beats. They used to live only in the code; they are part of this script now and are recorded like any other line. Removed ids (every Christmas Touchdowns line, the old Santa Says grab lines, the old Grab the Mic lines, and the `APP-` lines those games spoke) are listed at the top of `docs/elevenlabs-lines.txt` and in the `removed` list of `docs/elevenlabs-cues.json`, which is the same script as one record per line for the ElevenLabs API.
+**Cue ids are stable.** Ids that start with `APP-` are the host prompts and connecting lines the app needs between the scripted beats. They used to live only in the code; they are part of this script now and are recorded like any other line. Removed ids (every Christmas Touchdowns line, every `GAME1-` and `APP-SANTA-` line, the old Grab the Mic lines, and the `APP-` lines those games spoke) are listed at the top of `docs/elevenlabs-lines.txt` and in the `removed` list of `docs/elevenlabs-cues.json`, which is the same script as one record per line for the ElevenLabs API.
 
 **Not spoken today.** Nine lines are in this script but no screen speaks them yet, because the feature they belong to is not built: `OPEN-03`, `SWAP-02`, `FINALE-12`, `FINALE-13`, `SYS-02`, `SYS-03`, `SYS-04`, `SYS-07`, `SYS-08`. Record them last, or skip them. Every other line here is spoken by the app.
 
@@ -424,9 +424,9 @@ Full narrator script, start to end, for the nine-game, 90-point show (finalized 
 
 - **Trigger:** Stakes explained
 
-- **Narrator:** "Nine games. Ninety points. Ten points in every game. Nobody runs away with this night."
+- **Narrator:** "Eight games. Eighty points. Ten points in every game. Nobody runs away with this night."
 
-- **Caption:** "Nine games. Ninety points. Ten points in every game. Nobody runs away with this night."
+- **Caption:** "Eight games. Eighty points. Ten points in every game. Nobody runs away with this night."
 
 - **Animation:** Six game icons light up, 60-point tracker appears
 
@@ -619,11 +619,11 @@ Full narrator script, start to end, for the nine-game, 90-point show (finalized 
 
 - **Trigger:** First scoreboard of the night
 
-- **Narrator:** "Remember: a sell offer before every game from two to nine, and a swap after games two and four."
+- **Narrator:** "Remember: a sell offer before every game from two to eight, and a swap after games two and four."
 
-- **Caption:** "Remember: a sell offer before every game from two to nine, and a swap after games two and four."
+- **Caption:** "Remember: a sell offer before every game from two to eight, and a swap after games two and four."
 
-- **Animation:** Run-of-show strip lights: gift before games 2 to 9, swap arrows after 2 and 4
+- **Animation:** Run-of-show strip lights: gift before games 2 to 8, swap arrows after 2 and 4
 
 - **Delivery:** Sly reminder
 
@@ -976,368 +976,17 @@ Full narrator script, start to end, for the nine-game, 90-point show (finalized 
 - **Delivery:** Scores read cleanly
 
 
-## 5. Game 1 — Santa Says (10 pts: head-to-head grab heats, up to four a side; winning team 7, other team 3)
+## 5. Game 1 — Christmas Rock Paper Scissors (10 pts) — cue ids GAME2-
 
-Santa Says is played in head-to-head grab heats: the same number from each team, up to four a side, in a ring around small items, one fewer than the players. The app calls the ten commands by itself and ends every burst with a grab (`GAME1-GRAB-01`; one time in four it is the trap `GAME1-GRAB-02`). After a true grab the host taps whoever came up empty and takes one item away. Last one in wins the heat. One heat, or two heats to the same team, is 7-3 at once; two heats to different teams send the two winners to a final. `GAME1-LIVE-01` to `-04` are the four commands with a recorded line of their own; every other command is `APP-SANTA-SAYS-01` or, for a trap, `APP-SANTA-TRAP-01`.
-
-### GAME1-TITLE-01
-
-- **Trigger:** Title card, backdrop-02
-
-- **Narrator:** "Game one. Santa Says."
-
-- **Caption:** "Game one. Santa Says."
-
-- **Animation:** Title over North Pole command room
-
-- **Delivery:** Bright
-
-### GAME1-SETUP-01
-
-- **Trigger:** Rules demo, frame 1
-
-- **Narrator:** "Small items in the middle of the floor. One fewer than the players in the heat. Somebody will come up empty."
-
-- **Caption:** "Small items in the middle of the floor. One fewer than the players in the heat. Somebody will come up empty."
-
-- **Animation:** Four figures on an empty floor
-
-- **Delivery:** Dry, amused
-
-### GAME1-POS-01
-
-- **Trigger:** Rules demo, frame 2
-
-- **Narrator:** "Heats are head to head. Up to four from Team Santa and the same number from Team Grinch, in a ring around the items."
-
-- **Caption:** "Heats are head to head. Up to four from Team Santa and the same number from Team Grinch, in a ring around the items."
-
-- **Animation:** Team Santa figures step forward, hands on heads; Team Grinch dim at the sides
-
-- **Delivery:** Stage manager, with a wink on "judge"
-
-### GAME1-RULES-01
-
-- **Trigger:** Rules demo starts
-
-- **Narrator:** "Santa will give commands. Move only when Santa says."
-
-- **Caption:** "Santa will give commands. Move only when Santa says."
-
-- **Animation:** Figure obeys 'Santa says touch your nose'
-
-- **Delivery:** Clear
-
-### GAME1-RULES-02
-
-- **Trigger:** Fake-out demo
-
-- **Narrator:** "But if Santa doesn't say it… freeze. That was a trap. There will be many."
-
-- **Caption:** "But if Santa doesn't say it… freeze. That was a trap. There will be many."
-
-- **Animation:** Fake-out grab, red X stamp
-
-- **Delivery:** Warning, grin
-
-### GAME1-RULES-03
-
-- **Trigger:** Rules demo, frame 5
-
-- **Narrator:** "When Santa says grab, grab an item. Come up empty, or move on a trap, and you are out."
-
-- **Caption:** "When Santa says grab, grab an item. Come up empty, or move on a trap, and you are out."
-
-- **Animation:** Two figures dim and step aside; one remains with a gold label
-
-- **Delivery:** Stakes rising
-
-### GAME1-RULES-04
-
-- **Trigger:** Rules demo, frame 6
-
-- **Narrator:** "Last one holding an item wins the heat. Everyone plays. If the heats split, the two winners meet in a final."
-
-- **Caption:** "Last one holding an item wins the heat. Everyone plays. If the heats split, the two winners meet in a final."
-
-- **Animation:** One figure of each team face to face, VS label
-
-- **Delivery:** Fight-night announcer
-
-### GAME1-SCORE-01
-
-- **Trigger:** Rules demo, frame 7
-
-- **Narrator:** "The winning team takes seven points. The other team takes three. Ten points on the table."
-
-- **Caption:** "The winning team takes seven points. The other team takes three. Ten points on the table."
-
-- **Animation:** Score label: winner 7, other team 3
-
-- **Delivery:** Clear numbers
-
-### GAME1-READY-01
-
-- **Trigger:** Ready screen, demo loops
-
-- **Narrator:** "Hands on heads. Eyes on Santa. Trust no one."
-
-- **Caption:** "Hands on heads. Eyes on Santa. Trust no one."
-
-- **Animation:** Demo loops silently, Ready button
-
-- **Delivery:** Tense
-
-### GAME1-COUNT-01
-
-- **Trigger:** Countdown to live
-
-- **Narrator:** "Ready… begin!"
-
-- **Caption:** "Ready… begin!"
-
-- **Animation:** Countdown flash + tone
-
-- **Delivery:** Sharp
-
-### GAME1-HEAT-01
-
-- **Trigger:** A heat comes up
-
-- **Narrator:** "Next heat. Players on screen, to the floor. Items in the middle. Hands off until Santa says."
-
-- **Caption:** "Next heat. Players on screen, to the floor. Items in the middle. Hands off until Santa says."
-
-- **Animation:** The players of the heat appear as buttons, both teams together
-
-- **Delivery:** Ring announcer
-
-### GAME1-HEAT-02
-
-- **Trigger:** A heat has only one player in it
-
-- **Narrator:** "{nickname} stands alone for Team {team}, and goes straight through."
-
-- **Caption:** "{nickname} stands alone for Team {team}, and goes straight through."
-
-- **Animation:** Single chip, "Straight through" tag
-
-- **Delivery:** Wry
-
-### APP-SANTA-HOST-01
-
-- **Trigger:** Before the commands start in a heat or the final
-
-- **Narrator:** "Host, tap anyone who is out. The commands will not wait."
-
-- **Caption:** "Host, tap anyone who is out. The commands will not wait."
-
-- **Animation:** Chips pulse once to show they are buttons
-
-- **Delivery:** Quick, clear aside to the host
-
-### GAME1-GRAB-01
-
-- **Trigger:** End of a burst of commands, three times in four
-
-- **Narrator:** "Santa says… grab!"
-
-- **Caption:** "Santa says… grab!"
-
-- **Animation:** GRAB fills the command plate; the commands stop
-
-- **Delivery:** Sudden and loud; hit "grab"
-
-### GAME1-GRAB-02
-
-- **Trigger:** End of a burst, one time in four: a trap
-
-- **Narrator:** "Grab!"
-
-- **Caption:** "Grab!"
-
-- **Animation:** Grab! on the trap plate; the commands carry on
-
-- **Delivery:** Same energy as the real one, that is the trap
-
-### APP-SANTA-GRAB-01
-
-- **Trigger:** Right after a true grab
-
-- **Narrator:** "Hands up! Host, tap whoever came up empty, and take one item away."
-
-- **Caption:** "Hands up! Host, tap whoever came up empty, and take one item away."
-
-- **Animation:** Everyone in the heat is a button; the tag counts the items left
-
-- **Delivery:** Quick, clear aside to the host
-
-### GAME1-LIVE-01
-
-- **Trigger:** Live command pool (generate each)
-
-- **Narrator:** "Santa says… hands on heads."
-
-- **Caption:** "Santa says… hands on heads."
-
-- **Animation:** Command text giant, figure demo
-
-- **Delivery:** Crisp command voice
-
-### GAME1-LIVE-02
-
-- **Trigger:** Live command
-
-- **Narrator:** "Santa says… touch your nose."
-
-- **Caption:** "Santa says… touch your nose."
-
-- **Animation:** Command text + icon
-
-- **Delivery:** Crisp
-
-### GAME1-LIVE-03
-
-- **Trigger:** Live command
-
-- **Narrator:** "Santa says… hands in the air."
-
-- **Caption:** "Santa says… hands in the air."
-
-- **Animation:** Command text + icon
-
-- **Delivery:** Crisp
-
-### GAME1-LIVE-04
-
-- **Trigger:** Live command
-
-- **Narrator:** "Santa says… clap twice."
-
-- **Caption:** "Santa says… clap twice."
-
-- **Animation:** Command text + icon
-
-- **Delivery:** Crisp
-
-### APP-SANTA-SAYS-01
-
-- **Trigger:** A true command that has no recorded line of its own
-
-- **Narrator:** "Santa says… {command}."
-
-- **Caption:** "Santa says… {command}."
-
-- **Animation:** Command plate snaps in
-
-- **Delivery:** Commanding; pause after "says"
-
-### APP-SANTA-TRAP-01
-
-- **Trigger:** A trap: the command without "Santa says"
-
-- **Narrator:** "{command}."
-
-- **Caption:** "{command}."
-
-- **Animation:** Command plate snaps in, identical styling
-
-- **Delivery:** Exactly the same tone as a true command; the trap is in the words only
-
-### GAME1-OUT-01
-
-- **Trigger:** Host taps a contestant out and at least two remain
-
-- **Narrator:** "{nickname} is out! {count_words} still standing."
-
-- **Caption:** "{nickname} is out! {count_words} still standing."
-
-- **Animation:** Chip greys with an Out flag, buzzer
-
-- **Delivery:** Gleeful, quick
-
-### GAME1-HEAT-03
-
-- **Trigger:** A heat is down to one
-
-- **Narrator:** "{nickname} wins the heat for Team {team}! Take a bow. Then stay warm."
-
-- **Caption:** "{nickname} wins the heat for Team {team}! Take a bow. Then stay warm."
-
-- **Animation:** Winner chip spotlit, tag "is through"
-
-- **Delivery:** Celebrate, then tease
-
-### GAME1-FINAL-01
-
-- **Trigger:** Both heats decided
-
-- **Narrator:** "The final. {player_a} against {player_b}. One of you is about to disappoint an entire team."
-
-- **Caption:** "The final. {player_a} against {player_b}. One of you is about to disappoint an entire team."
-
-- **Animation:** The two heat winners side by side
-
-- **Delivery:** Big-fight introduction
-
-### GAME1-FINAL-02
-
-- **Trigger:** Host taps the loser of the final out
-
-- **Narrator:** "{nickname} wins Santa Says! Seven points to Team {team}!"
-
-- **Caption:** "{nickname} wins Santa Says! Seven points to Team {team}!"
-
-- **Animation:** Champion spotlit, 7 and 3 fly to the tracker
-
-- **Delivery:** Biggest line of the game
-
-### APP-SANTA-PAUSE-01
-
-- **Trigger:** Commands held, or the game came back after a refresh or an Undo
-
-- **Narrator:** "The floor holds. Host, run the commands when everyone is set."
-
-- **Caption:** "The floor holds. Host, run the commands when everyone is set."
-
-- **Animation:** Plate goes quiet, Run the commands button
-
-- **Delivery:** Quick, clear aside to the host
-
-### GAME1-END-01
-
-- **Trigger:** Game complete
-
-- **Narrator:** "That's Santa Says. Obedience tested. Reflexes exposed."
-
-- **Caption:** "That's Santa Says. Obedience tested. Reflexes exposed."
-
-- **Animation:** Final grab icons fill, standings tease
-
-- **Delivery:** Wrap-up
-
-### GAME1-END-02
-
-- **Trigger:** Points summary (template)
-
-- **Narrator:** "Team Santa takes {santa_game_points_words}. Team Grinch takes {grinch_game_points_words}."
-
-- **Caption:** "Team Santa takes {santa_game_points_words}. Team Grinch takes {grinch_game_points_words}."
-
-- **Animation:** Points fly to tracker
-
-- **Delivery:** Clear
-
-
-## 6. Game 2 — Christmas Rock Paper Scissors (10 pts)
+The cue ids of this game are fixed names from an earlier running order; they do not follow the game's number, so recorded clips keep their file names.
 
 ### GAME2-TITLE-01
 
 - **Trigger:** Title card, backdrop-03
 
-- **Narrator:** "Game two. Christmas Rock Paper Scissors."
+- **Narrator:** "Game one. Christmas Rock Paper Scissors."
 
-- **Caption:** "Game two. Christmas Rock Paper Scissors."
+- **Caption:** "Game one. Christmas Rock Paper Scissors."
 
 - **Animation:** Versus arena, two spotlights
 
@@ -1596,15 +1245,15 @@ Santa Says is played in head-to-head grab heats: the same number from each team,
 - **Delivery:** Clear
 
 
-## 7. Game 3 — Match the Cup (10 pts)
+## 6. Game 2 — Match the Cup (10 pts) — cue ids GAME3-
 
 ### GAME3-TITLE-01
 
 - **Trigger:** Title card, backdrop-04
 
-- **Narrator:** "Game three. Match the Cup."
+- **Narrator:** "Game two. Match the Cup."
 
-- **Caption:** "Game three. Match the Cup."
+- **Caption:** "Game two. Match the Cup."
 
 - **Animation:** Gift vault, boxes A-F glow
 
@@ -1851,15 +1500,15 @@ Santa Says is played in head-to-head grab heats: the same number from each team,
 - **Delivery:** Even-handed, amused
 
 
-## 8. Game 4 — Candy Cane Sniper (10 pts)
+## 7. Game 3 — Candy Cane Sniper (10 pts) — cue ids GAME4-
 
 ### GAME4-TITLE-01
 
 - **Trigger:** Title card, backdrop-05
 
-- **Narrator:** "Game four. Candy Cane Sniper."
+- **Narrator:** "Game three. Candy Cane Sniper."
 
-- **Caption:** "Game four. Candy Cane Sniper."
+- **Caption:** "Game three. Candy Cane Sniper."
 
 - **Animation:** Snowy target range, glowing bucket
 
@@ -2082,17 +1731,17 @@ Santa Says is played in head-to-head grab heats: the same number from each team,
 - **Delivery:** Mock stern
 
 
-## 9. Game 5 — Team Tic Tac Toe (10 pts: winner 7, other team 3, a draw 5 each)
+## 8. Game 4 — Team Tic Tac Toe (10 pts: winner 7, other team 3, a draw 5 each) — cue ids GAME5-
 
 **Played for real in the room.** The app does not simulate this game. It shows the rules, keeps the clock where there is one, and takes the score or the winner from the host. A cup-flip relay on a real 3 by 3 grid with real X and O markers. The teams run it themselves. The host taps one thing, once: Santa wins, Draw or Grinch wins. There are no turn prompts, no board clock and no board on the screen.
 
 ### GAME5-TITLE-01
 
-- **Trigger:** Game 5 title card
+- **Trigger:** Game 4 title card
 
-- **Narrator:** "Game five. Team Tic Tac Toe."
+- **Narrator:** "Game four. Team Tic Tac Toe."
 
-- **Caption:** "Game five. Team Tic Tac Toe."
+- **Caption:** "Game four. Team Tic Tac Toe."
 
 - **Animation:** Title card over the arena backdrop
 
@@ -2267,19 +1916,19 @@ Santa Says is played in head-to-head grab heats: the same number from each team,
 - **Delivery:** Even
 
 
-## 10. Game 6 — Ball Roll (10 pts split by each team's average roll)
+## 9. Game 5 — Ball Roll (10 pts split by each team's average roll) — cue ids GAME6-
 
 **Played for real in the room.** The app does not simulate this game. It shows the rules, keeps the clock where there is one, and takes the score or the winner from the host. One roll each on a real table with three taped zones. The host taps what each roll scored (Off: 0, 1 point, 2 points, 3 points); the app keeps the tally and splits the ten.
 
 ### GAME6-TITLE-01
 
-- **Trigger:** Game 6 title card
+- **Trigger:** Game 5 title card
 
-- **Narrator:** "Game six. Ball Roll."
+- **Narrator:** "Game five. Ball Roll."
 
-- **Caption:** "Game six. Ball Roll."
+- **Caption:** "Game five. Ball Roll."
 
-- **Animation:** Title card over the range backdrop
+- **Animation:** Title card over the stadium backdrop
 
 - **Delivery:** Announcer voice
 
@@ -2476,17 +2125,17 @@ Santa Says is played in head-to-head grab heats: the same number from each team,
 - **Delivery:** Disbelief
 
 
-## 11. Game 7 — Chopstick Cup (10 pts split by items in the cup per player)
+## 10. Game 6 — Chopstick Cup (10 pts split by items in the cup per player) — cue ids GAME7-
 
 **Played for real in the room.** The app does not simulate this game. It shows the rules, keeps the clock where there is one, and takes the score or the winner from the host. Players use chopsticks to move items from the pile into their team's cup. The item is the host's choice; the script names marshmallows only as the example. The app keeps the fifteen seconds for each pair. After every pair the host counts each cup and enters it; the app adds it to the team tallies and splits the ten at the end.
 
 ### GAME7-TITLE-01
 
-- **Trigger:** Game 7 title card
+- **Trigger:** Game 6 title card
 
-- **Narrator:** "Game seven. Chopstick Cup."
+- **Narrator:** "Game six. Chopstick Cup."
 
-- **Caption:** "Game seven. Chopstick Cup."
+- **Caption:** "Game six. Chopstick Cup."
 
 - **Animation:** Title card over the workshop backdrop
 
@@ -2733,17 +2382,17 @@ Santa Says is played in head-to-head grab heats: the same number from each team,
 - **Delivery:** Awed disbelief
 
 
-## 12. Game 8 — Wrap a Teammate (10 pts: host judges, winner 7, other team 3, tie 5 each)
+## 11. Game 7 — Wrap a Teammate (10 pts: host judges, winner 7, other team 3, tie 5 each) — cue ids GAME8-
 
 **Played for real in the room.** The app does not simulate this game. It shows the rules, keeps the clock where there is one, and takes the score or the winner from the host. The app keeps the two minutes and takes the host's verdict. `GAME8-SAFE-01` and `GAME8-SAFE-02` are safety lines. They are spoken in the rules, each over its own demo frame. If the host skips the rules, the rule is still spoken when the clock starts (`GAME8-LIVE-03`) and it stays written on the table for the whole two minutes.
 
 ### GAME8-TITLE-01
 
-- **Trigger:** Game 8 title card
+- **Trigger:** Game 7 title card
 
-- **Narrator:** "Game eight. Wrap a Teammate."
+- **Narrator:** "Game seven. Wrap a Teammate."
 
-- **Caption:** "Game eight. Wrap a Teammate."
+- **Caption:** "Game seven. Wrap a Teammate."
 
 - **Animation:** Title card over the lodge backdrop
 
@@ -2978,13 +2627,13 @@ Santa Says is played in head-to-head grab heats: the same number from each team,
 - **Delivery:** Fond; land "gently"
 
 
-## 13. Game 9 — Grab the Mic (10 pts split by songs landed, finale game)
+## 12. Game 8 — Grab the Mic (10 pts split by songs landed, finale game) — cue ids GAME9-
 
 The app names the singer and shows a word. The word is only a spark: it does not have to be sung. The singer gets ten seconds to think (`GAME9-LIVE-02`), then sings three words of any real song (`GAME9-LIVE-04`). Twenty words are stored and shuffled once a night.
 
 ### GAME9-TITLE-01
 
-- **Trigger:** Game 9 title card
+- **Trigger:** Game 8 title card
 
 - **Narrator:** "Final game. Grab the Mic."
 
@@ -3259,7 +2908,7 @@ The app names the singer and shows a word. The word is only a spark: it does not
 - **Delivery:** Mock tragedy
 
 
-## 14. Finale — Sudden Death, Winner, MVP, Close
+## 13. Finale — Sudden Death, Winner, MVP, Close
 
 `APP-END-01` replaces `FINALE-01` when the host ended the night early with End game.
 
@@ -3267,9 +2916,9 @@ The app names the singer and shows a word. The word is only a spark: it does not
 
 - **Trigger:** Finale begins, backdrop-09
 
-- **Narrator:** "Contestants. Nine games are done. The leaderboard has spoken."
+- **Narrator:** "Contestants. Eight games are done. The leaderboard has spoken."
 
-- **Caption:** "Contestants. Nine games are done. The leaderboard has spoken."
+- **Caption:** "Contestants. Eight games are done. The leaderboard has spoken."
 
 - **Animation:** Podium backdrop, confetti held
 
@@ -3528,7 +3177,7 @@ The app names the singer and shows a word. The word is only a spark: it does not
 - **Delivery:** Playful
 
 
-## 15. System, Pause, Disputes, Corrections & Recovery
+## 14. System, Pause, Disputes, Corrections & Recovery
 
 ### SYS-01
 
@@ -3716,5 +3365,5 @@ The app names the singer and shows a word. The word is only a spark: it does not
 The swap and sell beats above follow the rules Kevin locked on Dec 14, 2026, written out in full in `docs/swap-sell-mechanics.md`. In short:
 
 - **Swap:** after the Game 2 and Game 4 leaderboards. Each team sends one of its own players across; 30 seconds to choose; no choice and the North Pole picks at random; nobody is swapped twice; points already scored stay with the team, MVP credit follows the player.
-- **Sell:** before the rules demo of every game from Game 2 to Game 9, the whole night. The offer goes to a random player on the trailing team who has not been asked yet tonight; 20 seconds. Sell: the seller sits out, the team banks 4, the other team can win 6 at most. No deal: the game is played for all 10, and the player earns 2 MVP credits if their team wins it.
+- **Sell:** before the rules demo of every game from Game 2 to Game 8, the whole night. The offer goes to a random player on the trailing team who has not been asked yet tonight; 20 seconds. Sell: the seller sits out, the team banks 4, the other team can win 6 at most. No deal: the game is played for all 10, and the player earns 2 MVP credits if their team wins it.
 - If nobody on the trailing team is left to ask, or the score is level, there is no offer for that game (`APP-SELL-NONE-01`).

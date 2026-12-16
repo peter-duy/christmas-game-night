@@ -10,6 +10,8 @@
    Three rules:
      1. App shell (html, css, js): network first with a 3 s limit, then the
         saved copy. A new push is live on the next load; no connection is fine.
+        The shell is always asked for past the browser's own ten-minute
+        memory, so a phone never runs new styles with old scripts.
      2. Pictures and data under assets/: saved copy at once, refreshed in the
         background. Replace a rendering upstream and the next load shows it.
      3. Audio under assets/: saved copy for good. The files are large and do
@@ -21,15 +23,15 @@
    optional files, fetched one at a time so the show never competes with them.
    ========================================================================== */
 
-const SHELL_CACHE = 'npg-shell-m2-18';
-const ASSET_CACHE = 'npg-assets-18';
+const SHELL_CACHE = 'npg-shell-m2-19';
+const ASSET_CACHE = 'npg-assets-19';
 const SHELL = ['./', 'index.html', 'css/styles.css', 'src/main.js', 'src/state.js', 'src/games.js', 'src/announcer.js'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
       .open(SHELL_CACHE)
-      .then((cache) => cache.addAll(SHELL))
+      .then((cache) => cache.addAll(SHELL.map((url) => new Request(url, { cache: 'reload' }))))
       .then(() => self.skipWaiting()),
   );
 });
@@ -63,7 +65,8 @@ function networkFirst(request) {
       }
     };
     const timer = setTimeout(() => saved().then((hit) => hit && done(hit)), 3000);
-    fetch(request)
+    // A page load is passed on as it is; a style sheet or script is revalidated with the server every time.
+    (request.mode === 'navigate' ? fetch(request) : fetch(request.url, { cache: 'no-cache' }))
       .then((res) => keep(SHELL_CACHE, request, res))
       .then((res) => {
         clearTimeout(timer);

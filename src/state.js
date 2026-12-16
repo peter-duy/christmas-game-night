@@ -22,7 +22,7 @@
    IndexedDB are only reached from the functions at the bottom, which the
    browser calls with real objects and the tests call with fakes.
    ========================================================================== */
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 export const KEYS = {
     state: 'christmas-game-night:state',
     backup: 'christmas-game-night:state:backup',
@@ -32,7 +32,7 @@ export const KEYS = {
 };
 export const IDB = { name: 'christmas-game-night', store: 'assets' };
 export const POOL_PER_GAME = 10;
-export const GAME_COUNT = 9;
+export const GAME_COUNT = 8;
 export const NIGHT_TOTAL = POOL_PER_GAME * GAME_COUNT;
 export const MIN_PLAYERS = 4;
 export const MAX_PLAYERS = 16;
@@ -45,7 +45,7 @@ export const RULES = {
         huddleMs: 30_000,
     },
     sell: {
-        /** Games 2 through 9: every game after the opener. No sell in Game 1 and none in sudden death. */
+        /** Games 2 through 8: every game after the opener. No sell in Game 1 and none in sudden death. */
         firstRoundIndex: 1,
         lobbyMs: 20_000,
         bank: 4,
@@ -62,12 +62,10 @@ export const TEAMS = {
 };
 export const otherTeam = (t) => (t === 'A' ? 'B' : 'A');
 /**
- * Nine games, ten points each. Games 1 to 4 are the original order. Games 5 to 8 are played for real in the
- * room and the app only hosts them: 5 to 7 share one table (the roll zones are taped once, the flip cups become
- * the hand cups), Game 8 is the big messy one, and Grab the Mic closes the night needing nothing but the microphone.
+ * Eight games, ten points each. Team Tic Tac Toe, Ball Roll, Chopstick Cup and Wrap a Teammate are played for
+ * real in the room and the app only hosts them. Grab the Mic closes the night.
  */
 export const GAME_ORDER = [
-    'SANTA_SAYS',
     'RPS',
     'MATCH_THE_CUP',
     'SNIPER',
@@ -1529,7 +1527,7 @@ function apply(s, a) {
                 return reject('NO_TEAMS', 'There are no locked teams to score yet.', 'Lock the teams first.');
             const round = s.rounds[a.roundIndex];
             if (!round)
-                return reject('NO_ROUND', 'That game does not exist.', 'Pick Game 1 to 6.');
+                return reject('NO_ROUND', 'That game does not exist.', 'Pick Game 1 to 8.');
             if (!Number.isInteger(a.pointsDelta) || a.pointsDelta === 0 || Math.abs(a.pointsDelta) > POOL_PER_GAME)
                 return reject('BAD_POINTS', `A correction is a whole number from -${POOL_PER_GAME} to ${POOL_PER_GAME}, not zero.`, 'Check the amount.');
             const reason = tidyTyped(a.reason);
@@ -1933,6 +1931,23 @@ export function recover(loaded, now) {
     s.pause = s.phase === 'START' ? null : { reason: 'RECOVERED', at: now };
     return s;
 }
+function regame(v, schemaVersion) {
+    const rounds = Array.isArray(v['rounds']) ? v['rounds'] : [];
+    const untouched = rounds.length > 0 && rounds.every((r) => r['status'] === 'PENDING' && (r['play'] ?? null) === null);
+    if (!untouched)
+        return { ...v, schemaVersion };
+    const session = v['session'];
+    return {
+        ...v,
+        schemaVersion,
+        rounds: GAME_ORDER.map((gameType, index) => ({
+            ...rounds[0],
+            id: typeof rounds[index]?.['id'] === 'string' ? rounds[index]['id'] : `${String(session?.['id'] ?? 'night')}-game-${index + 1}`,
+            index,
+            gameType,
+        })),
+    };
+}
 /** One pure function per schema version, keyed by the version it upgrades FROM. */
 export const MIGRATIONS = {
     // 1 -> 2 (Milestone 2): each round can hold a game in play, and the night can hold a sudden-death tiebreak.
@@ -1942,26 +1957,12 @@ export const MIGRATIONS = {
         tiebreak: null,
         rounds: Array.isArray(v['rounds']) ? v['rounds'].map((r) => ({ ...r, play: r['play'] ?? null })) : v['rounds'],
     }),
-    // 2 -> 3 (nine games): a save from the six-game show. If no game had started, the lineup, the teams and the
-    // settings carry over and the night is rebuilt with nine games. A night that was already under way cannot be
-    // continued under different games, so its rounds are left alone and validation sets the save aside.
-    2: (v) => {
-        const rounds = Array.isArray(v['rounds']) ? v['rounds'] : [];
-        const untouched = rounds.length > 0 && rounds.every((r) => r['status'] === 'PENDING' && (r['play'] ?? null) === null);
-        if (!untouched)
-            return { ...v, schemaVersion: 3 };
-        const session = v['session'];
-        return {
-            ...v,
-            schemaVersion: 3,
-            rounds: GAME_ORDER.map((gameType, index) => ({
-                ...rounds[0],
-                id: typeof rounds[index]?.['id'] === 'string' ? rounds[index]['id'] : `${String(session?.['id'] ?? 'night')}-game-${index + 1}`,
-                index,
-                gameType,
-            })),
-        };
-    },
+    // 2 -> 3 and 3 -> 4: a save from a show with a different list of games (six, then nine, now eight). If no game
+    // had started, the lineup, the teams and the settings carry over and the night is rebuilt with today's games.
+    // A night that was already under way cannot be continued under different games, so its rounds are left alone
+    // and validation sets the save aside.
+    2: (v) => regame(v, 3),
+    3: (v) => regame(v, 4),
 };
 export function migrate(raw, table = MIGRATIONS, target = SCHEMA_VERSION) {
     let v = raw;
@@ -2391,7 +2392,7 @@ export function selfTest() {
     });
     check('Ledger: a double tap awards once', () => {
         let s = playTo(lockedNight(8));
-        const award = { type: 'SCORE_AWARD', sourceActionId: 'grab-1', teamId: 'A', playerId: null, points: 2, reasonCode: 'SANTA_GRAB' };
+        const award = { type: 'SCORE_AWARD', sourceActionId: 'award-1', teamId: 'A', playerId: null, points: 2, reasonCode: 'TEST_AWARD' };
         s = must(s, award);
         const second = run(s, award);
         if (!second.ok || !second.duplicate)
@@ -2401,8 +2402,8 @@ export function selfTest() {
     check('Ledger: a game can never pay out more than ten', () => {
         let s = playTo(lockedNight(8));
         for (let i = 0; i < 5; i++)
-            s = must(s, { type: 'SCORE_AWARD', sourceActionId: `g${i}`, teamId: i % 2 ? 'B' : 'A', playerId: null, points: 2, reasonCode: 'SANTA_GRAB' });
-        const over = run(s, { type: 'SCORE_AWARD', sourceActionId: 'g5', teamId: 'A', playerId: null, points: 1, reasonCode: 'SANTA_GRAB' });
+            s = must(s, { type: 'SCORE_AWARD', sourceActionId: `g${i}`, teamId: i % 2 ? 'B' : 'A', playerId: null, points: 2, reasonCode: 'TEST_AWARD' });
+        const over = run(s, { type: 'SCORE_AWARD', sourceActionId: 'g5', teamId: 'A', playerId: null, points: 1, reasonCode: 'TEST_AWARD' });
         return !over.ok && over.error.code === 'POOL_EXCEEDED' && scoreboard(s).rounds[0].awarded === 10 ? true : 'pool was exceeded';
     });
     check('Undo: appends a reversal, restores the score, never reverses the same points twice', () => {
@@ -2534,36 +2535,7 @@ export function selfTest() {
             return 'a damaged setting did not fall back to 3D';
         return true;
     });
-    check('Games: Santa Says runs two heats and a final, pays seven and three once, and Undo takes a ruling back exactly', () => {
-        if (!engine)
-            return 'the games have not loaded';
-        let s = must(playTo(lockedNight(6)), { type: 'GAME_START', seed: 11 });
-        const heat = (x) => currentRound(x).play;
-        const out = (x) => run(x, { type: 'GAME_STEP', n: heat(x).n, input: { t: 'SANTA_OUT', playerId: heat(x).alive[0] ?? '' }, label: 'out' });
-        const first = out(s);
-        if (!first.ok)
-            return `the first ruling was refused: ${first.error.code}`;
-        const stale = run(first.state, { type: 'GAME_STEP', n: 0, input: { t: 'SANTA_OUT', playerId: heat(first.state).alive[0] ?? '' }, label: 'a second tap' });
-        if (!stale.ok || !stale.duplicate || heat(stale.state).alive.length !== heat(first.state).alive.length)
-            return 'a second tap on the same ruling counted';
-        const back = must(first.state, { type: 'UNDO' });
-        if (heat(back).alive.length !== heat(s).alive.length || heat(back).n !== 0)
-            return 'Undo did not put the contestant back';
-        s = first.state;
-        for (let guard = 0; !heat(s).done && guard < 40; guard++) {
-            const r = out(s);
-            if (!r.ok)
-                return `a ruling was refused: ${r.error.code}`;
-            s = r.state;
-        }
-        const row = scoreboard(s).rounds[0];
-        if (!heat(s).done || row.awarded !== POOL_PER_GAME || Math.max(row.A, row.B) !== 7)
-            return `Santa Says paid ${row.A} and ${row.B}`;
-        if (out(s).ok)
-            return 'a ruling was accepted after the final';
-        return ledgerViolations(s).length ? `ledger: ${ledgerViolations(s)[0]}` : true;
-    });
-    check('Games: all nine deal from a seed, the same seed deals the same game, and an older save is carried over or set aside, never guessed at', () => {
+    check('Games: all eight deal from a seed, the same seed deals the same game, and an older save is carried over or set aside, never guessed at', () => {
         if (!engine)
             return 'the games have not loaded';
         const s = playTo(lockedNight(8));
@@ -2585,12 +2557,12 @@ export function selfTest() {
         const moved = migrate(JSON.parse(JSON.stringify(old)));
         const up = moved.ok ? moved.value : null;
         if (!up || up.schemaVersion !== SCHEMA_VERSION || up.tiebreak !== null || up.rounds.length !== GAME_COUNT || !up.rounds.every((r, i) => r.play === null && r.gameType === GAME_ORDER[i]) || !validateState(up).ok)
-            return 'a save from before the first game did not carry over to nine games';
-        // The same night once a game had started cannot be continued under nine games.
+            return 'a save from before the first game did not carry over to eight games';
+        // The same night once a game had started cannot be continued under eight games.
         const started = JSON.parse(JSON.stringify(old));
         started.rounds[0].status = 'ACTIVE';
         const kept = migrate(started);
-        return kept.ok && validateState(kept.value).ok ? 'a six-game night already under way was accepted as a nine-game one' : true;
+        return kept.ok && validateState(kept.value).ok ? 'a six-game night already under way was accepted as an eight-game one' : true;
     });
     return rows;
 }

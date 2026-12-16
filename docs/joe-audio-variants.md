@@ -1,4 +1,4 @@
-# Grandfather Joe audio: file names the app understands (v18)
+# Grandfather Joe audio: file names the app understands (v19)
 
 For peet, who generates the clips. The app reads one file, `assets/audio/manifest.json`, and works everything out from the file names in it. There are no other fields to fill in.
 
@@ -67,7 +67,7 @@ Notes for recording pieces:
 
 - Record each piece so it can be followed by anything: end fixed pieces on the last word with the voice still up, and keep silence at both ends under a tenth of a second. The app plays the pieces back to back with no gap of its own.
 - A name clip is used in the middle and at the end of lines. One neutral take per contestant is enough; add `~2` for a livelier one if wanted.
-- Numbers are needed as words, `zero` to `ninety` covers every score in a 90-point night. Counts and points use the same clips.
+- Numbers are needed as words, `zero` to `eighty` covers every score in an 80-point night. Counts and points use the same clips.
 - Placeholders that count as names: `{nickname}`, `{entered_name}`, `{player_a}`, `{player_b}`, `{mvp_nickname}`, `{names}`. A list of names (`{names}`) is one value, so it only works in pieces if that exact list was recorded; leave those lines to the device voice.
 
 ## What to generate first, if anything
@@ -76,7 +76,7 @@ Nothing new is required: every line already has a clip or the device voice. In o
 
 1. `ENTRY-04__<nickname>.mp3` and `ENTRY-06__<nickname>.mp3` for the twelve contestants (the welcome at the scanner).
 2. `VAL__name__<nickname>.mp3` for the twelve, plus `.s1`/`.s2` pieces for the turn calls (`GAME4-LIVE-01`, `GAME6-LIVE-01`, `GAME9-LIVE-01`).
-3. `VAL__say__zero.mp3` to `VAL__say__ninety.mp3` and the pieces of `BOARD-02` and `FINALE-02` for the scores.
+3. `VAL__say__zero.mp3` to `VAL__say__eighty.mp3` and the pieces of `BOARD-02` and `FINALE-02` for the scores.
 
 ## How the app loads clips (so the timing is understood)
 
@@ -85,17 +85,19 @@ Nothing new is required: every line already has a clip or the device voice. In o
 - A clip that is still not ready 0.65 seconds after its line starts is skipped for that line and the device voice says it. The clip keeps loading and is used next time.
 - Nothing on screen waits for audio. The scan, the draft and the clocks keep their own time.
 
-## What to generate for v18
+## What to generate for v19 (eight games)
 
 `docs/elevenlabs-cues.json` has two lists made for this:
 
-- `generate_now`: 40 clips, each with its exact `text` and target `file`. These are the new lines and every line or variant whose words changed (Santa Says grab heats, Tic Tac Toe winner-only, Ball Roll, Chopstick Cup, Grab the Mic). A file of the same name is replaced.
-- `delete_files`: 12 clips on main that no line uses any more. Remove them from `assets/audio/` and from the manifest.
+- `generate_now`: 18 clips, each with its exact `text` and target `file`. 10 replace a clip whose words changed (seven game titles, which now count one to seven, and the three lines that say how many games and points there are: `INTRO-05`, `FINALE-01`, `APP-HUB-PLAN-01`) and 8 are new file names (the "up next" lines under their new game numbers). A file of the same name is replaced. The clips made for v18 (Tic Tac Toe, Ball Roll, Chopstick Cup, Grab the Mic) are right as they are and are not asked for again.
+- `delete_files`: 273 clips on main that no line uses any more: every `GAME1-` and `APP-SANTA-` clip of the game that was removed, and the old variants of other lines (the "up next" lines under the old game numbers among them). Remove them from `assets/audio/` and from the manifest.
 
-**Mark the manifest when they are in.** Thirty of the 40 replace clips that are on main with the old words. So that Joe never says an old rule, v18 does not play those thirty clips until the manifest says the new takes are there:
+**Cue ids did not move.** The eight games count one to eight on screen and in Joe's words, but their cue ids and clip names are the ones already recorded: `GAME2-` is Christmas Rock Paper Scissors through to `GAME9-` for Grab the Mic. Nothing has to be renamed.
+
+**Mark the manifest when they are in.** So that Joe never says an old rule or an old game number, v19 does not play any clip of the 10 reworded lines until the manifest says the new takes are there:
 
 ```json
-{ "words": "v18", "clips": ["OPEN-01.mp3", "..."] }
+{ "words": "v19", "clips": ["OPEN-01.mp3", "..."] }
 ```
 
-Without `"words": "v18"` those thirty lines are spoken by the device voice, with the right words. Everything else plays from Joe as before. So the order does not matter: push the code first or the audio first, the show is correct either way; it sounds best once the 40 clips and the `words` field are both in.
+Without `"words": "v19"` those 10 lines are spoken by the device voice, with the right words. Everything else plays from Joe as before. So the order does not matter: code first or audio first, the show is correct either way; it sounds best once the 18 clips and the `words` field are both in. The manifest on main says `"words": "v18"` today; change it to `"v19"` when the 18 are in. Clips left in `assets/audio/` that are on the delete list are never played; deleting them only saves space.

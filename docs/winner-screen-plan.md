@@ -23,7 +23,7 @@ Do NOT pre-make winner images for every possible outcome. Build ONE dynamic winn
 - Animation: CSS transforms/opacity only — staggered rise, confetti canvas burst, snow foreground, spotlight sweep, plaque flips. Reduced-motion mode: static podium, no confetti motion.
 - Announcer: script cues FINALE section, dynamic name/score lines via device voice or pre-generated variants, captions always.
 - Toggle: 3D/pixel art swap applies here too, same layout.
-- Tie after Grab the Mic (Game 9), or when the host ends the night early on a level score: sudden-death Mic word resolves first; winner screen never shows a tie.
+- Tie after Grab the Mic (Game 8), or when the host ends the night early on a level score: sudden-death Mic word resolves first; winner screen never shows a tie.
 - Photo Moment: one tap hides HUD/buttons, perfect TV screenshot of the winning team on the podium.
 
 ## Build steps

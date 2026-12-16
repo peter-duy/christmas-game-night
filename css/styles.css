@@ -587,9 +587,9 @@ button.pchip { box-sizing: content-box; background: none; border: 0; font: inher
 .choice--sell { --thick: var(--gold-edge); background: var(--g-gold); animation-delay: 0.7s; }
 .choice--win { background: var(--g-cream); animation-delay: 1.1s; }
 .stakes__total { font-size: calc(var(--fs-prompt) * 2.4); font-weight: 900; color: var(--gold); -webkit-text-stroke: calc(var(--line) * 2.6) var(--ink); paint-order: stroke fill; text-shadow: 0 0.03em 0 var(--ink), 0 0.06em 0 var(--ink), 0 0.09em 0 var(--ink), 0 0.12em 0 var(--ink), 0 0.26em 0.2em rgba(0, 0, 0, 0.6); animation: stamp-in 0.5s var(--spring) 0.4s both; }
-.stakes__games { display: grid; grid-template-columns: repeat(3, auto); gap: var(--gap); }
+.stakes__games { display: grid; grid-template-columns: repeat(4, auto); gap: var(--gap); }
 .stakes__games span { width: calc(5.2 * var(--u)); aspect-ratio: 1; background: var(--g-cream); border: var(--line) solid var(--ink); border-radius: 28%; animation: pop-in 0.4s var(--spring) both; }
-.stakes__games span:nth-child(n+2) { animation-delay: 0.08s; } .stakes__games span:nth-child(n+4) { animation-delay: 0.2s; } .stakes__games span:nth-child(n+6) { animation-delay: 0.32s; } .stakes__games span:nth-child(n+8) { animation-delay: 0.44s; } .stakes__games span:nth-child(9) { animation-delay: 0.6s; background: var(--gold); }
+.stakes__games span:nth-child(n+2) { animation-delay: 0.08s; } .stakes__games span:nth-child(n+4) { animation-delay: 0.2s; } .stakes__games span:nth-child(n+6) { animation-delay: 0.32s; } .stakes__games span:nth-child(8) { animation-delay: 0.5s; background: var(--gold); }
 .mystery { position: relative; display: grid; place-items: center; width: calc(20 * var(--u)); aspect-ratio: 0.8; color: var(--ink); --thick: var(--gold-edge); background: var(--g-gold); border: var(--line) solid var(--ink); border-radius: 12%; transform: rotate(-4deg); animation: stamp-in 0.5s var(--spring) both; }
 .mystery .ico { position: absolute; top: 8%; width: 30%; height: auto; aspect-ratio: 1; }
 .mystery span { font-size: calc(var(--fs-prompt) * 1.9); font-weight: 900; animation: wiggle 1.4s ease-in-out infinite; }
@@ -714,9 +714,8 @@ button.pchip { box-sizing: content-box; background: none; border: 0; font: inher
 .titlecard__s { font-size: min(var(--fs-btn), 8.5cqh); font-weight: 800; text-wrap: balance; }
 .titlecard .tags li { font-size: min(var(--fs-small), 6.4cqh); }
 
-/* Plates that say what is happening on the table. The command plate is the official signal in Santa Says. */
+/* Plates that say what is happening on the table. */
 .bigplate { max-width: 100%; padding: 0.16em 0.7em 0.24em; font-weight: 900; line-height: 1.04; text-align: center; text-wrap: balance; border: var(--line) solid var(--ink); border-radius: 0.5em; }
-.bigplate--cmd { white-space: nowrap; font-size: min(calc(var(--fs-prompt) * 0.66), 15.5cqh, calc(164cqw / var(--len, 20))); color: var(--ink); background: var(--g-cream); rotate: -1.5deg; animation: cmd-in 0.16s ease-out; }
 .bigplate--quiet { --thick: var(--board-lo); font-size: min(var(--fs-btn), 10cqh); color: var(--cream); background: var(--g-board); border-color: var(--cream); }
 @keyframes cmd-in { from { transform: scale(1.14); } }
 
@@ -737,19 +736,6 @@ button.pchip { box-sizing: content-box; background: none; border: 0; font: inher
 .token.is-miss { --thick: var(--board-lo); color: var(--cream-edge); background: var(--g-board); border-color: var(--cream-edge); }
 .token.is-miss::after { content: ""; position: absolute; left: -4%; right: -4%; top: 44%; height: 12%; background: var(--santa); border: 2px solid var(--ink); border-radius: 999px; rotate: -36deg; }
 
-/* Game 1. The three items on a snowy table; five sockets fill with the winner's mark. */
-.props { position: relative; display: flex; align-items: flex-end; justify-content: center; gap: calc(var(--gap) * 3.5); padding: 0 calc(var(--gap) * 5) calc(var(--ledge) * 1.9); }
-.props::before {
-  content: ""; position: absolute; z-index: -1; left: 0; right: 0; bottom: 0; height: 64%; border-radius: 50%; background: var(--g-ice); border: var(--line) solid var(--ink);
-  box-shadow: inset 0 calc(var(--line) * 1) 0 #fff, 0 calc(var(--ledge) * 1) 0 0 var(--ice-edge), 0 calc(var(--ledge) * 1) 0 var(--line) var(--ink), 0 calc(var(--ledge) * 2.8) calc(var(--ledge) * 2.2) rgba(0, 0, 0, 0.62);
-}
-.pips { display: flex; gap: var(--gap); }
-.pip { display: grid; place-items: center; width: calc(var(--tap) * 0.5); aspect-ratio: 1; font-size: var(--fs-small); font-weight: 900; color: var(--cream-edge); background: var(--board-lo); border: 2px solid var(--cream-edge); border-radius: 30%; box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.7); }
-.pip--A, .pip--B { border-color: var(--ink); box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.4), 0 3px 0 var(--ink), 0 5px 6px rgba(0, 0, 0, 0.5); }
-.pip--A { color: var(--cream); background: repeating-linear-gradient(135deg, var(--santa-deep) 0 5px, var(--santa) 5px 10px); }
-.pip--B { color: var(--ink); background: radial-gradient(circle, var(--grinch-deep) 0 24%, transparent 28%) 0 0 / 8px 8px, var(--grinch); }
-.pip .ico { width: 68%; height: 68%; }
-
 /* A contestant brought forward: large, with their own cone of light. */
 .hero { --chip: min(calc(14 * var(--u)), 50cqh); position: relative; display: grid; justify-items: center; flex: none; }
 .hero--big { --chip: min(calc(17 * var(--u)), 50cqh); }
@@ -759,7 +745,7 @@ button.pchip { box-sizing: content-box; background: none; border: 0; font: inher
 .hero.is-out::before { display: none; }
 .is-fresh .hero .pchip { animation: pop-in 0.5s var(--spring); }
 
-/* Game 2. Two contestants, a badge between them, two lamps each for throws won. */
+/* Rock Paper Scissors. Two contestants, a badge between them, two lamps each for throws won. */
 .tbl--vs { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: calc(var(--gap) * 3); }
 .vs__side { display: grid; justify-items: center; gap: calc(var(--gap) * 2); min-width: 0; }
 .vs__mid { display: grid; justify-items: center; gap: var(--gap); min-width: 0; }
@@ -772,7 +758,7 @@ button.pchip { box-sizing: content-box; background: none; border: 0; font: inher
 .is-fresh.tbl--vs .vs-badge { animation: stamp-in 0.4s var(--spring) 0.45s both; }
 .is-fresh.tbl--vs .hero .pchip { animation: none; }
 
-/* Game 3. Eight presents on a shelf. The lid carries the letter; what is inside shows only when the lid is off. */
+/* Match the Cup. Eight presents on a shelf. The lid carries the letter; what is inside shows only when the lid is off. */
 .tbl--cup { grid-template-rows: auto auto auto; gap: calc(var(--gap) * 1.2); }
 .tbl--santa { gap: min(calc(var(--gap) * 2.2), 5cqh); }
 .vault { position: relative; display: grid; grid-template-columns: repeat(8, auto); align-items: end; justify-content: center; gap: min(calc(var(--gap) * 2.4), 1.6cqw); padding: calc(var(--line) * 2) calc(var(--gap) * 3) calc(var(--ledge) * 2); }
@@ -816,14 +802,14 @@ button.pchip { box-sizing: content-box; background: none; border: 0; font: inher
 .tally__t--B { --thick: var(--grinch-edge); color: var(--ink); background: radial-gradient(circle, var(--grinch-deep) 0 22%, transparent 26%) 0 0 / 0.5em 0.5em, var(--g-green); }
 .tally__t--B .ico { color: var(--grinch-deep); }
 
-/* Games 4 and 5. The thrower on the left, the target on the right, and a strip of floor with the tape line between them. */
+/* Candy Cane Sniper and the lane tables. The thrower on the left, the target on the right, and a strip of floor with the tape line between them. */
 .tbl--lane, .tbl--mic, .tbl--sell { grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: calc(var(--gap) * 3); padding: 0 calc(var(--gap) * 3); }
 .tbl--lane::before { content: ""; position: absolute; z-index: -1; left: 4%; right: 4%; bottom: 0; height: 30%; clip-path: polygon(5% 0, 95% 0, 100% 100%, 0 100%); background: repeating-linear-gradient(90deg, rgba(255, 243, 214, 0.12) 0 3%, rgba(255, 243, 214, 0.04) 3% 6%), linear-gradient(180deg, #1c6a4e 0%, #0a2e22 100%); }
 .tbl--lane::after { content: ""; position: absolute; z-index: -1; left: 24%; bottom: 0; width: max(8px, 1.3%); height: 30%; background: repeating-linear-gradient(180deg, var(--santa) 0 0.5em, var(--cream) 0.5em 1em); border: 2px solid var(--ink); transform: skewX(-8deg); }
 .lane { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: center; gap: calc(var(--gap) * 1.6); min-width: 0; }
 .lane--prop { position: relative; grid-template-columns: none; grid-auto-flow: column; align-items: center; }
 .canes { display: flex; gap: calc(var(--gap) * 2.2); }
-/* Game 9, Grab the Mic. The word card is the whole show: face down until the singer is named, then the word at full size. */
+/* Grab the Mic. The word card is the whole show: face down until the singer is named, then the word at full size. */
 .tbl--mic { grid-template-columns: minmax(0, 1.5fr) auto minmax(0, 1fr); }
 .wordcard {
   position: relative; display: grid; place-items: center; width: min(100%, 46cqw); height: min(84%, 78cqh); padding: 0 0.3em; color: var(--cream); container-type: size;
@@ -881,7 +867,6 @@ button.pchip { box-sizing: content-box; background: none; border: 0; font: inher
 .pchip__flag { position: absolute; z-index: 2; left: 50%; top: 3%; translate: -50% -50%; rotate: -4deg; padding: 0.08em 0.5em 0.14em; font-size: max(9px, calc(var(--chip, 64px) * 0.17)); font-weight: 900; text-transform: uppercase; white-space: nowrap; color: var(--cream); background: var(--g-red); border: 2px solid var(--ink); border-radius: 0.4em; box-shadow: 0 2px 0 var(--ink); pointer-events: none; }
 .pchip__flag--gold { top: -5%; font-size: max(11px, calc(var(--chip, 64px) * 0.22)); color: var(--ink); background: var(--g-gold); animation: stamp-in-flat 0.4s var(--spring); }
 /* In the middle column the table is a reminder, not the stage: everything a size down. */
-.pick__mid .bigplate--cmd { white-space: normal; font-size: min(var(--fs-btn), 11.5cqh, 8.2cqw); rotate: 0deg; }
 .pick__mid .bigplate--quiet { font-size: min(var(--fs-name), 9cqh, 8cqw); }
 .pick__mid .props { gap: var(--gap); padding: 0 calc(var(--gap) * 1.5) calc(var(--ledge) * 1.6); }
 .pick__mid .token { --t: min(calc(5.6 * var(--u)), 24cqw, 24cqh); }
@@ -899,16 +884,9 @@ button.pchip { box-sizing: content-box; background: none; border: 0; font: inher
 .pick__mid .stamp { font-size: min(var(--fs-btn), 9cqw); margin-bottom: 0.9em; }
 
 /* --------------------------------------------------------------------------
-   Games 5 to 8 and the heats of Game 1. Games 5 to 8 are played for real in
-   the room, so their tables are host tables: whose turn, the clock, the
-   tally. Same enamel, ledges and shadows as the other tables: nothing flat.
+   The four games played for real in the room. Their tables are host tables,
+   because the game itself is in the room: whose turn, the clock, the tally. Same enamel, ledges and shadows as the other tables: nothing flat.
    -------------------------------------------------------------------------- */
-/* Santa Says: the heat on the floor. Every contestant is a button; a tap means out. */
-.tbl--heat { grid-template-rows: auto minmax(0, 1fr) auto; gap: min(calc(var(--gap) * 1.4), 3cqh); padding: 0 calc(var(--gap) * 2); }
-.heat { --chip: min(calc(12.5 * var(--u)), 36cqh, calc(84cqw / var(--n, 6))); --cgap: min(calc(var(--gap) * 2), 1.2cqw); display: flex; align-items: center; justify-content: center; gap: var(--cgap); min-width: 0; min-height: 0; }
-.heat .pchip:not(:disabled) { cursor: pointer; }
-.heat .pchip:not(:disabled):active .pchip__face { scale: 0.94; }
-.tbl--heat .tally { align-items: center; }
 
 /* Team Tic Tac Toe and Ball Roll: who is up on the left, the tally in the middle. No throwing lane painted behind. */
 .tbl--relay::before, .tbl--relay::after { display: none; }
@@ -1003,7 +981,7 @@ button.pchip.is-chosen .pchip__face { --ring: var(--gold); --ring-hi: var(--gold
 .d--card .d__text { font-size: max(14px, calc(13 * var(--du))); font-weight: 900; white-space: nowrap; }
 .d--card.is-open { color: var(--ink); background: var(--g-cream); }
 .d--card.is-gold { box-shadow: 0 0 0 calc(var(--line) * 1.1) var(--gold), 0 0 0 calc(var(--line) * 2.1) var(--ink), 0 calc(var(--ledge) * 1.8) calc(var(--ledge) * 1.6) rgba(0, 0, 0, 0.6); }
-/* Added with games 5 to 8, for the rules demos only. The grid and the lane are sized in the stage's own units, so marks and zones posed by number land on them at any screen shape. */
+/* Added with the four room games, for the rules demos only. The grid and the lane are sized in the stage's own units, so marks and zones posed by number land on them at any screen shape. */
 .d--grid { --g: min(62cqh, 30cqw); display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); gap: max(2px, calc(var(--g) * 0.02)); width: var(--g); height: var(--g); padding: max(2px, calc(var(--g) * 0.02)); border-radius: 8%; background: var(--ink); box-shadow: 0 0 0 var(--line) var(--gold), 0 calc(var(--ledge) * 0.8) 0 var(--line) var(--gold-edge), 0 calc(var(--ledge) * 0.8) 0 calc(var(--line) * 2) var(--ink), 0 calc(var(--ledge) * 2.2) calc(var(--ledge) * 2) rgba(0, 0, 0, 0.55); }
 .d__cell { display: grid; place-items: center; min-width: 0; min-height: 0; font-size: calc(var(--g) * 0.24); font-weight: 900; line-height: 1; color: var(--ink); background: var(--g-cream); border-radius: 12%; transition: background 0.25s ease-out; }
 .d__cell.is-x { color: var(--cream); background: repeating-linear-gradient(135deg, transparent 0 0.24em, rgba(255, 243, 214, 0.18) 0.24em 0.48em), var(--g-red); }
@@ -1275,7 +1253,6 @@ button.pchip.is-chosen .pchip__face { --ring: var(--gold); --ring-hi: var(--gold
   .tbl--sell .lane { grid-column: 1 / -1; grid-row: 2; }
   .tbl--sell .hero { --chip: min(calc(20 * var(--u)), 15cqh); }
   .tbl--sell .tring { width: min(calc(18 * var(--u)), 15cqh); }
-  .bigplate--cmd { rotate: 0deg; white-space: normal; max-width: 92%; font-size: min(calc(var(--fs-prompt) * 0.66), 8cqh, 7cqw); }
   .recap .resultcard__pts { font-size: min(calc(var(--fs-prompt) * 0.9), 9cqh); }
   .recap .finale__score { margin-top: 0; }
   .recap__list, .recap__list[data-many="1"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -1304,8 +1281,8 @@ button.pchip.is-chosen .pchip__face { --ring: var(--gold); --ring-hi: var(--gold
 .app.rm .pill__score.is-bump { animation-name: rm-fade !important; }
 .app.rm .titlecard.is-fresh, .app.rm .is-fresh .hero .pchip, .app.rm .is-fresh.tbl--vs .vs__side, .app.rm .is-fresh.tbl--vs .vs-badge, .app.rm .gbox.is-new .gbox__lid, .app.rm .gbox.is-new .ico,
 .app.rm .is-fresh .resultcard, .app.rm .finale > .finale__score .resultcard, .app.rm .pick.is-fresh .team, .app.rm .pchip__flag--gold, .app.rm .brow.is-in, .app.rm .finale[data-step="winner"] .podium__banner, .app.rm .tring.is-out { animation-name: rm-fade !important; }
-/* The command plate is the start signal in Santa Says and the word card in Grab the Mic: with motion reduced they simply appear. */
-.app.rm .token.is-target, .app.rm .token.is-target::after, .app.rm .bigplate--cmd, .app.rm .is-fresh .wordcard.is-up { animation: none !important; }
+/* The word card in Grab the Mic: with motion reduced they simply appear. */
+.app.rm .token.is-target, .app.rm .token.is-target::after, .app.rm .is-fresh .wordcard.is-up { animation: none !important; }
 /* The rules demo becomes static frames: each pose appears in place, nothing travels. */
 .app.rm .d, .app.rm .d__hand, .app.rm .d__body, .app.rm .d__text, .app.rm .gbox, .app.rm .gbox__lid { transition-property: opacity !important; }
 .app.rm .bar { animation: none !important; transform: scaleY(var(--to)); }
@@ -1438,13 +1415,13 @@ body:has(#confirm:not([hidden])) #ciReplay, body:has(#hostMenu:not([hidden])) #c
 /* ---- v18: one avatar layer at a time, registered exactly -------------------------------------------------------
    A face shows its standing sprite, or (no sprite sheet) its rendering, or (no picture at all) its initials. The
    sprite sheet main.ts hands over is regular: three equal frames with the feet on one spot, so a frame change
-   never moves the body. While a sheet is still being prepared the face waits on its initials, not on a rendering
-   that would be swapped out a moment later. */
+   never moves the body. Until a sheet is ready the face shows its rendering; the initials are only seen for a
+   contestant with no picture at all. */
 .pchip__face > img, .scanner__face > img { opacity: 1; }
 .is-spriting > img, .is-spriting > video { opacity: 0 !important; }
+.is-spriting > .pchip__mono, .has-pic > .pchip__mono { opacity: 0; }
 .sprite { background-position: 0 0; background-size: 300% 100%; transform: translateZ(0); }
 /* The scanner's placeholder figure steps aside for the contestant, so the two are never seen through each other. */
-.scanner__ghost { transition: opacity 0.25s ease-out; }
 .scanner[data-state="match"] .scanner__ghost { opacity: 0; }
 /* The lineup's idle bob belongs to the sprite, not the chip: on the chip it replaced the pop-in and the wiggle. */
 .lineup .pchip { animation: chip-bob 1.6s ease-in-out infinite alternate; }
@@ -1453,7 +1430,13 @@ body:has(#confirm:not([hidden])) #ciReplay, body:has(#hostMenu:not([hidden])) #c
 /* The bob moves the whole chip (picture, number and name together) with its own property, so it adds to the
    pop-in and the wiggle instead of replacing them. */
 @keyframes chip-bob { from { translate: 0 0; } to { translate: 0 -6px; } }
-/* A card in flight holds its pose and moves as one piece. */
-.fly .sprite { animation-play-state: paused; }
+/* A card in flight holds its pose and moves as one piece. The delegation card flies where it is, inside the
+   middle column, which is lifted above both team plates while a card is on its way. */
+.fly .sprite, .is-flight .sprite { animation-play-state: paused; }
+/* The card has its own layer from the moment it appears, and the middle column is above the plates for the whole
+   ceremony, so lift-off changes nothing but the card's position: no repaint, no hitch on the first frame. */
+.draft-card .pchip { position: relative; z-index: 6; will-change: transform; }
+.pchip.is-flight { pointer-events: none; }
+.screen--draft[data-step="ceremony"] .draft-mid, .draft-mid.is-dealing { z-index: 6; }
 .fly.pchip { perspective: none; }
 .app.rm .sprite { animation: none !important; }

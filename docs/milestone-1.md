@@ -1,6 +1,6 @@
 # The North Pole Games: Milestone 1 handoff
 
-> **Historical record.** This is the handoff note for the build as it stood on the date below, when the show had six games and 60 points. It is kept as written. The show is now nine games and 90 points, and Christmas Touchdowns, which this note still describes, has been removed: see [`milestone-3.md`](milestone-3.md) for the current state, [`materials-and-setup.md`](materials-and-setup.md) for the props, and [`announcer-script.md`](announcer-script.md) for the script.
+> **Historical record.** This is the handoff note for the build as it stood on the date below, when the show had six games and 60 points. It is kept as written. The show is now eight games and 80 points. Two of the six games this note covered have since been removed: Christmas Touchdowns, which this note still describes, and the opening game, whose lines were taken out of this note on Dec 16, 2026: see [`milestone-3.md`](milestone-3.md) for the current state, [`materials-and-setup.md`](materials-and-setup.md) for the props, and [`announcer-script.md`](announcer-script.md) for the script.
 
 Built Dec 14, 2026 for review. Milestone 1 only: opening, contestant entry, host Ready code, countdown, opening speech, team delegation, scoreboard, point tracker, host controls. No game is playable yet.
 
@@ -80,7 +80,7 @@ The switch: hold the hat, tap 3D or Pixel. The menu closes and every rendering o
 | Scoreboard | `page-07-scoreboard.webp` | `backdrop-08-scoreboard.webp` |
 | Sell offer | `page-08-sell-offer.webp` | `backdrop-08-…` |
 | Team swap | `page-09-team-swap.webp` | `backdrop-08-…` |
-| Games 1 to 6 | `page-10-santa-says.webp` … `page-15-grab-the-mic.webp` | `backdrop-02-…` to `backdrop-07-…` |
+| Games 1 to 6 | `page-10-….webp` to `page-15-grab-the-mic.webp` | `backdrop-02-…` to `backdrop-07-…` |
 | Winner podium | `page-16-winner-podium.webp` | `backdrop-09-final-winner.webp` |
 
 All under `assets/backdrops/`. The `page-NN-…` names are placeholders of mine. `docs/backdrop-art-direction-v2.md` was not in the public repo when this was built; when it is, change the names in that one table.

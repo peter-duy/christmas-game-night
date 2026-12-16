@@ -54,7 +54,7 @@ export const SCRIPT = {
     "INTRO-02": "We will start the night by identifying all of you contestants. You will be delegated to either Team Grinch or Team Santa!",
     "INTRO-03": "Throughout the games, you will be swapping between teammates creating challenges for yourself.",
     "INTRO-04": "Leaderboards will be shown and contestants can choose to sell their games for the betterment of their teams or try to win it all.",
-    "INTRO-05": "Nine games. Ninety points. Ten points in every game. Nobody runs away with this night.",
+    "INTRO-05": "Eight games. Eighty points. Ten points in every game. Nobody runs away with this night.",
     "INTRO-06": "And one of you will be named Most Valuable Player. Yes, we're keeping receipts.",
     "INTRO-07": "Now… the delegation. When your name is called, your team is chosen. No appeals. Santa has spoken.",
     "INTRO-08": "{nickname}… Team Santa!",
@@ -70,7 +70,7 @@ export const SCRIPT = {
     "APP-DRAFT-UNLOCK-01": "Teams unlocked. Somebody had second thoughts.",
     "APP-HUB-NEXT-01": "Up next, game {game_number_words}: {game_title}. Ten points on the table.",
     "APP-HUB-SUPPLIES-01": "You will need {supplies}.",
-    "APP-HUB-PLAN-01": "Remember: a sell offer before every game from two to nine, and a swap after games two and four.",
+    "APP-HUB-PLAN-01": "Remember: a sell offer before every game from two to eight, and a swap after games two and four.",
     "BOARD-01": "To the leaderboard. Let's see who's thriving… and who's plotting.",
     "BOARD-02": "Team Santa, {santa_points_words}. Team Grinch, {grinch_points_words}.",
     "BOARD-03": "Team Santa leads. Enjoy it. The Grinch is patient.",
@@ -100,36 +100,7 @@ export const SCRIPT = {
     "APP-ROUND-SOLD-01": "{nickname} watches from the side. Team {team} holds four. Team {other_team} plays for six.",
     "APP-RULES-READY-01": "Host, tap Begin when the room is ready.",
     "APP-ROUND-POINTS-01": "Team Santa takes {santa_game_points_words}. Team Grinch takes {grinch_game_points_words}.",
-    "GAME1-TITLE-01": "Game one. Santa Says.",
-    "GAME1-SETUP-01": "Small items in the middle of the floor. One fewer than the players in the heat. Somebody will come up empty.",
-    "GAME1-POS-01": "Heats are head to head. Up to four from Team Santa and the same number from Team Grinch, in a ring around the items.",
-    "GAME1-RULES-01": "Santa will give commands. Move only when Santa says.",
-    "GAME1-RULES-02": "But if Santa doesn't say it… freeze. That was a trap. There will be many.",
-    "GAME1-RULES-03": "When Santa says grab, grab an item. Come up empty, or move on a trap, and you are out.",
-    "GAME1-RULES-04": "Last one holding an item wins the heat. Everyone plays. If the heats split, the two winners meet in a final.",
-    "GAME1-SCORE-01": "The winning team takes seven points. The other team takes three. Ten points on the table.",
-    "GAME1-READY-01": "Hands on heads. Eyes on Santa. Trust no one.",
-    "GAME1-COUNT-01": "Ready… begin!",
-    "GAME1-HEAT-01": "Next heat. Players on screen, to the floor. Items in the middle. Hands off until Santa says.",
-    "GAME1-HEAT-02": "{nickname} stands alone for Team {team}, and goes straight through.",
-    "APP-SANTA-HOST-01": "Host, tap anyone who is out. The commands will not wait.",
-    "GAME1-GRAB-01": "Santa says… grab!",
-    "GAME1-GRAB-02": "Grab!",
-    "APP-SANTA-GRAB-01": "Hands up! Host, tap whoever came up empty, and take one item away.",
-    "GAME1-LIVE-01": "Santa says… hands on heads.",
-    "GAME1-LIVE-02": "Santa says… touch your nose.",
-    "GAME1-LIVE-03": "Santa says… hands in the air.",
-    "GAME1-LIVE-04": "Santa says… clap twice.",
-    "APP-SANTA-SAYS-01": "Santa says… {command}.",
-    "APP-SANTA-TRAP-01": "{command}.",
-    "GAME1-OUT-01": "{nickname} is out! {count_words} still standing.",
-    "GAME1-HEAT-03": "{nickname} wins the heat for Team {team}! Take a bow. Then stay warm.",
-    "GAME1-FINAL-01": "The final. {player_a} against {player_b}. One of you is about to disappoint an entire team.",
-    "GAME1-FINAL-02": "{nickname} wins Santa Says! Seven points to Team {team}!",
-    "APP-SANTA-PAUSE-01": "The floor holds. Host, run the commands when everyone is set.",
-    "GAME1-END-01": "That's Santa Says. Obedience tested. Reflexes exposed.",
-    "GAME1-END-02": "Team Santa takes {santa_game_points_words}. Team Grinch takes {grinch_game_points_words}.",
-    "GAME2-TITLE-01": "Game two. Christmas Rock Paper Scissors.",
+    "GAME2-TITLE-01": "Game one. Christmas Rock Paper Scissors.",
     "GAME2-SETUP-01": "A single-elimination bracket. Win, and advance. Lose, and judge everyone else.",
     "GAME2-RULES-01": "Santa is a fist. Jolly. Immovable.",
     "GAME2-RULES-02": "Reindeer is an open hand, fingers spread. Antlers up.",
@@ -151,7 +122,7 @@ export const SCRIPT = {
     "GAME2-LIVE-04": "The final. Two contestants. One champion. Hands ready.",
     "GAME2-END-01": "Champion! {nickname} rules the bracket!",
     "GAME2-END-02": "Five to the champion's team, three to the runner-up, one to each semifinalist. Leaderboard, please.",
-    "GAME3-TITLE-01": "Game three. Match the Cup.",
+    "GAME3-TITLE-01": "Game two. Match the Cup.",
     "GAME3-SETUP-01": "Eight boxes. A through H. Inside: two candy canes, two ornaments, two cups, two gifts. In pairs. Hidden.",
     "GAME3-RULES-01": "Teams take turns. Pick two boxes. Find a matching pair, and score.",
     "GAME3-RULES-02": "No match? The boxes close. And everyone pretends they'll remember.",
@@ -172,7 +143,7 @@ export const SCRIPT = {
     "APP-CUP-CALL-01": "Who called that pair? Host, tap the mastermind.",
     "APP-CUP-PAIR-01": "It is a match! A pair for Team {team}.",
     "APP-CUP-TIE-01": "Two pairs each, so the bonus is split. Five points apiece. Leaderboard, reveal yourselves.",
-    "GAME4-TITLE-01": "Game four. Candy Cane Sniper.",
+    "GAME4-TITLE-01": "Game three. Candy Cane Sniper.",
     "GAME4-SETUP-01": "One throwing line. One bucket. Mini candy canes. Six feet of destiny.",
     "GAME4-POS-01": "Everyone throws. Three canes each. Teams alternate, snake order.",
     "GAME4-RULES-01": "Underhand toss. It has to land in, and stay in. Bounce-ins count.",
@@ -191,7 +162,7 @@ export const SCRIPT = {
     "GAME4-END-02": "By hit rate: Team Santa {santa_game_points_words}, Team Grinch {grinch_game_points_words}.",
     "GAME4-END-03": "Nobody hit a thing. Five points each. Santa is stunned.",
     "APP-SNIPE-AGAIN-01": "Foot over the line again, {nickname}. That one is a miss.",
-    "GAME5-TITLE-01": "Game five. Team Tic Tac Toe.",
+    "GAME5-TITLE-01": "Game four. Team Tic Tac Toe.",
     "GAME5-SETUP-01": "A real grid, taped on the floor. Three by three. Team Santa plays X. Team Grinch plays O.",
     "GAME5-POS-01": "Each team lines up at the table. One cup, standing on the edge.",
     "GAME5-RULES-01": "On your turn, flip the cup. One try. It has to land upside down.",
@@ -206,7 +177,7 @@ export const SCRIPT = {
     "GAME5-END-01": "That's Team Tic Tac Toe. Three in a row has never been this stressful.",
     "GAME5-END-02": "Team {team} wins it. Seven points.",
     "GAME5-END-03": "A draw. Five points each.",
-    "GAME6-TITLE-01": "Game six. Ball Roll.",
+    "GAME6-TITLE-01": "Game five. Ball Roll.",
     "GAME6-SETUP-01": "One table. Three zones taped at the far end. One point, two points, and at the very edge, three.",
     "GAME6-POS-01": "Roller at the near end. One ball. One roll. Everyone gets a turn.",
     "GAME6-RULES-01": "Roll the ball along the table. Where it stops is what you score.",
@@ -223,7 +194,7 @@ export const SCRIPT = {
     "GAME6-END-01": "That's Ball Roll. Physics remains undefeated.",
     "GAME6-END-02": "Team Santa averages {santa_average_words} a roll. Team Grinch, {grinch_average_words}.",
     "GAME6-END-03": "Nobody scored a single point. Five each, and we never speak of this again.",
-    "GAME7-TITLE-01": "Game seven. Chopstick Cup.",
+    "GAME7-TITLE-01": "Game six. Chopstick Cup.",
     "GAME7-SETUP-01": "Two cups. One pile of small items in the middle. Host's choice. Marshmallows are traditional.",
     "GAME7-POS-01": "One player from each team at the table. One pair of chopsticks each. No fingers. No thumbs.",
     "GAME7-RULES-01": "You have fifteen seconds. Pick items up with your chopsticks and drop them into your team's cup.",
@@ -244,7 +215,7 @@ export const SCRIPT = {
     "GAME7-RESULT-02": "Team Santa, {santa_count_words} in all. Team Grinch, {grinch_count_words}.",
     "GAME7-END-01": "That's Chopstick Cup. Fine motor skills: deeply underrated.",
     "GAME7-END-02": "Nothing in either cup. Remarkable. Five points each.",
-    "GAME8-TITLE-01": "Game eight. Wrap a Teammate.",
+    "GAME8-TITLE-01": "Game seven. Wrap a Teammate.",
     "GAME8-SETUP-01": "Each team gets wrapping paper and tape. And one teammate brave enough to become a gift.",
     "GAME8-POS-01": "Choose who gets wrapped. They stand still. Everyone else on the team wraps.",
     "GAME8-RULES-01": "You have two minutes. The whole team wraps at once. Neat, festive, and covered from the shoulders down.",
@@ -287,7 +258,7 @@ export const SCRIPT = {
     "GAME9-END-01": "That's Grab the Mic. Voices cracked. Legends made.",
     "GAME9-END-02": "Team Santa landed {santa_count_words}. Team Grinch landed {grinch_count_words}.",
     "GAME9-END-03": "Not one song landed. Five points each. Silence wins.",
-    "FINALE-01": "Contestants. Nine games are done. The leaderboard has spoken.",
+    "FINALE-01": "Contestants. Eight games are done. The leaderboard has spoken.",
     "APP-END-01": "The host has called time. {games_played} played. The leaderboard has spoken.",
     "FINALE-02": "Final score. Team Santa, {santa_points_words}. Team Grinch, {grinch_points_words}.",
     "FINALE-03": "We are tied. Of course we are. One sudden-death word decides the North Pole Games.",
@@ -327,7 +298,7 @@ export const SCRIPT = {
 };
 /* <cues:end> */
 /**
- * Lines that are not in the script file. There are none: since the nine-game script was finalized, every line the
+ * Lines that are not in the script file. There are none: since the script was finalized, every line the
  * show speaks (the APP- host prompts included) lives in docs/elevenlabs-lines.txt and reaches SCRIPT above through
  * docs/build-cues.mjs. This stays as the place for a line added in a hurry; adopt it into the script file after.
  */
@@ -962,6 +933,7 @@ export class BeatRunner {
             if (!(await this.gate(gen)))
                 return;
             this.onBeat?.(seq.id, i);
+            const began = this.clock.now();
             beat.enter?.({ instant: false });
             if (beat.sfx)
                 this.director.playSfx(beat.sfx);
@@ -992,6 +964,8 @@ export class BeatRunner {
                 }
             }
             let owed = (beat.waitMs ?? 0) + (beat.holdMs ?? 0);
+            if (beat.minMs !== undefined)
+                owed = Math.max(owed, beat.minMs - (this.clock.now() - began) * this.speed);
             while (owed > 0) {
                 if (!(await this.gate(gen)))
                     return;
@@ -1156,13 +1130,16 @@ export function createWebSpeechDriver() {
 }
 /** Where recorded announcer clips live. docs/announcer-script.md says audio/; the repo layout keeps media under assets/. */
 export const VOICE_CLIP_BASE = 'assets/audio/';
-/** The wording version of the script. A manifest that carries "words": "v18" has clips for these words. */
-export const CLIP_WORDS = 'v18';
+/** The wording version of the script. A manifest that carries "words": "v19" has clips for these words. */
+export const CLIP_WORDS = 'v19';
 /**
- * Clips that exist on main with the words of an earlier script. Until the manifest is marked "words": "v18"
- * the app leaves them alone and the device voice says those lines with the right words.
+ * Lines whose words have changed since the clips on main were recorded. Every clip of such a line (the line itself,
+ * its value variants, its takes, its pieces) is left alone until the manifest is marked "words": "v19"; the
+ * device voice says those lines with the right words meanwhile.
  */
-export const REWORDED_CLIPS = new Set(["app-ttt-host-01", "game1-pos-01", "game1-rules-03", "game1-rules-04", "game1-score-01", "game1-setup-01", "game5-end-02__grinch", "game5-end-02__santa", "game5-end-03", "game5-rules-04", "game5-score-01", "game6-end-01", "game6-title-01", "game7-end-01", "game7-end-02", "game7-pen-01", "game7-pos-01", "game7-ready-01", "game7-result-01", "game7-rules-01", "game7-rules-02", "game7-setup-01", "game7-title-01", "game9-end-03", "game9-live-02", "game9-pen-01", "game9-result-05", "game9-rules-01", "game9-rules-02", "game9-score-01"]);
+export const REWORDED_CUES = new Set(["app-hub-plan-01", "finale-01", "game2-title-01", "game3-title-01", "game4-title-01", "game5-title-01", "game6-title-01", "game7-title-01", "game8-title-01", "intro-05"]);
+/** The cue a clip key belongs to: "game7-live-01__one_kev_ethan" belongs to "game7-live-01". */
+export const cueOfClip = (key) => /^[a-z0-9-]*/.exec(key.toLowerCase())[0];
 /** How much decoded voice the phone keeps at once, in seconds of audio (about 0.2 MB a second). */
 export const CLIP_CACHE_SECONDS = 200;
 /** How long a line waits for a clip that is not decoded yet before the device voice takes it. */
@@ -1631,13 +1608,13 @@ export function createBrowserAudio(settings, hooks) {
                 clipKeys.clear();
                 clipFiles.clear();
                 // Clips recorded before the words of their line changed must not be played: Joe would say the old rule.
-                // Once the new takes are in, the manifest says so with "words": "v18" and they are used again.
+                // Once the new takes are in, the manifest says so with "words": "v19" and they are used again.
                 const current = m.words === CLIP_WORDS;
                 if (Array.isArray(m.clips))
                     for (const k of m.clips)
                         if (typeof k === 'string') {
                             const key = k.toLowerCase().replace(/\.mp3$/, '');
-                            if (!current && REWORDED_CLIPS.has(key))
+                            if (!current && REWORDED_CUES.has(cueOfClip(key)))
                                 continue;
                             clipKeys.add(key);
                             clipFiles.set(key, /\.mp3$/i.test(k) ? k : `${k}.mp3`);

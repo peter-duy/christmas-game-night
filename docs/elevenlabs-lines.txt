@@ -1,19 +1,19 @@
-THE NORTH POLE GAMES — ELEVENLABS LINES (FINAL, NINE GAMES)
-The complete recording list for the narrator. Voice: Grandfather Joe. 303 lines: 223 fixed lines to record once, and 80 lines with {placeholders}.
+THE NORTH POLE GAMES — ELEVENLABS LINES (FINAL, EIGHT GAMES)
+The complete recording list for the narrator. Voice: Grandfather Joe. 274 lines: 202 fixed lines to record once, and 72 lines with {placeholders}.
 Generate one voiceover per cue block. Save each as assets/audio/<CUE-ID>.mp3 (for example assets/audio/INTRO-05.mp3) and add the file name to assets/audio/manifest.json: {"clips":["OPEN-01.mp3","INTRO-05.mp3"]}. A line that has no clip is spoken by the phone's own voice, so the show never goes silent.
 
 VOICE DIRECTION: Warm, playful, mischievous TV narrator. Big smile, game-show energy, betrayal-teasing grin. Short punchy lines. Honor ellipses as dramatic pauses. Land 'betrayal', team names, and point reveals. Never flat, never rushed. The two safety lines in Game 8 (GAME8-SAFE-01, GAME8-SAFE-02) are the exception: slower, clear, no joke in the voice.
 RECOMMENDED SETTINGS: Eleven Multilingual v2 or Turbo v2.5 for speed; Stability 35-45 (expressive), Similarity 75-85, Style exaggeration 30-50, Speaker boost on, Speed ~1.0. Generate 2-3 takes for INTRO and FINALE cues and pick the most mischievous.
-PLACEHOLDERS in {braces} are filled by the app at runtime. A line with a placeholder is pre-recorded per variant, saved as <CUE-ID>__<values>.mp3 with the values in lowercase and joined by underscores (for example GAME5-RESULT-01__santa.mp3). Lines whose placeholders only ever take a value from a short fixed list (the two team names, the ten Santa Says commands, the nine game titles and their supplies, the eight box letters) have every variant written out in docs/elevenlabs-cues.json. Lines that carry a contestant's name or a number are left to the phone's voice.
+PLACEHOLDERS in {braces} are filled by the app at runtime. A line with a placeholder is pre-recorded per variant, saved as <CUE-ID>__<values>.mp3 with the values in lowercase and joined by underscores (for example GAME5-RESULT-01__santa.mp3). Lines whose placeholders only ever take a value from a short fixed list (the two team names, the eight game titles and their supplies, the eight box letters) have every variant written out in docs/elevenlabs-cues.json. Lines that carry a contestant's name or a number are left to the phone's voice.
 CAPTIONS: every line below is also the on-screen subtitle, word for word. To change a line, change it here and run: node docs/build-cues.mjs
 CUE IDS are stable: an id never changes meaning. Ids that start with APP- are the host prompts and connecting lines the app needs; they are part of the script and are recorded like any other.
 NAMES: the app asks each contestant for a name, never for a last name (ENTRY-02 and ENTRY-08 say "name", not "full name"). Arwen is listed, shown and spoken as Arwen only. No line in this script contains a contestant's name; names reach the script through {nickname} and are spoken by the phone's voice.
 SECTION TITLES start with # and are not recorded.
-RECORDED: 293 Grandfather Joe clips are in assets/audio on main. docs/elevenlabs-cues.json says, clip by clip, which of them are still right, which must be generated again because the words changed (v18), which are new, and which files to delete.
+RECORDED: 1353 Grandfather Joe clips are in assets/audio on main. docs/elevenlabs-cues.json says, clip by clip, which of them are still right, which must be generated again because the words changed (v19), which are new, and which files to delete.
 IN THE SCRIPT BUT NOT SPOKEN BY ANY SCREEN TODAY, record last or skip: OPEN-03 (the opening no longer says the betrayal line twice), SWAP-02, FINALE-12, FINALE-13, SYS-02, SYS-03, SYS-04, SYS-07, SYS-08. They belong to features that are not built (play again and reshuffle, freeze rulings, late joiners and dropouts). Every other line below is spoken by the app.
-REMOVED, no longer in the show, do not record and delete any take already made: every line of Christmas Touchdowns (the game was removed; on the six-game list its ids were GAME5-TITLE-01 to GAME5-END-03, plus APP-TD-ENTER-01, APP-TD-FAR-01, APP-TD-ZERO-01, APP-TD-AVERAGE-01); the old Santa Says grab lines GAME1-PEN-01, GAME1-LIVE-05 to GAME1-LIVE-08, GAME1-RESULT-01 to GAME1-RESULT-05; the old Grab the Mic lines under GAME6-; APP-SANTA-FAKE-01, APP-SANTA-NEXT-01, APP-SANTA-WHO-01, APP-SANTA-FLAG-01, APP-SANTA-MERCY-01, APP-MIC-RIGHT-01, APP-MIC-STOLEN-01, APP-MIC-TIME-01, APP-MIC-SLOW-01.
-V18 CHANGES: Santa Says is played in grab heats (new: GAME1-GRAB-01, GAME1-GRAB-02, APP-SANTA-GRAB-01). Team Tic Tac Toe is winner-only (deleted: GAME5-RULES-05, GAME5-LIVE-01 to GAME5-LIVE-04, GAME5-RESULT-03). Ping Pong Roll is now Ball Roll and Cup Hands is now Chopstick Cup (same ids, new words). Grab the Mic gives ten seconds to think and asks for three words of any song (new: GAME9-LIVE-04). The ids GAME5- belong to Team Tic Tac Toe and GAME6- to Ball Roll; Grab the Mic is GAME9-.
-FOR THE API: docs/elevenlabs-cues.json has every line as one record: id, exact text, status (new / re-record / unchanged, against the list and the clips on main), and the exact text and target file name of every clip. Its generate_now list is exactly what to generate for v18, and its delete_files list is what to remove. It also lists the removed ids, which must never be generated. It is made from this file and the suite checks the two agree. No key belongs in either file.
+REMOVED, no longer in the show, do not record and delete any take already made: every line of Christmas Touchdowns (the game was removed; on the six-game list its ids were GAME5-TITLE-01 to GAME5-END-03, plus APP-TD-ENTER-01, APP-TD-FAR-01, APP-TD-ZERO-01, APP-TD-AVERAGE-01); every GAME1- line and every APP-SANTA- line (that game was removed on Dec 16, 2026); the old Grab the Mic lines under GAME6-; APP-MIC-RIGHT-01, APP-MIC-STOLEN-01, APP-MIC-TIME-01, APP-MIC-SLOW-01.
+V19 CHANGES: the show is eight games and eighty points. The game that used the GAME1- and APP-SANTA- ids is removed, with every one of its lines. The other games keep their cue ids exactly as they were (GAME2- is still Rock Paper Scissors, GAME9- is still Grab the Mic): the id is a fixed name, not the game's position. Only the words that count games changed: the seven game titles, INTRO-05, FINALE-01, APP-HUB-PLAN-01 and the up-next lines. V18 changes still apply: Tic Tac Toe is winner-only, Ping Pong Roll is Ball Roll, Cup Hands is Chopstick Cup, Grab the Mic gives ten seconds to think and asks for three words of any song.
+FOR THE API: docs/elevenlabs-cues.json has every line as one record: id, exact text, status (new / re-record / unchanged, against the list and the clips on main), and the exact text and target file name of every clip. Its generate_now list is exactly what to generate for v19, and its delete_files list is what to remove. It also lists the removed ids, which must never be generated. It is made from this file and the suite checks the two agree. No key belongs in either file.
 
 # 0. OPENING SCREEN
 
@@ -123,7 +123,7 @@ INTRO-04
 Leaderboards will be shown and contestants can choose to sell their games for the betterment of their teams or try to win it all.
 
 INTRO-05
-Nine games. Ninety points. Ten points in every game. Nobody runs away with this night.
+Eight games. Eighty points. Ten points in every game. Nobody runs away with this night.
 
 INTRO-06
 And one of you will be named Most Valuable Player. Yes, we're keeping receipts.
@@ -173,7 +173,7 @@ APP-HUB-SUPPLIES-01
 You will need {supplies}.
 
 APP-HUB-PLAN-01
-Remember: a sell offer before every game from two to nine, and a swap after games two and four.
+Remember: a sell offer before every game from two to eight, and a swap after games two and four.
 
 BOARD-01
 To the leaderboard. Let's see who's thriving… and who's plotting.
@@ -262,99 +262,10 @@ Host, tap Begin when the room is ready.
 APP-ROUND-POINTS-01
 Team Santa takes {santa_game_points_words}. Team Grinch takes {grinch_game_points_words}.
 
-# 5. GAME 1: SANTA SAYS (head-to-head grab heats, up to four a side; winning team 7, other team 3)
-
-GAME1-TITLE-01
-Game one. Santa Says.
-
-GAME1-SETUP-01
-Small items in the middle of the floor. One fewer than the players in the heat. Somebody will come up empty.
-
-GAME1-POS-01
-Heats are head to head. Up to four from Team Santa and the same number from Team Grinch, in a ring around the items.
-
-GAME1-RULES-01
-Santa will give commands. Move only when Santa says.
-
-GAME1-RULES-02
-But if Santa doesn't say it… freeze. That was a trap. There will be many.
-
-GAME1-RULES-03
-When Santa says grab, grab an item. Come up empty, or move on a trap, and you are out.
-
-GAME1-RULES-04
-Last one holding an item wins the heat. Everyone plays. If the heats split, the two winners meet in a final.
-
-GAME1-SCORE-01
-The winning team takes seven points. The other team takes three. Ten points on the table.
-
-GAME1-READY-01
-Hands on heads. Eyes on Santa. Trust no one.
-
-GAME1-COUNT-01
-Ready… begin!
-
-GAME1-HEAT-01
-Next heat. Players on screen, to the floor. Items in the middle. Hands off until Santa says.
-
-GAME1-HEAT-02
-{nickname} stands alone for Team {team}, and goes straight through.
-
-APP-SANTA-HOST-01
-Host, tap anyone who is out. The commands will not wait.
-
-GAME1-GRAB-01
-Santa says… grab!
-
-GAME1-GRAB-02
-Grab!
-
-APP-SANTA-GRAB-01
-Hands up! Host, tap whoever came up empty, and take one item away.
-
-GAME1-LIVE-01
-Santa says… hands on heads.
-
-GAME1-LIVE-02
-Santa says… touch your nose.
-
-GAME1-LIVE-03
-Santa says… hands in the air.
-
-GAME1-LIVE-04
-Santa says… clap twice.
-
-APP-SANTA-SAYS-01
-Santa says… {command}.
-
-APP-SANTA-TRAP-01
-{command}.
-
-GAME1-OUT-01
-{nickname} is out! {count_words} still standing.
-
-GAME1-HEAT-03
-{nickname} wins the heat for Team {team}! Take a bow. Then stay warm.
-
-GAME1-FINAL-01
-The final. {player_a} against {player_b}. One of you is about to disappoint an entire team.
-
-GAME1-FINAL-02
-{nickname} wins Santa Says! Seven points to Team {team}!
-
-APP-SANTA-PAUSE-01
-The floor holds. Host, run the commands when everyone is set.
-
-GAME1-END-01
-That's Santa Says. Obedience tested. Reflexes exposed.
-
-GAME1-END-02
-Team Santa takes {santa_game_points_words}. Team Grinch takes {grinch_game_points_words}.
-
-# 6. GAME 2: CHRISTMAS ROCK PAPER SCISSORS (champion 5, runner-up 3, semifinalists 1 each)
+# 5. GAME 1: CHRISTMAS ROCK PAPER SCISSORS (champion 5, runner-up 3, semifinalists 1 each)
 
 GAME2-TITLE-01
-Game two. Christmas Rock Paper Scissors.
+Game one. Christmas Rock Paper Scissors.
 
 GAME2-SETUP-01
 A single-elimination bracket. Win, and advance. Lose, and judge everyone else.
@@ -419,10 +330,10 @@ Champion! {nickname} rules the bracket!
 GAME2-END-02
 Five to the champion's team, three to the runner-up, one to each semifinalist. Leaderboard, please.
 
-# 7. GAME 3: MATCH THE CUP (2 a pair, 2 bonus for most pairs, 2-2 is 5 each)
+# 6. GAME 2: MATCH THE CUP (2 a pair, 2 bonus for most pairs, 2-2 is 5 each)
 
 GAME3-TITLE-01
-Game three. Match the Cup.
+Game two. Match the Cup.
 
 GAME3-SETUP-01
 Eight boxes. A through H. Inside: two candy canes, two ornaments, two cups, two gifts. In pairs. Hidden.
@@ -484,10 +395,10 @@ It is a match! A pair for Team {team}.
 APP-CUP-TIE-01
 Two pairs each, so the bonus is split. Five points apiece. Leaderboard, reveal yourselves.
 
-# 8. GAME 4: CANDY CANE SNIPER (10 points split by team hit rate)
+# 7. GAME 3: CANDY CANE SNIPER (10 points split by team hit rate)
 
 GAME4-TITLE-01
-Game four. Candy Cane Sniper.
+Game three. Candy Cane Sniper.
 
 GAME4-SETUP-01
 One throwing line. One bucket. Mini candy canes. Six feet of destiny.
@@ -543,10 +454,10 @@ Nobody hit a thing. Five points each. Santa is stunned.
 APP-SNIPE-AGAIN-01
 Foot over the line again, {nickname}. That one is a miss.
 
-# 9. GAME 5: TEAM TIC TAC TOE (a real board in the room; the host taps the winner: 7 and 3, or a draw 5 each)
+# 8. GAME 4: TEAM TIC TAC TOE (a real board in the room; the host taps the winner: 7 and 3, or a draw 5 each)
 
 GAME5-TITLE-01
-Game five. Team Tic Tac Toe.
+Game four. Team Tic Tac Toe.
 
 GAME5-SETUP-01
 A real grid, taped on the floor. Three by three. Team Santa plays X. Team Grinch plays O.
@@ -590,10 +501,10 @@ Team {team} wins it. Seven points.
 GAME5-END-03
 A draw. Five points each.
 
-# 10. GAME 6: BALL ROLL (a real table; the host taps each roll; 10 points split by each team's average roll)
+# 9. GAME 5: BALL ROLL (a real table; the host taps each roll; 10 points split by each team's average roll)
 
 GAME6-TITLE-01
-Game six. Ball Roll.
+Game five. Ball Roll.
 
 GAME6-SETUP-01
 One table. Three zones taped at the far end. One point, two points, and at the very edge, three.
@@ -643,10 +554,10 @@ Team Santa averages {santa_average_words} a roll. Team Grinch, {grinch_average_w
 GAME6-END-03
 Nobody scored a single point. Five each, and we never speak of this again.
 
-# 11. GAME 7: CHOPSTICK CUP (a real relay; the app keeps the 15-second clock and the tally; 10 points split by items per player)
+# 10. GAME 6: CHOPSTICK CUP (a real relay; the app keeps the 15-second clock and the tally; 10 points split by items per player)
 
 GAME7-TITLE-01
-Game seven. Chopstick Cup.
+Game six. Chopstick Cup.
 
 GAME7-SETUP-01
 Two cups. One pile of small items in the middle. Host's choice. Marshmallows are traditional.
@@ -708,10 +619,10 @@ That's Chopstick Cup. Fine motor skills: deeply underrated.
 GAME7-END-02
 Nothing in either cup. Remarkable. Five points each.
 
-# 12. GAME 8: WRAP A TEAMMATE (the app keeps the two-minute clock; host judges: winner 7, other team 3, tie 5 each)
+# 11. GAME 7: WRAP A TEAMMATE (the app keeps the two-minute clock; host judges: winner 7, other team 3, tie 5 each)
 
 GAME8-TITLE-01
-Game eight. Wrap a Teammate.
+Game seven. Wrap a Teammate.
 
 GAME8-SETUP-01
 Each team gets wrapping paper and tape. And one teammate brave enough to become a gift.
@@ -770,7 +681,7 @@ Too close to call. The host declares a tie.
 GAME8-END-01
 That's Wrap a Teammate. Please unwrap your friends. Gently.
 
-# 13. GAME 9: GRAB THE MIC (finale game; ten seconds to think, three words of a song; 10 points split by songs landed)
+# 12. GAME 8: GRAB THE MIC (finale game; ten seconds to think, three words of a song; 10 points split by songs landed)
 
 GAME9-TITLE-01
 Final game. Grab the Mic.
@@ -841,10 +752,10 @@ Team Santa landed {santa_count_words}. Team Grinch landed {grinch_count_words}.
 GAME9-END-03
 Not one song landed. Five points each. Silence wins.
 
-# 14. FINALE: SUDDEN DEATH, WINNER, MVP, CLOSE
+# 13. FINALE: SUDDEN DEATH, WINNER, MVP, CLOSE
 
 FINALE-01
-Contestants. Nine games are done. The leaderboard has spoken.
+Contestants. Eight games are done. The leaderboard has spoken.
 
 APP-END-01
 The host has called time. {games_played} played. The leaderboard has spoken.
@@ -909,7 +820,7 @@ Reshuffle! New teams, new betrayals. The scanner awaits.
 FINALE-14
 Start over. New contestants, clean slate, same questionable loyalties.
 
-# 15. SYSTEM: FREEZE, PAUSE, UNDO, CORRECTIONS, RECOVERY
+# 14. SYSTEM: FREEZE, PAUSE, UNDO, CORRECTIONS, RECOVERY
 
 SYS-01
 Freeze! Everyone hold. The host will rule, and the host is always right. Allegedly.

@@ -9,7 +9,7 @@
         verifier that recognises that exact code on the TV.
      3b. The rules demos: for each game, the frames of its animated
         instructions, one per scripted line.
-     4. The nine games: play state and one pure step function per move,
+     4. The eight games: play state and one pure step function per move,
         registered with the reducer in state.ts.
    ========================================================================== */
 import { GAME_ORDER, POOL_PER_GAME, RULES, mulberry32, otherTeam, registerPlayEngine, shuffle } from './state.js';
@@ -21,18 +21,19 @@ export const OPENING_ART = 'assets/opening.png';
 /**
  * Backdrops: nine distinct scenes, final names backdrop-01 to backdrop-09 (Kevin, Dec 14). One scene per page:
  *   01 start, contestant entry, host ready, countdown, opening speech, team draft
- *   02 to 05 games 1 to 4, 06 Ball Roll (game 6), 07 Grab the Mic (game 9)
+ *   02 the lodge (Wrap a Teammate), 03 to 05 Rock Paper Scissors, Match the Cup and Candy Cane Sniper, 06 Ball Roll, 07 Grab the Mic
  *   08 scoreboard, sell offer, team swap
  *   09 winner podium
- * Games 5, 7 and 8 were added without new art: each borrows the scene (and its music) of an earlier game, chosen
- * so that no two games in a row share a room. GAME_SCENE is that mapping.
+ * Team Tic Tac Toe and Chopstick Cup have no art of their own: each borrows the scene (and its music) of an
+ * earlier game, chosen so that no two games in a row share a room. GAME_SCENE is that mapping.
  * BACKDROPS is the whole mapping. Put a file at its path and the scene picks it up on the next load.
  * The longer names from docs/backdrop-list.md are accepted too, so files delivered under either name work.
  */
 const scene = (n, long) => ({ file: `assets/backdrops/backdrop-0${n}.webp`, alt: `assets/backdrops/backdrop-0${n}${long ? `-${long}` : ''}.webp` });
 const SCENES = {
     opening: scene(1, 'opening-selection'),
-    SANTA_SAYS: scene(2, 'santa-says'),
+    // Scene 02, the lodge. It has no long name any more: backdrop-02.webp is the file.
+    LODGE: scene(2),
     RPS: scene(3, 'rps'),
     MATCH_THE_CUP: scene(4, 'match-the-cup'),
     SNIPER: scene(5, 'candy-cane-sniper'),
@@ -43,16 +44,15 @@ const SCENES = {
     finale: scene(9, 'final-winner'),
 };
 export const BACKDROPS = Object.fromEntries(Object.entries(SCENES).map(([k, v]) => [k, v.file]));
-/** The room each game is played in. Three of the nine games reuse a room; none of them follows its twin. */
+/** The room each game is played in. Two of the eight games reuse a room; neither follows its twin. */
 export const GAME_SCENE = {
-    SANTA_SAYS: 'SANTA_SAYS',
     RPS: 'RPS',
     MATCH_THE_CUP: 'MATCH_THE_CUP',
     SNIPER: 'SNIPER',
     TIC_TAC_TOE: 'RPS',
     PING_PONG: 'PING_PONG',
     CUP_HANDS: 'MATCH_THE_CUP',
-    WRAP: 'SANTA_SAYS',
+    WRAP: 'LODGE',
     GRAB_THE_MIC: 'GRAB_THE_MIC',
 };
 /** 1 to 9: the number in a scene's file name, which is also the number of its music track. */
@@ -81,12 +81,12 @@ export function backdropChain(key) {
 }
 /** Every backdrop the app can ask for: the drop-in list, and what the offline copy warms. */
 export const backdropManifest = () => [...new Set([OPENING_ART, ...Object.values(SCENES).flatMap((s) => [s.file, s.alt])])];
+const CUE_PREFIX = { RPS: 'GAME2', MATCH_THE_CUP: 'GAME3', SNIPER: 'GAME4', TIC_TAC_TOE: 'GAME5', PING_PONG: 'GAME6', CUP_HANDS: 'GAME7', WRAP: 'GAME8', GRAB_THE_MIC: 'GAME9' };
 const def = (type, title, supplies, scoring) => {
     const number = GAME_ORDER.indexOf(type) + 1;
-    return { type, number, title, supplies, scoring, backdrop: BACKDROPS[GAME_SCENE[type]], cuePrefix: `GAME${number}` };
+    return { type, number, title, supplies, scoring, backdrop: BACKDROPS[GAME_SCENE[type]], cuePrefix: CUE_PREFIX[type] };
 };
 export const GAMES = {
-    SANTA_SAYS: def('SANTA_SAYS', 'Santa Says', ['small items to grab, one fewer than the players in a heat'], 'Grab heats, up to 4 a side: winner 7, other 3'),
     RPS: def('RPS', 'Christmas Rock Paper Scissors', ['just your hands'], 'Champion 5, runner-up 3, semifinalists 1 each'),
     MATCH_THE_CUP: def('MATCH_THE_CUP', 'Match the Cup', ['eight boxes labeled A to H'], '2 points a pair, 2 bonus for most pairs, 5 each on a tie'),
     SNIPER: def('SNIPER', 'Candy Cane Sniper', ['mini candy canes', 'a bucket or stocking', 'tape for the throwing line'], '10 points split by team hit rate'),
@@ -145,11 +145,7 @@ export function perPlayerSplit(totalA, playersA, totalB, playersB) {
     const [a, b] = largestRemainder(playersA ? totalA * Math.max(1, playersB) : 0, playersB ? totalB * Math.max(1, playersA) : 0, POOL_PER_GAME);
     return { A: a, B: b };
 }
-/** Game 1. Each team plays a heat down to one player; the two heat winners meet in a final. Winner's team 7, the other 3. */
-export function santaSaysPoints(champion) {
-    return winnerSplit(champion);
-}
-/** Game 2. Champion's team 5, runner-up's team 3, each losing semifinalist's team 1. */
+/** Rock Paper Scissors. Champion's team 5, runner-up's team 3, each losing semifinalist's team 1. */
 export function rpsPoints(champion, runnerUp, losingSemifinalists) {
     if (losingSemifinalists.length > 2)
         throw new RangeError('at most two losing semifinalists');
@@ -161,7 +157,7 @@ export function rpsPoints(champion, runnerUp, losingSemifinalists) {
         out[t] += 1;
     return out;
 }
-/** Game 3. 2 points a pair. Once all four are found: 2 more to the team with the most pairs, or 1 each at two pairs apiece (5-5). */
+/** Match the Cup. 2 points a pair. Once all four are found: 2 more to the team with the most pairs, or 1 each at two pairs apiece (5-5). */
 export function matchTheCupPoints(pairsA, pairsB) {
     if (!whole(pairsA) || !whole(pairsB) || pairsA + pairsB > 4)
         throw new RangeError('there are four pairs');
@@ -172,7 +168,7 @@ export function matchTheCupPoints(pairsA, pairsB) {
         out.A = out.B = 5;
     return out;
 }
-/** Game 4. 10 points in proportion to team hit rate; nobody hitting anything is 5 each. */
+/** Candy Cane Sniper. 10 points in proportion to team hit rate; nobody hitting anything is 5 each. */
 export function sniperPoints(hitsA, attemptsA, hitsB, attemptsB) {
     if (![hitsA, attemptsA, hitsB, attemptsB].every(whole) || hitsA > attemptsA || hitsB > attemptsB)
         throw new RangeError('hits cannot exceed attempts');
@@ -181,26 +177,22 @@ export function sniperPoints(hitsA, attemptsA, hitsB, attemptsB) {
     const [a, b] = largestRemainder(rateA, rateB, POOL_PER_GAME);
     return { A: a, B: b };
 }
-/**
- * Game 5. Boards are played until everyone has flipped. More boards won is 7-3; level (including every board
- * drawn) is 5 each. Both teams take the same number of flips, so headcount does not come into it.
- */
-/** Game 6. One roll each into a zone worth 0 to 3. Ten points in proportion to each team's average roll. */
+/** Ball Roll. One roll each into a zone worth 0 to 3. Ten points in proportion to each team's average roll. */
 export function pingPongPoints(pointsA, rollersA, pointsB, rollersB) {
     if (pointsA > rollersA * 3 || pointsB > rollersB * 3)
         throw new RangeError('a roll is worth 3 at most');
     return perPlayerSplit(pointsA, rollersA, pointsB, rollersB);
 }
-/** Game 7. Fifteen seconds each. Ten points in proportion to items in the bowl per player. */
+/** Chopstick Cup. Fifteen seconds each. Ten points in proportion to items in the bowl per player. */
 export function cupHandsPoints(countA, playersA, countB, playersB) {
     return perPlayerSplit(countA, playersA, countB, playersB);
 }
-/** Game 8. The host judges the wrapping: the better one 7-3, too close to call 5 each. */
+/** Wrap a Teammate. The host judges the wrapping: the better one 7-3, too close to call 5 each. */
 export function wrapPoints(winner) {
     return winnerSplit(winner);
 }
 /**
- * Game 9. Every word sung in time counts one for the singer's team, a steal counts one for the thief's. Both teams
+ * Grab the Mic. Every word sung in time counts one for the singer's team, a steal counts one for the thief's. Both teams
  * get the same number of turns, so the ten points are split by words alone. Level, or no word sung at all, is 5 each.
  */
 export function micPoints(wordsA, wordsB) {
@@ -877,18 +869,6 @@ const boxes = (open = {}, found = []) => [0, 1, 2, 3, 4, 5, 6, 7].map((i) => `x$
 const ROLL = ['lane 52 62', 'z1 61 44 t:1', 'z2 71 44 t:2', 'z3 82 44 gold t:3'];
 const LANE = ['tape 32 68', 'bucket 80 72 s1.6'];
 export const DEMOS = {
-    SANTA_SAYS: {
-        els: { a: 'figA', a2: 'figA', a3: 'figA', b: 'figB', b2: 'figB', lab: 'label', lab2: 'label', ok: 'ok', no: 'no' },
-        frames: [
-            { cue: 'GAME1-SETUP-01', pose: ['a 30 60', 'a2 44 60', 'b 58 60', 'b2 72 60'] },
-            { cue: 'GAME1-POS-01', pose: ['a 34 60 heads', 'a2 50 60 heads', 'a3 66 60 heads', 'b 90 62 s0.7 dim', 'b2 10 62 s0.7 dim', 'lab 50 13 gold t:Up_to_4_a_side,_around_the_items'] },
-            { cue: 'GAME1-RULES-01', pose: ['a 34 60 nose', 'a2 50 60 nose', 'a3 66 60 nose', 'lab 50 13 t:Santa_says…_touch_your_nose', 'ok 80 30'] },
-            { cue: 'GAME1-RULES-02', pose: ['a 34 60 heads', 'a2 50 60 reach', 'a3 66 60 heads', 'lab 50 13 trap t:Hands_in_the_air!', 'no 50 28'] },
-            { cue: 'GAME1-RULES-03', pose: ['a 34 60 heads', 'a2 12 64 s0.7 dim', 'a3 88 64 s0.7 dim', 'lab 50 13 gold t:Santa_says_grab:_come_up_empty,_you_are_out', 'ok 34 28'] },
-            { cue: 'GAME1-RULES-04', pose: ['a 36 60 heads', 'b 64 60 heads', 'lab 50 13 gold t:Last_one_holding_wins_the_heat', 'lab2 50 44 t:VS'] },
-            { cue: 'GAME1-SCORE-01', pose: ['a 36 60 heads', 'b 64 60 dim', 'lab 50 14 gold s1.3 t:Winner_7,_other_team_3'] },
-        ],
-    },
     RPS: {
         els: { a: 'figA', b: 'figB', f: 'fist', f2: 'fist', n: 'antlers', e: 'elf', lab: 'label', ok: 'ok', no: 'no' },
         frames: [
@@ -986,72 +966,6 @@ export const DEMOS = {
         ],
     },
 };
-/** The command pool from the rules. Index 0 (hands on heads) opens every heat. */
-export const SANTA_COMMANDS = ['hands on heads', 'hands on knees', 'touch your nose', 'touch your shoulders', 'hands in the air', 'touch the floor', 'spin around', 'clap twice', 'point at Santa', 'freeze'];
-/** How many from one team can stand in a heat. */
-export const SANTA_HEAT_SIDE = 4;
-/** The command after the last move in SANTA_COMMANDS: grab an item. */
-export const SANTA_GRAB = SANTA_COMMANDS.length;
-/**
- * Who plays in which heat. Everyone plays, and every heat has the same number from each team.
- *   - Equal teams of up to four: one heat, everybody in it (2 v 2, 3 v 3, 4 v 4).
- *   - Bigger or unequal teams: two heats. Each team is split in half (the larger half first): 5 is 3 + 2,
- *     6 is 3 + 3, 7 is 4 + 3, 8 is 4 + 4.
- *   - Where one team is a player short in a heat, one of its players from the other heat plays again, so the
- *     heat is still even. Nobody sits out and no heat is uneven.
- */
-export function santaHeats(a, b) {
-    const two = (a.length !== b.length || Math.max(a.length, b.length) > SANTA_HEAT_SIDE) && Math.min(a.length, b.length) >= 2;
-    if (!two)
-        return [[...a, ...b], []];
-    const half = (x) => [x.slice(0, Math.ceil(x.length / 2)), x.slice(Math.ceil(x.length / 2))];
-    const [a1, a2] = half(a);
-    const [b1, b2] = half(b);
-    const level = (mine, theirs, spare) => {
-        for (const id of spare) {
-            if (mine.length >= theirs.length)
-                break;
-            mine.push(id);
-        }
-    };
-    level(a1, b1, a2.slice());
-    level(b1, a1, b2.slice());
-    level(a2, b2, a1.slice());
-    level(b2, a2, b1.slice());
-    return [[...a1, ...b1], [...a2, ...b2]];
-}
-/** Moves in a burst. Every burst then ends with a grab. */
-export const SANTA_BURST = 5;
-/**
- * One burst of commands. A pure function of (seed, stage, how many are out, burst number), so a refresh or a
- * replay of the narration shows the same commands and nothing needs storing. No command twice running, about one
- * in three is a trap, and the very first command of a stage is always a true "hands on heads".
- */
-export function santaSequence(seed, stage, outCount, burst) {
-    const stageNo = stage === 'HEAT_A' ? 1 : stage === 'HEAT_B' ? 2 : 3;
-    const rng = mulberry32((seed ^ Math.imul(stageNo, 0x9e3779b1) ^ Math.imul(outCount + 1, 0x85ebca6b) ^ Math.imul(burst + 1, 0xc2b2ae35)) >>> 0);
-    const pace = Math.max(450, 1400 - 190 * (burst + outCount));
-    const out = [];
-    let last = -1;
-    for (let i = 0; i < SANTA_BURST; i++) {
-        if (i === 0 && burst === 0 && outCount === 0) {
-            out.push({ command: 0, says: true, gapMs: 0 });
-            last = 0;
-            continue;
-        }
-        let c = Math.floor(rng() * SANTA_COMMANDS.length);
-        if (c === last)
-            c = (c + 1) % SANTA_COMMANDS.length;
-        last = c;
-        out.push({ command: c, says: rng() < 0.64, gapMs: pace + Math.floor(rng() * 500) });
-    }
-    // A burst of nothing but true commands catches nobody: the last move becomes a trap.
-    if (out.every((c) => c.says))
-        out[out.length - 1].says = false;
-    // Then the grab. Three times in four Santa says it; otherwise it is a trap and whoever grabs is out.
-    out.push({ command: SANTA_GRAB, says: rng() < 0.75, gapMs: pace + 300 + Math.floor(rng() * 600) });
-    return out;
-}
 export const CUP_LETTERS = 'ABCDEFGH';
 export const SNIPER_CANES = 3;
 /**
@@ -1151,61 +1065,9 @@ export const rpsRoundName = (play, r) => (r === play.rounds.length - 1 ? 'FINAL'
 const shuffledTeam = (ctx, t, rng) => shuffle(teamSeats(ctx, t), rng).map((x) => x.id);
 /** The team that is behind goes first; level, the seed decides. */
 const leadTeam = (ctx, rng) => (ctx.trailing === 'TIED' ? (rng() < 0.5 ? 'A' : 'B') : ctx.trailing);
-/**
- * Santa Says moves on by itself whenever a stage is down to one player: the heat winner is recorded, the next
- * heat (or the final) is set, and when the final is down to one the game is over.
- */
-function santaAdvance(play, ctx, events, credits) {
-    const teamOf = (id) => (id ? (seatOf(ctx, id)?.teamId ?? null) : null);
-    const finish = (champion) => {
-        const team = teamOf(champion);
-        play.champion = champion;
-        play.raw = santaSaysPoints(team);
-        play.done = true;
-        if (champion)
-            credits.push({ playerId: champion, points: 2, reasonCode: 'SANTA_CHAMPION' });
-        events.push({ e: 'SANTA_DONE', playerId: champion, teamId: team });
-    };
-    for (;;) {
-        if (play.alive.length > 1)
-            return;
-        const winner = play.alive[0] ?? null;
-        if (play.stage === 'FINAL')
-            return finish(winner);
-        const first = play.stage === 'HEAT_A';
-        play.winners[first ? 'A' : 'B'] = winner;
-        if (winner) {
-            if (play.out.length)
-                credits.push({ playerId: winner, points: 1, reasonCode: 'SANTA_HEAT' });
-            events.push({ e: 'SANTA_HEAT_WON', playerId: winner, teamId: teamOf(winner), walkover: play.out.length === 0 });
-        }
-        play.out = [];
-        if (first && play.heats[1].length) {
-            play.stage = 'HEAT_B';
-            play.alive = [...play.heats[1]];
-            events.push({ e: 'SANTA_HEAT', heat: 2, count: play.alive.length });
-            continue;
-        }
-        // One heat, or both heats to the same team: that team has it. Different teams: the two winners settle it.
-        const a = play.winners.A;
-        const b = first ? null : play.winners.B;
-        if (a && b && teamOf(a) !== teamOf(b)) {
-            play.stage = 'FINAL';
-            play.alive = [a, b];
-            events.push({ e: 'SANTA_FINAL', a, b });
-            continue;
-        }
-        return finish(b ?? a);
-    }
-}
 export function startPlay(type, seed, ctx) {
     const rng = mulberry32(seed);
     switch (type) {
-        case 'SANTA_SAYS':
-            {
-                const heats = santaHeats(shuffledTeam(ctx, 'A', rng), shuffledTeam(ctx, 'B', rng));
-                return { ...base(seed), kind: 'SANTA', stage: 'HEAT_A', heats, alive: [...heats[0]], out: [], winners: { A: null, B: null }, champion: null };
-            }
         case 'RPS':
             return { ...base(seed), kind: 'RPS', rounds: rpsBracket(ctx, rng), champion: null, runnerUp: null };
         case 'MATCH_THE_CUP': {
@@ -1267,29 +1129,7 @@ export function stepPlay(before, n, input, ctx) {
     let reason = 'GAME';
     let scorer = null;
     const wrong = () => refuse('NOT_NOW', 'That does not fit this moment of the game.', 'Follow the prompt on screen.');
-    if (play.kind === 'SANTA') {
-        reason = 'SANTA_SAYS';
-        if (input.t === 'SANTA_OUT') {
-            if (!play.alive.includes(input.playerId))
-                return refuse('NOT_STANDING', 'That contestant is not standing in this heat.', 'Tap someone who is still in.');
-            if (play.alive.length < 2)
-                return wrong();
-            play.alive = play.alive.filter((id) => id !== input.playerId);
-            play.out.push(input.playerId);
-            events.push({ e: 'SANTA_OUT', playerId: input.playerId, left: play.alive.length });
-            santaAdvance(play, ctx, events, credits);
-        }
-        else if (input.t === 'SANTA_WALKOVER') {
-            // A heat with one player in it (or none) has nobody to knock out: the host waves it through.
-            if (play.alive.length > 1)
-                return wrong();
-            santaAdvance(play, ctx, events, credits);
-        }
-        else
-            return wrong();
-        scorer = play.champion;
-    }
-    else if (play.kind === 'RPS') {
+    if (play.kind === 'RPS') {
         reason = 'RPS_PLACE';
         if (input.t !== 'RPS_THROW')
             return wrong();

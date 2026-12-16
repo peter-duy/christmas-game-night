@@ -1,6 +1,6 @@
 # The North Pole Games: Milestone 2 handoff
 
-> **Historical record.** This is the handoff note for the build as it stood on the date below, when the show had six games and 60 points. It is kept as written. The show is now nine games and 90 points, and Christmas Touchdowns, which this note still describes, has been removed: see [`milestone-3.md`](milestone-3.md) for the current state, [`materials-and-setup.md`](materials-and-setup.md) for the props, and [`announcer-script.md`](announcer-script.md) for the script.
+> **Historical record.** This is the handoff note for the build as it stood on the date below, when the show had six games and 60 points. It is kept as written. The show is now eight games and 80 points. Two of the six games this note covered have since been removed: Christmas Touchdowns, which this note still describes, and the opening game, whose lines were taken out of this note on Dec 16, 2026: see [`milestone-3.md`](milestone-3.md) for the current state, [`materials-and-setup.md`](materials-and-setup.md) for the props, and [`announcer-script.md`](announcer-script.md) for the script.
 
 Built Dec 14 to 15, 2026 for Kevin's review. Milestone 2: all six games playable end to end in the locked order, with the rules demos, sell offers, leaderboards, both swaps, sudden death and the winner's stage. Nothing here was pushed anywhere: peet saves and pushes.
 
@@ -44,7 +44,6 @@ Scoreboard, **Start game N**, title card, sell offer (Games 2 to 6), rules demo,
 | Sell offer | **Sell it** or **No deal**. Twenty-second clock. When it runs out the app says so and waits |
 | Rules demo | Nothing. **Replay** restarts it, **Skip** jumps to the end. Each line, its caption and its picture are one list, so they cannot drift |
 | Ready | **Begin**. The demo loops without sound. **Replay** plays the rules again |
-| 1. Santa Says | **Run the commands**. During them: **False start**, then the culprit (sits out this grab). At the grab: tap whoever got it first. **Wrong item**, then the culprit (sits out the next grab). **Too close** replays the grab |
 | 2. Rock Paper Scissors | For each throw: the left name, **Tie**, or the right name |
 | 3. Match the Cup | **Go first** or **Go second** (the team behind chooses). Tap two boxes. On a pair: tap who called it, or **Team call** |
 | 4. Candy Cane Sniper | **Hit**, **Miss** or **Fault** for each cane. One fault is a free retry, the second is a miss |
@@ -63,7 +62,6 @@ Freeze, Replay, Skip and Undo are on the rail the whole time. Undo names what it
 
 ```
 assets/backdrops/backdrop-01.webp   start, contestant entry, host ready, countdown, opening speech, team delegation
-assets/backdrops/backdrop-02.webp   Game 1  Santa Says
 assets/backdrops/backdrop-03.webp   Game 2  Christmas Rock Paper Scissors
 assets/backdrops/backdrop-04.webp   Game 3  Match the Cup
 assets/backdrops/backdrop-05.webp   Game 4  Candy Cane Sniper
@@ -120,8 +118,6 @@ Small changes to Milestone 1 screens: the "Game 1 of 6" chip left the HUD (the g
 
 These are in the build. Say the word and any of them changes.
 
-1. **Santa Says penalties.** The rule says a false start or a wrong item makes a player "ineligible only for the next scoring grab". A false start happens before this grab, so it sits them out of this one. A wrong item happens at the grab, so it sits them out of the next.
-2. **Santa Says, everyone benched.** If every seated contestant is sitting out the same grab, the bench is cleared and the announcer says so. Otherwise the grab could never be won.
 3. **Match the Cup, level score.** The rule gives the choice of order to the team "that did not start the previous turn-based game". There is no turn-based game before Game 3, so a coin fixed by the game's seed decides.
 4. **Touchdowns.** A contestant with no valid attempt counts as 0 in the team average. Equal distances share the higher MVP place. A distance more than 24 inches past the best so far asks for a second tap.
 5. **Sudden death** is recorded beside the ledger, not in it. The score stays level and the podium reads "22 all, sudden death".
@@ -152,7 +148,6 @@ Stated plainly so nothing is assumed.
 - `SWAP-02` addresses one chooser; under the locked rules each team nominates, so it is unused. `SWAP-04` is used only when no swap is possible.
 - `SELL-02` ends with `{offer_text}`; the app fills it with the terms line below.
 - `FINALE-12` and `FINALE-13` (play again, reshuffle) and `SYS-02`, `SYS-03`, `SYS-04`, `SYS-07`, `SYS-08` are unused because their features are not built.
-- Santa Says has scripted lines for four of the ten commands. The other six use one app line with the command inserted.
 - `docs/winner-screen-plan.md` and `docs/backdrop-art-direction-v2.md` were never in the public repository. The winner's stage was built from the brief: podium read from the final state, winners only, MVP spotlight, betrayal recap, Photo moment.
 
 ## Known limits
@@ -162,7 +157,7 @@ Stated plainly so nothing is assumed.
 - A phone held upright stacks the stage and a whole night can be played that way, but it was not tuned screen by screen: a few rules-demo labels run off the narrow stage and long captions can touch the rail.
 - When a question follows a line of narration ("who called that pair?"), a host who taps something else first gets a button that brings the question back, rather than the question itself.
 
-## New app lines (38), for the script owner
+## New app lines (31), for the script owner
 
 Words in braces are filled in by the app.
 
@@ -175,13 +170,6 @@ Words in braces are filled in by the app.
 | `APP-RULES-READY-01` | Host, tap Begin when the room is ready. |
 | `APP-ROUND-POINTS-01` | Team Santa takes {santa_game_points_words}. Team Grinch takes {grinch_game_points_words}. |
 | `APP-ROUND-BOARD-01` | To the leaderboard. |
-| `APP-SANTA-SAYS-01` | Santa says… {command}. |
-| `APP-SANTA-TRAP-01` | {command}. |
-| `APP-SANTA-FAKE-01` | Grab the {item}! |
-| `APP-SANTA-NEXT-01` | Grab {grab_words} of five. |
-| `APP-SANTA-WHO-01` | Who got it? Host, tap the first clean hand. |
-| `APP-SANTA-FLAG-01` | Who jumped? Host, tap the culprit. |
-| `APP-SANTA-MERCY-01` | Everyone is in trouble, so nobody is. Santa forgives. Back in, all of you. |
 | `APP-CUP-ORDER-01` | Team {team}, you are behind, so you choose. First, or second? |
 | `APP-CUP-COIN-01` | Dead even, so the vault flips a coin. Team {team}, first or second? |
 | `APP-CUP-CALL-01` | Who called that pair? Host, tap the mastermind. |

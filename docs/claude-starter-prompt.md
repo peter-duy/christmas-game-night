@@ -11,7 +11,7 @@ Hard constraints:
 - Flat structure exactly: index.html, css/styles.css, src/main.ts, src/games.ts, src/announcer.ts, src/state.ts, docs/, assets/.
 - One iPhone runs the host app mirrored to a TV. No QR codes, no guest phones, no accounts.
 - Teams: Team Santa (red) vs Team Grinch (green), always name + icon + pattern, never color alone.
-- Nine games, 90 points, 10 per game, rules and scoring exactly as specced. Games 5 to 8 are played for real in the room: the app is rules, turn prompts, clock and score entry only, never a digital version of the game. No rule changes after teams lock.
+- Eight games, 80 points, 10 per game, rules and scoring exactly as specced. Games 4 to 7 are played for real in the room: the app is rules, turn prompts, clock and score entry only, never a digital version of the game. No rule changes after teams lock.
 - Announcer narrates EVERY step with giant captions: setup, positions, rules, penalties, scoring, standings, countdown, play, result, points, next step.
 - Animated instructions: every step/game plays the instruction voiceover while an animation of the game being played renders on screen, beat-synced to narration, captions, and motion from one beat list.
 - Score ledger cannot double-award. Undo, Freeze, refresh recovery paused, Match the Cup secret never on the TV before reveal.
@@ -20,8 +20,8 @@ Hard constraints:
 
 Build order, one milestone at a time, stop after each for my review:
 1. Scaffold: index.html stage, css/styles.css, src/state.ts (score ledger, teams, persistence, undo), src/announcer.ts (beat scheduler, speech, captions, WebAudio sounds), cold open, player setup, team draft, scoreboard, lower-third point tracker.
-2. Santa Says complete with animated instructions.
-3. Remaining five games one at a time, each with animated instructions.
+2. Christmas Rock Paper Scissors complete with animated instructions.
+3. Remaining seven games one at a time, each with animated instructions.
 4. Finale, MVP reveal, Play Again / Reshuffle / Start Over.
 5. Hardening pass: refresh recovery, freeze, dispute rulings, accessibility, iPhone + TV test checklist.
 

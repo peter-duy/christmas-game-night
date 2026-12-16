@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="North Pole Games">
   <meta name="format-detection" content="telephone=no">
-  <link rel="stylesheet" href="css/styles.css?v=18">
+  <link rel="stylesheet" href="css/styles.css?v=19">
 </head>
 <body>
 <!--
@@ -56,7 +56,7 @@
           <span class="logo__main">North Pole</span>
           <span class="logo__games">Games</span>
         </h1>
-        <p class="title-card__tag">Nine games. Ninety points. One winning team.</p>
+        <p class="title-card__tag">Eight games. Eighty points. One winning team.</p>
       </div>
     </section>
 
@@ -123,8 +123,8 @@
           <div class="choice choice--win"><svg class="ico"><use href="#i-trophy"/></svg>Win it all</div>
         </div>
         <div class="v v--stakes">
-          <div class="stakes__total">90</div>
-          <div class="stakes__games"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+          <div class="stakes__total">80</div>
+          <div class="stakes__games"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
         </div>
         <div class="v v--mvp">
           <div class="mystery"><svg class="ico"><use href="#i-crown"/></svg><span>?</span></div>
@@ -156,7 +156,7 @@
         <div id="hubA" class="team__grid"></div>
       </div>
       <div class="next">
-        <h2 id="nextTitle" class="next__title">Santa Says</h2>
+        <h2 id="nextTitle" class="next__title"></h2>
         <p id="nextScoring" class="next__scoring"></p>
         <ul id="nextSupplies" class="tags"></ul>
         <ol id="runOfShow" class="run"></ol>
@@ -168,11 +168,11 @@
       </div>
     </section>
 
-    <!-- 6. A game, from title card to result. main.ts paints the table for each of the nine. -->
+    <!-- 6. A game, from title card to result. main.ts paints the table for each of the eight. -->
     <section class="screen screen--round" data-screen="ROUND" hidden>
       <header class="round__head">
         <span id="roundBadge" class="round__badge">Game 1</span>
-        <h2 id="roundTitle" class="round__title">Santa Says</h2>
+        <h2 id="roundTitle" class="round__title"></h2>
         <span id="roundPool" class="round__pool">10 points</span>
       </header>
       <div id="roundStage" class="round__stage"></div>
