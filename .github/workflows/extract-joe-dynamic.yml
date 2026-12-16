@@ -18,21 +18,20 @@ jobs:
           gh release download joe-dynamic-upload --pattern 'joe-dynamic.zip' --dir /tmp/dl
           ls -lh /tmp/dl
           unzip -q /tmp/dl/joe-dynamic.zip -d /tmp/joe
-          echo "Zip file count:"
-          find /tmp/joe -type f | wc -l
           count=$(find /tmp/joe -type f -iname '*.mp3' | wc -l)
           echo "MP3 count in zip: $count"
           test "$count" -eq 1055
           manifest=$(find /tmp/joe -type f -name 'manifest.json' | head -n 1)
           echo "Manifest: $manifest"
           test -n "$manifest"
+          before=$(find assets/audio -maxdepth 1 -type f -iname '*.mp3' | wc -l)
+          echo "MP3 count before: $before"
           mkdir -p assets/audio
-          find assets/audio -maxdepth 1 -type f \( -iname '*.mp3' -o -name 'manifest.json' \) -delete
           find /tmp/joe -type f -iname '*.mp3' -exec cp -f {} assets/audio/ \;
           cp -f "$manifest" assets/audio/manifest.json
           after=$(find assets/audio -maxdepth 1 -type f -iname '*.mp3' | wc -l)
           echo "MP3 count in assets/audio: $after"
-          test "$after" -eq 1055
+          test "$after" -eq 1348
           python3 - <<'PY'
           import json, pathlib, re
           data = json.load(open('assets/audio/manifest.json'))
@@ -41,10 +40,9 @@ jobs:
           print('Manifest clips:', len(names), names[:5])
           missing = [n for n in names if not (pathlib.Path('assets/audio') / pathlib.Path(n).name).exists()]
           print('Missing from assets/audio:', missing[:20], 'total', len(missing))
-          assert len(names) == 1055, len(names)
+          assert len(names) == 1348, len(names)
           assert not missing, missing[:20]
           assert any('INTRO' in n.upper() for n in names), names[:20]
-          # Disable bulk warming: drop voiceClips spread from warm lists (no-op if already fixed)
           removed = 0
           for p in sorted(pathlib.Path('src').rglob('*')):
               if p.suffix not in ('.ts', '.js'):
@@ -59,7 +57,6 @@ jobs:
           for p in sorted(pathlib.Path('src').rglob('*')):
               if p.suffix in ('.ts', '.js'):
                   assert 'voiceClips.map' not in p.read_text(), p
-          # Bump ?v= cache busters in index.html so clients pick up patched main.js
           idx = pathlib.Path('index.html')
           if idx.exists():
               txt = idx.read_text()
@@ -67,7 +64,6 @@ jobs:
               if n:
                   idx.write_text(new)
                   print('Bumped', n, 'cache busters in index.html')
-          # Bump service worker cache version on CACHE lines
           sw = pathlib.Path('sw.js')
           if sw.exists():
               out = []
@@ -86,6 +82,6 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A assets/audio src index.html sw.js .github/workflows/extract-joe-dynamic.yml
           git status --short | head -n 50
-          git commit -m "Add dynamic Grandfather Joe audio: 1055 clips and manifest, disable bulk voice warming"
+          git commit -m "Add dynamic Grandfather Joe audio: 1055 new clips (1348 total) and manifest, disable bulk voice warming"
           git push
           gh release delete joe-dynamic-upload --yes --cleanup-tag || echo "Release cleanup deferred"
