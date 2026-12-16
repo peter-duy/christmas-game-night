@@ -1,0 +1,34 @@
+name: extract-mykhanh
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/extract-mykhanh.yml']
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract mykhanh.zip to repo paths
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download mykhanh-upload --pattern 'mykhanh.zip' --dir /tmp/in
+          python3 - <<'PY'
+          import os, zipfile
+          root = os.path.realpath('.')
+          with zipfile.ZipFile('/tmp/in/mykhanh.zip') as z:
+              for m in z.infolist():
+                  dest = os.path.realpath(os.path.join(root, m.filename))
+                  assert dest == root or dest.startswith(root + os.sep), m.filename
+                  z.extract(m, root)
+                  print(m.filename)
+          PY
+          rm .github/workflows/extract-mykhanh.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "mykhanh: extract mykhanh.zip sprite wiring to repo paths"
+          git push
+          gh release delete mykhanh-upload --yes --cleanup-tag || true
