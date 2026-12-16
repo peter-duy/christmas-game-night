@@ -906,7 +906,7 @@ function paintDraft(s) {
         const had = new Set([...grid.querySelectorAll('.pchip')].map((n) => n.dataset['player']));
         grid.replaceChildren(...list.map((p) => {
             const c = playerChip(p, { button: s.draft.status === 'REVEALED', picked: view.picked === p.id });
-            if (!had.has(p.id) && ceremony)
+            if (!had.has(p.id) && ceremony && $('draftMid').dataset['flying'] !== p.id)
                 c.classList.add('is-in');
             if (s.draft.status === 'REVEALED')
                 c.addEventListener('click', () => pickForSwap(p.id));
@@ -1724,13 +1724,13 @@ function revealOne(i, instant) {
     card.hidden = false;
     $('draftMid').dataset['card'] = '1'; // the centre belongs to the card: the VS badge steps aside
     const chip = playerChip(p);
-    card.replaceChildren(chip);
+    card.dataset['reveal'] = String(i); card.replaceChildren(chip);
     followSpot();
     // The card stands in the centre, then the same card travels to its team. The wait is the card's own clock.
     window.setTimeout(() => {
-        if (state().draft.status !== 'GENERATED' || view.revealed > i)
+        if (state().draft.status !== 'GENERATED' || view.revealed > i) return; if (card.dataset['reveal'] !== String(i)) { view.revealed = Math.max(view.revealed, i + 1); $('draftMid').dataset['flying'] = p.id; paintDraft(state()); delete $('draftMid').dataset['flying']; return; } if (false)
             return;
-        view.revealed = i + 1;
+        view.revealed = i + 1; $('draftMid').dataset['flying'] = p.id;
         paintDraft(state());
         const target = document.querySelector(`.screen--draft .team__grid [data-player="${p.id}"]`);
         if (!target || !chip.isConnected || chip.parentElement !== card) {
@@ -1743,7 +1743,7 @@ function revealOne(i, instant) {
         target.style.visibility = 'hidden';
         const to = target.getBoundingClientRect();
         $('draftMid').classList.add('is-dealing');
-        void flyCard(chip, to, DRAFT_FLY_MS, () => (target.style.visibility = '')).then(() => {
+        void flyCard(chip, to, DRAFT_FLY_MS, () => (target.style.visibility = '', delete $('draftMid').dataset['flying'])).then(() => {
             // The card has handed over to its seat. If the next card is already up, the centre is its to keep.
             if (chip.parentElement !== card)
                 return;
@@ -3817,7 +3817,7 @@ async function startCamera() {
         return refuse();
     director.showCaption(line('APP-READY-SCAN-01'));
     try {
-        cam.stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } } });
+        cam.stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } } });
     }
     catch {
         return refuse();
@@ -3863,7 +3863,7 @@ function scanTick() {
     const vh = video.videoHeight;
     if (!vw || !vh || video.readyState < 2)
         return;
-    const scale = Math.min(1, 1920 / Math.max(vw, vh));
+    const scale = Math.min(1, 960 / Math.max(vw, vh));
     const w = Math.round(vw * scale);
     const hgt = Math.round(vh * scale);
     cam.canvas ??= document.createElement('canvas');
