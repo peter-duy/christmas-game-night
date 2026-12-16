@@ -182,7 +182,85 @@ const SPRITE_POSES = {
     'mckhoi': [2736, 912, [[287, 747, 519], [984, 1605, 1395], [1844, 2578, 2209]]],
     'my-yen-le': [2736, 912, [[296, 646, 473], [1164, 1592, 1346], [2056, 2484, 2254]]],
     'natalia-padmore': [2736, 912, [[233, 696, 464], [1052, 1644, 1326], [1856, 2606, 2230]]],
+    mykhanh: [1008, 2224, [[11, 294, 148], [294, 624, 486], [624, 1008, 797]]],
 };
+/** A sheet that is not saved as <stem>.png: the file it is in. */
+const SPRITE_FILES = {
+    mykhanh: 'media-generation-full-body-pixel-art-sprite-she-0-4cd1fc4c-8d9c-4c28-b7bb-af637baaeaa5.webp',
+};
+/**
+ * A sheet drawn on a tall white page instead of a transparent strip: the rows the figures stand in, and the word
+ * that its white surround has to be cleared (only the white joined to the edge of a frame, never white clothes).
+ */
+const SPRITE_PAGE = {
+    mykhanh: { y0: 674, y1: 1598 },
+};
+/** Clear the white that is joined to the edge of each frame. */
+function clearWhiteSurround(ctx, F) {
+    const data = ctx.getImageData(0, 0, F * 3, F);
+    const d = data.data;
+    const Wd = F * 3;
+    const white = (i) => d[i + 3] > 0 && d[i] > 228 && d[i + 1] > 228 && d[i + 2] > 228;
+    for (let k = 0; k < 3; k++) {
+        const stack = [];
+        const seen = new Uint8Array(F * F);
+        const push = (x, y) => {
+            if (x < 0 || y < 0 || x >= F || y >= F || seen[y * F + x])
+                return;
+            seen[y * F + x] = 1;
+            const i = (y * Wd + k * F + x) * 4;
+            if (d[i + 3] === 0 || white(i))
+                stack.push(x, y);
+        };
+        for (let t = 0; t < F; t++) {
+            push(t, 0);
+            push(t, F - 1);
+            push(0, t);
+            push(F - 1, t);
+        }
+        while (stack.length) {
+            const y = stack.pop();
+            const x = stack.pop();
+            d[(y * Wd + k * F + x) * 4 + 3] = 0;
+            push(x + 1, y);
+            push(x - 1, y);
+            push(x, y + 1);
+            push(x, y - 1);
+        }
+        // What is left is the figure, and sometimes the tip of a neighbour's hand: only the largest piece stays.
+        const mark = new Int32Array(F * F);
+        const sizes = [0];
+        for (let p = 0; p < F * F; p++) {
+            if (mark[p] || d[(Math.floor(p / F) * Wd + k * F + (p % F)) * 4 + 3] === 0)
+                continue;
+            const id = sizes.length;
+            let n = 0;
+            const todo = [p];
+            mark[p] = id;
+            while (todo.length) {
+                const q = todo.pop();
+                n++;
+                const qx = q % F;
+                const qy = Math.floor(q / F);
+                for (const [nx, ny] of [[qx + 1, qy], [qx - 1, qy], [qx, qy + 1], [qx, qy - 1]]) {
+                    if (nx < 0 || ny < 0 || nx >= F || ny >= F)
+                        continue;
+                    const r = ny * F + nx;
+                    if (!mark[r] && d[(ny * Wd + k * F + nx) * 4 + 3] !== 0) {
+                        mark[r] = id;
+                        todo.push(r);
+                    }
+                }
+            }
+            sizes.push(n);
+        }
+        const keep = sizes.indexOf(Math.max(...sizes));
+        for (let p = 0; p < F * F; p++)
+            if (mark[p] && mark[p] !== keep)
+                d[(Math.floor(p / F) * Wd + k * F + (p % F)) * 4 + 3] = 0;
+    }
+    ctx.putImageData(data, 0, 0);
+}
 /** Built sheets kept on the phone. The name carries the version, so a new build of the app rebuilds them once. */
 const SPRITE_STORE = 'npg-sprite-sheets-19';
 const spriteKey = (stem) => `sprite-sheets/${stem}.png`;
@@ -296,7 +374,7 @@ async function buildSprite(stem) {
         img.onload = () => resolve(true);
         img.onerror = () => resolve(false);
     });
-    img.src = `assets/players-pixel-sprites/${stem}.png`;
+    img.src = `assets/players-pixel-sprites/${SPRITE_FILES[stem] ?? `${stem}.png`}`;
     if (!(await loaded) || !img.naturalWidth)
         return null;
     const W = img.naturalWidth;
@@ -307,8 +385,11 @@ async function buildSprite(stem) {
         return null;
     // Redraw them on a regular sheet: one scale for all three, the body centred, standing on the bottom edge.
     const reach = Math.max(...poses.map((q) => Math.max(q.anchor - q.x0, q.x1 - q.anchor)));
-    const F = Math.min(SPRITE_FRAME, H);
-    const scale = (F / H) * Math.min(1, H / 2 / reach);
+    const page = known && known[0] === W && known[1] === H ? SPRITE_PAGE[stem] : undefined;
+    const top = page?.y0 ?? 0;
+    const tall = (page?.y1 ?? H) - top; // the rows the figures stand in: the whole sheet, unless it is a page
+    const F = Math.min(SPRITE_FRAME, tall);
+    const scale = (F / tall) * Math.min(1, tall / 2 / reach);
     const sheet = document.createElement('canvas');
     sheet.width = F * 3;
     sheet.height = F;
@@ -323,9 +404,11 @@ async function buildSprite(stem) {
         ctx.rect(k * F, 0, F, F);
         ctx.clip();
         const w = q.x1 - q.x0;
-        ctx.drawImage(img, q.x0, 0, w, H, Math.round(k * F + F / 2 - (q.anchor - q.x0) * scale), Math.round(F - H * scale), w * scale, H * scale);
+        ctx.drawImage(img, q.x0, top, w, tall, Math.round(k * F + F / 2 - (q.anchor - q.x0) * scale), Math.round(F - tall * scale), w * scale, tall * scale);
         ctx.restore();
     });
+    if (page)
+        clearWhiteSurround(ctx, F);
     const blob = await new Promise((resolve) => sheet.toBlob(resolve, 'image/png'));
     img.src = ''; // let go of the big sheet
     if (!blob)
@@ -1724,13 +1807,22 @@ function revealOne(i, instant) {
     card.hidden = false;
     $('draftMid').dataset['card'] = '1'; // the centre belongs to the card: the VS badge steps aside
     const chip = playerChip(p);
-    card.dataset['reveal'] = String(i); card.replaceChildren(chip);
+    card.dataset['reveal'] = String(i);
+    card.replaceChildren(chip);
     followSpot();
     // The card stands in the centre, then the same card travels to its team. The wait is the card's own clock.
     window.setTimeout(() => {
-        if (state().draft.status !== 'GENERATED' || view.revealed > i) return; if (card.dataset['reveal'] !== String(i)) { view.revealed = Math.max(view.revealed, i + 1); $('draftMid').dataset['flying'] = p.id; paintDraft(state()); delete $('draftMid').dataset['flying']; return; } if (false)
+        if (state().draft.status !== 'GENERATED' || view.revealed > i)
             return;
-        view.revealed = i + 1; $('draftMid').dataset['flying'] = p.id;
+        if (card.dataset['reveal'] !== String(i)) {
+            view.revealed = Math.max(view.revealed, i + 1);
+            $('draftMid').dataset['flying'] = p.id;
+            paintDraft(state());
+            delete $('draftMid').dataset['flying'];
+            return;
+        }
+        view.revealed = i + 1;
+        $('draftMid').dataset['flying'] = p.id;
         paintDraft(state());
         const target = document.querySelector(`.screen--draft .team__grid [data-player="${p.id}"]`);
         if (!target || !chip.isConnected || chip.parentElement !== card) {

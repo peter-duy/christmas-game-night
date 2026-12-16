@@ -2,6 +2,8 @@
 
 A TV-produced, announcer-led Christmas game show for one room. Kevin's iPhone runs the host app and mirrors to the TV. The TV is the game board, a calm formal announcer narrates every step, giant captions show every line, and a point tracker stays on screen all night. Guests play physical games in the room. No downloads, no accounts. One QR code only: the host phone scans it to hit Ready.
 
+**Play it:** [peter-duy.github.io/christmas-game-night](https://peter-duy.github.io/christmas-game-night/)
+
 ## Status
 
 - **Phase:** Plan work & split
