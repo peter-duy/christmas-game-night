@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="North Pole Games">
   <meta name="format-detection" content="telephone=no">
-  <link rel="stylesheet" href="css/styles.css?v=14">
+  <link rel="stylesheet" href="css/styles.css?v=17">
 </head>
 <body>
 <!--
@@ -56,7 +56,7 @@
           <span class="logo__main">North Pole</span>
           <span class="logo__games">Games</span>
         </h1>
-        <p class="title-card__tag">Six games. Sixty points. One winning team.</p>
+        <p class="title-card__tag">Nine games. Ninety points. One winning team.</p>
       </div>
     </section>
 
@@ -75,7 +75,7 @@
         <label id="entryLabel" class="entry__label" for="nameInput">Enter your name</label>
         <div class="entry__row">
           <input id="nameInput" class="entry__input" type="text" inputmode="text" enterkeyhint="go" autocapitalize="words"
-                 autocorrect="off" autocomplete="off" spellcheck="false" maxlength="40" placeholder="Full name">
+                 autocorrect="off" autocomplete="off" spellcheck="false" maxlength="40" placeholder="Name">
           <button id="scanBtn" class="btn btn--gold btn--scan" type="submit">Scan</button>
         </div>
         <div id="entryResult" class="entry__result" hidden>
@@ -123,8 +123,8 @@
           <div class="choice choice--win"><svg class="ico"><use href="#i-trophy"/></svg>Win it all</div>
         </div>
         <div class="v v--stakes">
-          <div class="sixty">60</div>
-          <div class="six"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+          <div class="stakes__total">90</div>
+          <div class="stakes__games"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
         </div>
         <div class="v v--mvp">
           <div class="mystery"><svg class="ico"><use href="#i-crown"/></svg><span>?</span></div>
@@ -160,6 +160,7 @@
         <p id="nextScoring" class="next__scoring"></p>
         <ul id="nextSupplies" class="tags"></ul>
         <ol id="runOfShow" class="run"></ol>
+        <p class="run__key"><svg class="ico"><use href="#i-gift"/></svg> sell offer before <svg class="ico"><use href="#i-swap"/></svg> swap after</p>
       </div>
       <div class="team team--B" data-team="B">
         <header class="team__head"><span class="team__icon"><svg class="ico"><use href="#i-heart"/></svg></span><span class="team__name">Team Grinch</span><span id="hubCountB" class="team__count">0</span></header>
@@ -167,7 +168,7 @@
       </div>
     </section>
 
-    <!-- 6. A game, from title card to result. main.ts paints the table for each of the six. -->
+    <!-- 6. A game, from title card to result. main.ts paints the table for each of the nine. -->
     <section class="screen screen--round" data-screen="ROUND" hidden>
       <header class="round__head">
         <span id="roundBadge" class="round__badge">Game 1</span>
@@ -236,8 +237,12 @@
   <div id="pauseOverlay" class="overlay overlay--pause" hidden>
     <div id="pauseStamp" class="stamp stamp--ice">Frozen</div>
     <p id="pauseText" class="overlay__text"></p>
-    <button id="resumeBtn" class="btn btn--gold btn--primary" type="button">Resume the show</button>
-    <button id="newGameBtn" class="btn btn--cream" type="button">Start new game</button>
+    <!-- One row, wide like the screen: the way back in the middle, the two ways out either side of it. -->
+    <div class="pause-row">
+      <button id="endGameBtn" class="btn btn--cream" type="button" hidden>End game</button>
+      <button id="resumeBtn" class="btn btn--gold btn--primary" type="button">Resume the show</button>
+      <button id="newGameBtn" class="btn btn--cream" type="button">Start new game</button>
+    </div>
   </div>
 
   <!-- Host menu: press and hold the hat. Never shows a secret. Closes itself after 10 idle seconds. -->

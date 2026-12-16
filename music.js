@@ -4,11 +4,11 @@
 //
 // Then call it whenever the backdrop changes:
 //   GameMusic.playBackdrop(1);   // opening / player selection (10:00)
-//   GameMusic.playBackdrop(2);   // Santa Says
-//   GameMusic.playBackdrop(3);   // Christmas Rock Paper Scissors
-//   GameMusic.playBackdrop(4);   // Match the Cup
+//   GameMusic.playBackdrop(2);   // Santa Says, and Wrap a Teammate
+//   GameMusic.playBackdrop(3);   // Christmas Rock Paper Scissors, and Team Tic Tac Toe
+//   GameMusic.playBackdrop(4);   // Match the Cup, and Cup Hands
 //   GameMusic.playBackdrop(5);   // Candy Cane Sniper
-//   GameMusic.playBackdrop(6);   // Christmas Touchdowns
+//   GameMusic.playBackdrop(6);   // Ping Pong Roll
 //   GameMusic.playBackdrop(7);   // Grab the Mic
 //   GameMusic.playBackdrop(8);   // scoreboard / between matches
 //   GameMusic.playBackdrop(9);   // final winner — suspense, then celebration
