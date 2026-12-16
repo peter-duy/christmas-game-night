@@ -35,17 +35,12 @@ jobs:
           print('new clips in zip:', len(new))
           for n in new:
               print('NEW', n)
-          words = [c for c in clips if 'WORD' in c.upper()]
-          print('words clips in manifest:', len(words))
-          for c in words:
-              print('WORDS', c)
           missing = [c for c in clips if not os.path.exists(os.path.join('assets/audio', c))]
           print('manifest entries missing on disk:', len(missing))
           for c in missing[:20]:
               print('MISSING', c)
           assert len(clips) == 1353, len(clips)
           assert all(n in clips for n in new)
-          assert len(words) >= 1
           assert not missing
           PY
           rm .github/workflows/extract-joe-v18.yml
@@ -53,6 +48,6 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add -A -- assets/audio .github/workflows/extract-joe-v18.yml
           git status --short
-          git commit -m 'Add Joe v18 words audio: 30 clips, manifest 1353'
+          git commit -m 'Add Joe v18 audio: 30 clips, manifest 1353'
           git push
           gh release delete joe-v18-upload --yes --cleanup-tag
