@@ -910,10 +910,10 @@ button.pchip { box-sizing: content-box; background: none; border: 0; font: inher
 .heat .pchip:not(:disabled):active .pchip__face { scale: 0.94; }
 .tbl--heat .tally { align-items: center; }
 
-/* Team Tic Tac Toe and Ping Pong Roll: who is up on the left, the tally in the middle. No throwing lane painted behind. */
+/* Team Tic Tac Toe and Ball Roll: who is up on the left, the tally in the middle. No throwing lane painted behind. */
 .tbl--relay::before, .tbl--relay::after { display: none; }
 
-/* Cup Hands: the count. Two bowls, one number each. */
+/* Chopstick Cup: the count. Two cups, one number each. */
 .tbl--bowls { padding: 0 calc(var(--gap) * 3); }
 .bowls { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: calc(var(--gap) * 4); width: min(100%, 46em); font-size: var(--fs-btn); }
 .bowl { display: grid; justify-items: center; gap: var(--gap); min-width: 0; }
@@ -1207,7 +1207,7 @@ button.pchip.is-chosen .pchip__face { --ring: var(--gold); --ring-hi: var(--gold
 .app.kb-open .lineup, .app.kb-open .dock, .app.kb-open .rail, .app.kb-open .hud, .app.kb-open .scanner, .app.kb-open .toasts { display: none; }
 .app.kb-open .screen--setup { grid-template-columns: minmax(0, 1fr); padding-left: 0; justify-items: center; }
 .app.kb-open .entry__label { font-size: calc(var(--fs-prompt) * 0.6); }
-/* Typing the Cup Hands counts: the keys cover half the phone, so only the two fields and their team names stay. */
+/* Typing the Chopstick Cup counts: the keys cover half the phone, so only the two fields and their team names stay. */
 .app.kb-open .round__head, .app.kb-open .tbl--bowls .tag, .app.kb-open .tbl--bowls .token { display: none; }
 .app.kb-open .bowls { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--gap) calc(var(--gap) * 2); }
 /* The dock is under the keys while they are up, so the form carries its own Lock button. */
@@ -1434,3 +1434,26 @@ body:has(#confirm:not([hidden])) #ciReplay, body:has(#hostMenu:not([hidden])) #c
 .app[data-art="opening"] .far { inset: 0 -3% -6% -3%; animation-name: drift-opening; }
 @keyframes drift-opening { from { transform: translate3d(-1.1%, 0, 0); } to { transform: translate3d(1.1%, 0, 0); } }
 .app[data-art="opening"] .backdrop { object-position: 50% 0; }
+
+/* ---- v18: one avatar layer at a time, registered exactly -------------------------------------------------------
+   A face shows its standing sprite, or (no sprite sheet) its rendering, or (no picture at all) its initials. The
+   sprite sheet main.ts hands over is regular: three equal frames with the feet on one spot, so a frame change
+   never moves the body. While a sheet is still being prepared the face waits on its initials, not on a rendering
+   that would be swapped out a moment later. */
+.pchip__face > img, .scanner__face > img { opacity: 1; }
+.is-spriting > img, .is-spriting > video { opacity: 0 !important; }
+.sprite { background-position: 0 0; background-size: 300% 100%; transform: translateZ(0); }
+/* The scanner's placeholder figure steps aside for the contestant, so the two are never seen through each other. */
+.scanner__ghost { transition: opacity 0.25s ease-out; }
+.scanner[data-state="match"] .scanner__ghost { opacity: 0; }
+/* The lineup's idle bob belongs to the sprite, not the chip: on the chip it replaced the pop-in and the wiggle. */
+.lineup .pchip { animation: chip-bob 1.6s ease-in-out infinite alternate; }
+.lineup .pchip.is-in { animation: pop-in 0.5s var(--spring), chip-bob 1.6s ease-in-out infinite alternate; }
+.lineup .pchip.is-wiggle { animation: wiggle 0.5s ease-in-out 2, chip-bob 1.6s ease-in-out infinite alternate; }
+/* The bob moves the whole chip (picture, number and name together) with its own property, so it adds to the
+   pop-in and the wiggle instead of replacing them. */
+@keyframes chip-bob { from { translate: 0 0; } to { translate: 0 -6px; } }
+/* A card in flight holds its pose and moves as one piece. */
+.fly .sprite { animation-play-state: paused; }
+.fly.pchip { perspective: none; }
+.app.rm .sprite { animation: none !important; }
