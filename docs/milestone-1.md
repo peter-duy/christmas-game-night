@@ -1,5 +1,7 @@
 # The North Pole Games: Milestone 1 handoff
 
+> **Historical record.** This is the handoff note for the build as it stood on the date below, when the show had six games and 60 points. It is kept as written. The show is now nine games and 90 points, and Christmas Touchdowns, which this note still describes, has been removed: see [`milestone-3.md`](milestone-3.md) for the current state, [`materials-and-setup.md`](materials-and-setup.md) for the props, and [`announcer-script.md`](announcer-script.md) for the script.
+
 Built Dec 14, 2026 for review. Milestone 1 only: opening, contestant entry, host Ready code, countdown, opening speech, team delegation, scoreboard, point tracker, host controls. No game is playable yet.
 
 ## Files
@@ -50,7 +52,7 @@ Art direction. 3D set: stylized game-skin characters in the Fortnite manner. Sha
 | Contestant | Stem |  | Contestant | Stem |
 |---|---|---|---|---|
 | Kevin Duy | `kevin-duy` | | Ethan Taylor | `ethan-taylor` |
-| Arwen Finn | `arwen-finn` | | Brian Taylor | `brian-taylor` |
+| Arwen | `arwen-finn` | | Brian Taylor | `brian-taylor` |
 | Kayla Duy | `kayla-duy` | | Karrie Taylor | `karrie-taylor` |
 | Natalia Padmore | `natalia-padmore` | | McKhoi | `mckhoi` |
 | Kaden Duy | `kaden-duy` | | My Yen Le | `my-yen-le` |

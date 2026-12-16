@@ -8,7 +8,7 @@
    It drives the same compiled modules the phone runs: the reducer and ledger
    (src/state.js), the scoring economy and Host Ready code (src/games.js) and
    the announcer engine (src/announcer.js) with fake speech on a virtual clock. */
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as S from '../src/state.js';
@@ -91,16 +91,48 @@ const memory = () => { const m = new Map(); return { m, getItem: (k) => (m.has(k
 
 /* ============================== 1. STATE ============================== */
 head('1. State machine, roster and entry');
-await test('the on-device self-test passes here too (18 checks)', () => { const rows = S.selfTest(); const bad = rows.filter((r) => !r.pass); ok(!bad.length, bad.map((r) => `${r.name}: ${r.detail}`).join('; ')); eq(rows.length, 18, 'row count'); });
-await test('roster matching table: 34 typed names', () => {
+await test('the on-device self-test passes here too (19 checks)', () => { const rows = S.selfTest(); const bad = rows.filter((r) => !r.pass); ok(!bad.length, bad.map((r) => `${r.name}: ${r.detail}`).join('; ')); eq(rows.length, 19, 'row count'); });
+await test('roster matching table: 36 typed names', () => {
   const table = [
     ['Kevin Duy', 'kevin-duy'], ['kevin duy', 'kevin-duy'], ['KEVIN  DUY', 'kevin-duy'], ['Kevin-Duy', 'kevin-duy'], ['Kev', 'kevin-duy'], ['kevin', 'kevin-duy'], ['Kevin Dyu', 'kevin-duy'], ['Kevin Du', 'kevin-duy'],
     ['Natalia Padmore', 'natalia-padmore'], ['Tali', 'natalia-padmore'], ['natalia', 'natalia-padmore'], ['Natalia Padmor', 'natalia-padmore'], ['Natalya Padmore', 'natalia-padmore'],
     ['My Yen Le', 'my-yen-le'], ['My', 'my-yen-le'], ['Mỹ Yến Lê', 'my-yen-le'], ['MyKhanh', 'mykhanh'], ['My Khanh', 'mykhanh'], ['mykhanh', 'mykhanh'], ['McKhoi', 'mckhoi'], ['Mc Khoi', 'mckhoi'], ['mckhoi', 'mckhoi'],
-    ['Eli Taylor', 'eli-taylor'], ['Eli', 'eli-taylor'], ['Ethan Taylor', 'ethan-taylor'], ['Brian Tailor', 'brian-taylor'], ['Karrie', 'karrie-taylor'], ['Shirley Finn', 'shirley-finn'], ['Arwen Finn', 'arwen-finn'],
+    ['Eli Taylor', 'eli-taylor'], ['Eli', 'eli-taylor'], ['Ethan Taylor', 'ethan-taylor'], ['Brian Tailor', 'brian-taylor'], ['Karrie', 'karrie-taylor'], ['Shirley Finn', 'shirley-finn'], ['Arwen', 'arwen-finn'], ['arwen', 'arwen-finn'], ['Arwen Anything', 'arwen-finn'], ['Kevin Anything', null],
     ['Bob Smith', null], ['Kadn Duy', null], ['Duy', null], ['Taylor', null], ['', null],
   ];
   for (const [typed, want] of table) { const m = S.matchRoster(typed, S.ROSTER); eq(m.kind === 'MATCH' ? m.rosterId : null, want, `"${typed}"`); }
+});
+await test('Arwen has one name: on the roster, at the scanner, in the lineup, in an older save, and in every file of the show', () => {
+  const ID = 'arwen-finn'; const entry = S.ROSTER.find((r) => r.id === ID);
+  // The id is only the key of her rendering files and is never shown. The old second name is read from it so that this file does not spell it either.
+  const second = S.displayCase(ID.split('-')[1]); const old = `Arwen ${second}`;
+  eq([entry.fullName, S.oneName(entry), S.suggestNickname(entry), entry.nickname], ['Arwen', true, 'Arwen', undefined], 'the roster entry');
+  eq(S.renderPath(ID, '3D'), 'assets/players-3d/arwen-finn.webp', 'her rendering is still found');
+  ok(!S.ROSTER.some((r) => r.id !== ID && S.oneName(r) && S.normalizeName(r.fullName) === 'arwen'), 'only one Arwen');
+  // Typed with or without a second name, she is found, and only "Arwen" is ever held for display.
+  for (const typed of ['Arwen', 'arwen', old, old.toUpperCase(), 'Arwen Somebody']) {
+    let s = must(fresh(), { type: 'START_SHOW' }); s = must(s, { type: 'ENTRY_SUBMIT', name: typed, playerId: 'p-arwen' });
+    eq([s.setup.pending.kind, s.setup.pending.rosterId, s.setup.pending.fullName, s.setup.pending.entered, s.setup.pending.suggestedNickname], ['MATCH', ID, 'Arwen', 'Arwen', 'Arwen'], `typed "${typed}"`);
+    s = must(s, { type: 'ENTRY_CONFIRM', nickname: s.setup.pending.suggestedNickname }); const p = s.players[0];
+    eq([p.displayName, p.nickname, p.normalizedName, p.rosterId], ['Arwen', 'Arwen', 'arwen', ID], 'in the lineup');
+    s = must(s, { type: 'ENTRY_SUBMIT', name: old, playerId: 'p-again' }); eq([s.setup.pending.kind, s.setup.pending.entered], ['ALREADY_IN', 'Arwen'], 'typed again: still only Arwen on screen');
+    ok(!JSON.stringify(s).includes(second) || JSON.stringify(s).split(second).length - 1 === JSON.stringify(s).split('Shirley ' + second).length - 1, 'the old second name is somewhere in the state');
+  }
+  // A show saved before the correction: the saved roster and the saved contestant both carried two names.
+  const before = S.ROSTER.map((r) => (r.id === ID ? { ...r, fullName: old } : { ...r })); let s = must(S.createInitialState(ids(), 1000, before), { type: 'START_SHOW' });
+  s = must(s, { type: 'ENTRY_SUBMIT', name: 'Kevin Duy', playerId: 'p-1' }); s = must(s, { type: 'ENTRY_CONFIRM', nickname: 'Kev' });
+  s = must(s, { type: 'ENTRY_SUBMIT', name: old, playerId: 'p-2' }); s = must(s, { type: 'ENTRY_CONFIRM', nickname: 'Arwen' });
+  eq(s.players[1].displayName, old, 'the older save really holds the old name');
+  const st = memory(); S.saveState(st, s, 2000, 'tab-1'); const loaded = S.loadState(st, 3000); eq(loaded.kind, 'RESTORED', 'the older save opens');
+  const a = loaded.state.players[1];
+  eq([a.displayName, a.normalizedName, a.nickname, a.rosterId, a.number, loaded.state.roster.find((r) => r.id === ID).fullName], ['Arwen', 'arwen', 'Arwen', ID, 2, 'Arwen'], 'opened: one name, everything else as it was');
+  eq([loaded.state.players[0].displayName, loaded.state.players.length], ['Kevin Duy', 2], 'nobody else was touched'); ok(!JSON.stringify(loaded.state).includes(old), 'the old name is still in the opened save');
+  // Nothing the show ships spells the old name: code, page, styles, script, cue list, docs.
+  const pattern = new RegExp(`arwen[\\s_]+${second}`, 'i'); const hits = [];
+  const scan = (dir) => { for (const f of readdirSync(join(root, dir), { withFileTypes: true })) { const rel = dir ? `${dir}/${f.name}` : f.name;
+    if (f.isDirectory()) { if (['src', 'css', 'docs'].includes(rel)) scan(rel); } else if (/\.(ts|js|mjs|html|css|md|txt|json)$/.test(f.name) && pattern.test(readFileSync(join(root, rel), 'utf8'))) hits.push(rel); } };
+  scan(''); eq(hits, [], 'files that still spell a second name for Arwen');
+  ok(!Object.values(A.SCRIPT).some((t) => /arwen/i.test(t)), 'no script line carries her name: it arrives through {nickname}'); ok(!/full name/i.test(Object.values(A.SCRIPT).join(' ')), 'a line still asks for a full name');
 });
 await test('a mismatch keeps the name exactly as it should be spoken back', () => {
   let s = must(fresh(), { type: 'START_SHOW' });
@@ -215,15 +247,15 @@ await test('double-tapping every scoring control awards once', () => {
   const first = S.reduce(s, same); ok(first.ok && !first.duplicate, 'first'); ok(S.reduce(first.state, same).duplicate, 'the same action replayed');
   eq([S.scoreboard(first.state).A, S.scoreboard(first.state).B, first.state.scoreEvents.length], [2, 3, 3], 'totals');
 });
-await test('each game pays at most 10 and the night at most 60, whatever is tapped (20,000 random awards)', () => {
+await test('each game pays at most 10 and the night at most 90, whatever is tapped (29,700 random awards)', () => {
   const rng = S.mulberry32(5); let s = locked(10);
-  for (let g = 0; g < 6; g++) {
+  for (let g = 0; g < S.GAME_COUNT; g++) {
     s = intoPlay(s);
     for (let i = 0; i < 3300; i++) { const r = act(s, { type: i % 7 ? 'SCORE_AWARD' : 'SCORE_MANUAL', sourceActionId: `r${g}-${i}`, roundIndex: g, teamId: rng() < 0.5 ? 'A' : 'B', playerId: null, points: 1 + Math.floor(rng() * 4), pointsDelta: Math.floor(rng() * 7) - 3, reason: 'random', reasonCode: 'R' }); if (r.ok) s = r.state; }
     const row = S.scoreboard(s).rounds[g]; ok(row.awarded <= 10 && row.A >= 0 && row.B >= 0, `game ${g + 1} pool`);
-    s = finish(s); if (g < 5) s = interlude(s);
+    s = finish(s); if (g < S.GAME_COUNT - 1) s = interlude(s);
   }
-  const sb = S.scoreboard(s); ok(sb.A + sb.B <= 60, 'night total'); eq(S.ledgerViolations(s), [], 'ledger'); eq(s.phase, 'FINALE', 'phase');
+  const sb = S.scoreboard(s); ok(sb.A + sb.B <= 90, 'night total'); eq(S.ledgerViolations(s), [], 'ledger'); eq(s.phase, 'FINALE', 'phase');
 });
 await test('totals are derived: they always equal the sum of the ledger rows', () => {
   let s = intoPlay(locked(8)); s = award(s, 'A', 4); s = award(s, 'B', 2); s = must(s, { type: 'SCORE_MANUAL', sourceActionId: 'm', roundIndex: 0, teamId: 'A', pointsDelta: -1, reason: 'recount' });
@@ -342,38 +374,38 @@ await test('no decision in 30 seconds: the app picks, the same way after a refre
 });
 
 head('6. A whole night, start to finale');
-await test('six full games with real scoring, one sold, two swaps: finale totals reconcile with the ledger', () => {
+await test('nine full games with real scoring, one sold, two swaps: finale totals reconcile with the ledger', () => {
   let s = locked(12, 'night'); const push = (x, split) => { let y = x; for (const t of ['A', 'B']) if (split[t] > 0) y = award(y, t, split[t]); return y; };
-  const results = [G.santaSaysPoints(3, 2), G.rpsPoints('B', 'A', ['A', 'B']), G.matchTheCupPoints(3, 1), G.sniperPoints(7, 18, 11, 18), G.touchdownsPoints(31.5, 27), G.micPoints(4, 4, 'B')];
+  const results = [G.santaSaysPoints('A'), G.rpsPoints('B', 'A', ['A', 'B']), G.matchTheCupPoints(3, 1), G.sniperPoints(7, 18, 11, 18), G.ticTacToePoints(1, 0), G.pingPongPoints(9, 6, 11, 6), G.cupHandsPoints(40, 6, 31, 6), G.wrapPoints(null), G.micPoints(5, 3)];
   let expected = { A: 0, B: 0 };
-  for (let g = 0; g < 6; g++) {
+  for (let g = 0; g < S.GAME_COUNT; g++) {
     s = intoPlay(s, g === 2 ? 'ACCEPT' : 'REFUSE');
     const sale = s.rounds[g].sale; const split = sale ? { A: 0, B: 0, [S.otherTeam(sale.sellerTeamId)]: G.scaleSold(results[g][S.otherTeam(sale.sellerTeamId)]) } : results[g];
     s = push(s, split); expected.A += split.A + (sale?.sellerTeamId === 'A' ? 4 : 0); expected.B += split.B + (sale?.sellerTeamId === 'B' ? 4 : 0);
     ok(S.scoreboard(s).rounds[g].awarded <= 10, `game ${g + 1} within 10`);
-    s = finish(s); if (g < 5) s = interlude(s, g === 1 ? 'NOMINATED' : 'RANDOM');
+    s = finish(s); if (g < S.GAME_COUNT - 1) s = interlude(s, g === 1 ? 'NOMINATED' : 'RANDOM');
   }
   const sb = S.scoreboard(s); eq([sb.A, sb.B], [expected.A, expected.B], 'finale totals');
-  eq(sb.rounds.map((r) => r.awarded).reduce((a, b) => a + b, 0), sb.A + sb.B, 'per-game rows add up'); ok(sb.A + sb.B <= 60, 'night cap');
-  eq([s.phase, s.session.status, s.swapEvents.length, s.sellOffers.length], ['FINALE', 'COMPLETE', 2, 5], 'shape of the night'); eq(S.ledgerViolations(s), [], 'ledger');
+  eq(sb.rounds.map((r) => r.awarded).reduce((a, b) => a + b, 0), sb.A + sb.B, 'per-game rows add up'); ok(sb.A + sb.B <= 90, 'night cap');
+  eq([s.phase, s.session.status, s.swapEvents.length, s.sellOffers.length], ['FINALE', 'COMPLETE', 2, 8], 'shape of the night: two swaps, and a sell offer before each of games 2 to 9'); eq(S.ledgerViolations(s), [], 'ledger');
   console.log(`        ledger rows ${s.scoreEvents.length}, final ${S.TEAMS.A.name} ${sb.A} - ${S.TEAMS.B.name} ${sb.B}, per game ${sb.rounds.map((r) => `${r.A}-${r.B}${r.sold ? ' (sold)' : ''}`).join(', ')}`);
 });
-await test('with nothing sold and every point claimed the night is exactly 60', () => {
-  let s = locked(8, 'full'); const full = [G.santaSaysPoints(5, 0), G.rpsPoints('A', 'B', ['A', 'B']), G.matchTheCupPoints(1, 3), G.sniperPoints(1, 12, 9, 12), G.touchdownsPoints(20, 30), G.micPoints(8, 0, 'B')];
-  for (let g = 0; g < 6; g++) { s = intoPlay(s); for (const t of ['A', 'B']) if (full[g][t]) s = award(s, t, full[g][t]); s = finish(s); if (g < 5) s = interlude(s); }
-  eq(S.scoreboard(s).A + S.scoreboard(s).B, 60, 'sixty');
+await test('with nothing sold and every point claimed the night is exactly 90', () => {
+  let s = locked(8, 'full'); const full = [G.santaSaysPoints('B'), G.rpsPoints('A', 'B', ['A', 'B']), G.matchTheCupPoints(1, 3), G.sniperPoints(1, 12, 9, 12), G.ticTacToePoints(2, 1), G.pingPongPoints(0, 4, 7, 4), G.cupHandsPoints(12, 4, 12, 4), G.wrapPoints('B'), G.micPoints(8, 0)];
+  for (let g = 0; g < S.GAME_COUNT; g++) { eq(full[g].A + full[g].B, 10, `game ${g + 1} is worth ten`); s = intoPlay(s); for (const t of ['A', 'B']) if (full[g][t]) s = award(s, t, full[g][t]); s = finish(s); if (g < S.GAME_COUNT - 1) s = interlude(s); }
+  eq(S.scoreboard(s).A + S.scoreboard(s).B, 90, 'ninety'); eq([S.NIGHT_TOTAL, S.GAME_COUNT, S.GAME_ORDER.length], [90, 9, 9], 'the constants agree'); eq(S.GAME_ORDER, ['SANTA_SAYS', 'RPS', 'MATCH_THE_CUP', 'SNIPER', 'TIC_TAC_TOE', 'PING_PONG', 'CUP_HANDS', 'WRAP', 'GRAB_THE_MIC'], 'the order of the night');
 });
 
 await test('winner stage (finale hook): final teams after swaps, winners only on the podium, MVP, betrayal recap in order', () => {
   let s = locked(12, 'podium'); const before = S.winnerStage(s);
   eq([before.ready, before.winner, before.podium.length, before.betrayals.length], [false, null, 0, 0], 'nothing is decided before the night is played');
   const draftSide = Object.fromEntries(s.players.map((p) => [p.id, p.teamId]));
-  const results = [G.santaSaysPoints(3, 2), G.rpsPoints('B', 'A', ['A', 'B']), G.matchTheCupPoints(3, 1), G.sniperPoints(7, 18, 11, 18), G.touchdownsPoints(31.5, 27), G.micPoints(4, 4, 'B')];
-  for (let g = 0; g < 6; g++) {
+  const results = [G.santaSaysPoints('A'), G.rpsPoints('B', 'A', ['A', 'B']), G.matchTheCupPoints(3, 1), G.sniperPoints(7, 18, 11, 18), G.ticTacToePoints(1, 0), G.pingPongPoints(9, 6, 11, 6), G.cupHandsPoints(40, 6, 31, 6), G.wrapPoints(null), G.micPoints(5, 3)];
+  for (let g = 0; g < S.GAME_COUNT; g++) {
     s = intoPlay(s, g === 2 ? 'ACCEPT' : 'REFUSE'); const sale = s.rounds[g].sale;
     const split = sale ? { A: 0, B: 0, [S.otherTeam(sale.sellerTeamId)]: G.scaleSold(results[g][S.otherTeam(sale.sellerTeamId)]) } : results[g];
     for (const t of ['A', 'B']) if (split[t] > 0) s = award(s, t, split[t]);
-    s = finish(s); if (g < 5) s = interlude(s, g === 1 ? 'NOMINATED' : 'RANDOM');
+    s = finish(s); if (g < S.GAME_COUNT - 1) s = interlude(s, g === 1 ? 'NOMINATED' : 'RANDOM');
   }
   const frozen = JSON.stringify(s); const w = S.winnerStage(s); eq(JSON.stringify(s), frozen, 'the selector never writes');
   const sb = S.scoreboard(s); eq([w.ready, w.score.A, w.score.B, w.margin], [true, sb.A, sb.B, Math.abs(sb.A - sb.B)], 'final score');
@@ -381,7 +413,8 @@ await test('winner stage (finale hook): final teams after swaps, winners only on
   for (const t of ['A', 'B']) eq(w.teams[t].map((x) => x.playerId).sort(), s.players.filter((p) => p.teamId === t).map((p) => p.id).sort(), `final roster of team ${t}, after every swap`);
   if (w.winner === 'TIE') eq(w.podium.length, 12, 'a tie puts everyone up'); else { eq(w.podium.map((x) => x.playerId).sort(), w.teams[w.winner].map((x) => x.playerId).sort(), 'only winners stand on the podium'); ok(!w.podium.some((x) => s.players.find((p) => p.id === x.playerId).teamId !== w.winner), 'a loser is on the podium'); }
   const swaps = w.betrayals.filter((b) => b.kind === 'SWAP'), sells = w.betrayals.filter((b) => b.kind === 'SELL');
-  eq([swaps.length, swaps.map((b) => b.afterGame).join(), sells.length, sells.filter((b) => b.sold).length, sells.find((b) => b.sold).game, sells.find((b) => b.sold).banked], [4, '2,2,4,4', 5, 1, 3, 4], 'two swaps of two people, five offers, one accepted before game 3 for 4 points');
+  eq([swaps.length, swaps.map((b) => b.afterGame).join(), sells.length, sells.filter((b) => b.sold).length, sells.find((b) => b.sold).game, sells.find((b) => b.sold).banked], [4, '2,2,4,4', s.sellOffers.filter((o) => o.playerId).length, 1, 3, 4], 'two swaps of two people, every offer that reached a player, one accepted before game 3 for 4 points');
+  eq(s.sellOffers.length, 8, 'a sell step before each of games 2 to 9'); ok(sells.length >= 5 && sells.length <= 8, `${sells.length} offers reached a player`);
   for (const b of swaps) { eq(draftSide[b.playerId] === b.from || swaps.some((x) => x.playerId === b.playerId && x.to === b.from), true, 'a swap leaves from where the player stood'); eq(w.teams[b.to].concat(w.teams[b.from]).find((x) => x.playerId === b.playerId).startedOn, draftSide[b.playerId], 'the podium remembers the side the delegation gave them'); }
   const top = Math.max(0, ...S.mvpStandings(s).map((r) => r.points)); eq(w.mvp.map((x) => x.mvpPoints), w.mvp.map(() => top), 'MVP holds the top credit'); ok(top === 0 ? w.mvp.length === 0 : w.mvp.length >= 1, 'MVP list');
   console.log(`        winner ${w.winner}, ${w.score.A}-${w.score.B}, podium of ${w.podium.length}, ${w.mvp.length} MVP at ${top} credit, recap: ${w.betrayals.map((b) => (b.kind === 'SWAP' ? `swap after game ${b.afterGame}` : `${b.sold ? 'SOLD' : 'refused'} game ${b.game}`)).join(' | ')}`);
@@ -443,9 +476,9 @@ await test('snapshots before destructive actions (last 10 kept); migrations are 
 });
 
 /* ============================== 2. GAMES ============================== */
-head('8. Scoring economy (10 points a game, 60 a night)');
+head('8. Scoring economy (10 points a game, 90 a night)');
 await test('every game’s scoring, checked exhaustively: never above 10, exactly 10 where the rules promise it', () => {
-  for (let a = 0; a <= 5; a++) for (let b = 0; a + b <= 5; b++) { const p = G.santaSaysPoints(a, b); ok(p.A + p.B === 2 * (a + b) && p.A + p.B <= 10, 'santa'); }
+  eq([G.santaSaysPoints('A'), G.santaSaysPoints('B'), G.santaSaysPoints(null)], [{ A: 7, B: 3 }, { A: 3, B: 7 }, { A: 5, B: 5 }], 'santa says: the champion’s team 7, the other 3');
   for (const c of ['A', 'B']) for (const r of ['A', 'B']) for (const s1 of ['A', 'B']) for (const s2 of ['A', 'B']) { const p = G.rpsPoints(c, r, [s1, s2]); eq(p.A + p.B, 10, 'rps'); }
   eq([G.rpsPoints('A', 'B', []), G.rpsPoints('A', null, [])], [{ A: 5, B: 3 }, { A: 5, B: 0 }], 'small brackets');
   eq([G.matchTheCupPoints(4, 0), G.matchTheCupPoints(3, 1), G.matchTheCupPoints(2, 2), G.matchTheCupPoints(1, 3), G.matchTheCupPoints(0, 4), G.matchTheCupPoints(1, 1)], [{ A: 10, B: 0 }, { A: 8, B: 2 }, { A: 5, B: 5 }, { A: 2, B: 8 }, { A: 0, B: 10 }, { A: 2, B: 2 }], 'cup');
@@ -455,14 +488,29 @@ await test('every game’s scoring, checked exhaustively: never above 10, exactl
     const ra = ha / aa, rb = hb / ab; if (ra > rb) ok(p.A >= p.B, 'the better rate never gets fewer'); if (ra === rb) eq(p.A, 5, 'equal rates split evenly'); ok(Math.abs(p.A - (ra + rb ? (10 * ra) / (ra + rb) : 5)) < 1, 'within a point of exact');
   }
   eq([G.sniperPoints(0, 9, 0, 9), G.sniperPoints(3, 9, 9, 9), G.sniperPoints(9, 9, 0, 9)], [{ A: 5, B: 5 }, { A: 2, B: 8 }, { A: 10, B: 0 }], 'sniper spot checks');
-  eq([G.touchdownsPoints(30, 28.9), G.touchdownsPoints(30, 29), G.touchdownsPoints(20, 31), G.touchdownsPoints(0, 0)], [{ A: 7, B: 3 }, { A: 5, B: 5 }, { A: 3, B: 7 }, { A: 5, B: 5 }], 'touchdowns');
-  for (let a = 0; a <= 8; a++) for (let b = 0; a + b <= 8; b++) for (const f of ['A', 'B', null]) { const p = G.micPoints(a, b, f); ok(p.A + p.B === a + b + (f ? 2 : 0) && p.A + p.B <= 10, 'mic'); }
+  // Games 5 to 9: every outcome is exactly ten, level is 5-5, and the split never rewards headcount.
+  for (let a = 0; a <= 4; a++) for (let b = 0; b <= 4; b++) { const p = G.ticTacToePoints(a, b); eq(p, a === b ? { A: 5, B: 5 } : a > b ? { A: 7, B: 3 } : { A: 3, B: 7 }, `tic tac toe ${a}-${b}`); }
+  eq([G.wrapPoints('A'), G.wrapPoints('B'), G.wrapPoints(null)], [{ A: 7, B: 3 }, { A: 3, B: 7 }, { A: 5, B: 5 }], 'wrap');
+  let splits = 0;
+  for (let na = 1; na <= 8; na++) for (let nb = 1; nb <= 8; nb++) for (let a = 0; a <= na * 3; a++) for (let b = 0; b <= nb * 3; b++) {
+    const p = G.pingPongPoints(a, na, b, nb); splits++; eq(p.A + p.B, 10, `ping pong ${a}/${na} v ${b}/${nb}`); ok(Number.isInteger(p.A) && p.A >= 0 && p.B >= 0, 'whole');
+    const ra = a / na, rb = b / nb; if (ra === rb) eq(p.A, 5, `equal averages split evenly (${a}/${na} v ${b}/${nb})`); if (ra > rb) ok(p.A >= p.B, 'the better average never gets fewer'); ok(Math.abs(p.A - (ra + rb ? (10 * ra) / (ra + rb) : 5)) < 1, 'within a point of exact');
+    // Twice the players rolling twice the points is the same average, so the same split.
+    eq(G.pingPongPoints(a * 2, na * 2, b, nb), p, 'doubling a team and its total changes nothing');
+  }
+  for (let na = 1; na <= 8; na++) for (let nb = 1; nb <= 8; nb++) for (const a of [0, 1, 7, 19, 40, 133]) for (const b of [0, 2, 7, 23, 40, 97]) {
+    const p = G.cupHandsPoints(a, na, b, nb); splits++; eq(p.A + p.B, 10, `cup hands ${a}/${na} v ${b}/${nb}`); if (a * nb === b * na) eq(p.A, 5, 'equal per-player counts split evenly'); if (a * nb > b * na) ok(p.A >= p.B, 'more per player never gets fewer');
+  }
+  eq([G.cupHandsPoints(0, 6, 0, 6), G.cupHandsPoints(0, 6, 9, 5), G.cupHandsPoints(12, 6, 10, 5), G.cupHandsPoints(30, 6, 20, 4), G.cupHandsPoints(24, 6, 12, 6)], [{ A: 5, B: 5 }, { A: 0, B: 10 }, { A: 5, B: 5 }, { A: 5, B: 5 }, { A: 7, B: 3 }], 'cup hands spot checks: nothing at all, one empty bowl, and unequal teams with equal per-player counts');
+  for (let a = 0; a <= 16; a++) for (let b = 0; a + b <= 16; b++) { const p = G.micPoints(a, b); eq(p.A + p.B, 10, `mic ${a}-${b}`); if (a === b) eq(p.A, 5, 'level words split evenly'); if (a > b) ok(p.A >= p.B, 'more words never gets fewer'); }
+  eq([G.micPoints(0, 0), G.micPoints(6, 0), G.micPoints(5, 3), G.micPoints(1, 2)], [{ A: 5, B: 5 }, { A: 10, B: 0 }, { A: 6, B: 4 }, { A: 3, B: 7 }], 'mic spot checks');
+  console.log(`        ${splits} proportional splits checked for games 6 and 7`);
   console.log(`        ${cases} sniper splits checked`);
 });
 await test('a sold game: seller’s team 4, other team 0-6, total never above 10', () => {
   eq(Array.from({ length: 11 }, (_, n) => G.scaleSold(n)), [0, 1, 1, 2, 2, 3, 4, 4, 5, 5, 6], 'scale');
   for (let n = 0; n <= 10; n++) { const p = G.soldGamePoints({ A: n, B: 10 - n }, 'B'); eq(p.B, 4, 'bank'); ok(p.A <= 6 && p.A + p.B <= 10, 'cap'); }
-  eq(G.runOfShow().map((r) => `${r.sellBefore ? 's' : '-'}${r.swapAfter ? 'w' : '-'}`), ['--', 'sw', 's-', 'sw', 's-', 's-'], 'run of show');
+  eq(G.runOfShow().map((r) => `${r.sellBefore ? 's' : '-'}${r.swapAfter ? 'w' : '-'}`), ['--', 'sw', 's-', 'sw', 's-', 's-', 's-', 's-', 's-'], 'run of show: a sell offer before every game from 2 to 9, a swap after games 2 and 4');
 });
 
 head('9. Host Ready code');
@@ -527,16 +575,17 @@ await test('verifier: refuses every other code and every codeless frame', () => 
 
 /* ============================== 3. ANNOUNCER ============================== */
 head('10. Script, captions, cue ids');
-await test('197 scripted cues, read from docs/elevenlabs-lines.txt with no drift; app-only cues never collide', () => {
-  eq(Object.keys(A.SCRIPT).length, 197, 'cue count');
+await test('305 scripted cues, read from docs/elevenlabs-lines.txt with no drift; nothing is spoken that is not in the script file', () => {
+  eq(Object.keys(A.SCRIPT).length, 305, 'cue count');
   const path = join(root, 'docs', 'elevenlabs-lines.txt');
-  if (existsSync(path)) { const rows = readFileSync(path, 'utf8').split(/\r?\n/); let n = 0; for (let i = 0; i < rows.length; i++) if (A.SCRIPT[rows[i].trim()] !== undefined) { eq(A.SCRIPT[rows[i].trim()], rows[i + 1].trim(), rows[i].trim()); n++; } eq(n, 197, 'all cues compared'); }
-  for (const id of Object.keys(A.APP_CUES)) ok(id.startsWith('APP-') && A.SCRIPT[id] === undefined, id);
+  if (existsSync(path)) { const rows = readFileSync(path, 'utf8').split(/\r?\n/); let n = 0; for (let i = 0; i < rows.length; i++) if (A.SCRIPT[rows[i].trim()] !== undefined) { eq(A.SCRIPT[rows[i].trim()], rows[i + 1].trim(), rows[i].trim()); n++; } eq(n, 305, 'all cues compared'); }
+  eq(Object.keys(A.APP_CUES), [], 'every line, the APP- host prompts included, now lives in the script file');
+  ok(Object.keys(A.SCRIPT).filter((id) => id.startsWith('APP-')).length >= 50, 'the host prompts are in the script');
   eq(A.line('ENTRY-07', { entered_name: 'Bob Smith' }).caption, 'You don’t look like Bob Smith?'.replace('’', "'"), 'the mismatch line, word for word');
 });
 await test('every cue id used by src/main.ts exists', () => {
   const path = join(root, 'src', 'main.ts'); if (!existsSync(path)) return;
-  const used = new Set([...readFileSync(path, 'utf8').matchAll(/'((?:OPEN|ENTRY|READY|INTRO|BOARD|SWAP|SELL|SYS|FINALE|GAME\d-[A-Z]+|APP-[A-Z]+(?:-[A-Z]+)?)-(?:\d\d|[AB]))'/g)].map((m) => m[1]));
+  const used = new Set([...readFileSync(path, 'utf8').matchAll(/'((?:OPEN|ENTRY|READY|INTRO|BOARD|SWAP|SELL|SYS|FINALE|GAME\d+-[A-Z]+|APP-[A-Z]+(?:-[A-Z]+)?)-\d\d)'/g)].map((m) => m[1]));
   ok(used.size >= 30, `only ${used.size} cue ids found`); for (const id of used) ok(A.cueText(id) !== undefined, `unknown cue ${id}`);
   console.log(`        ${used.size} cue ids in use`);
 });
@@ -572,6 +621,33 @@ function rig(over = {}) {
   return { clk, log, speech, clips, director, captions, statuses, settings, maxLive: () => maxLive, runner: new A.BeatRunner(director, clk) };
 }
 const L = (text, cueId = 'T-01') => ({ cueId, caption: text, speech: text, clipKeys: [cueId.toLowerCase()] });
+
+await test('docs/elevenlabs-cues.json, the list for the ElevenLabs API: every cue with its exact text, a status and exact file names; removed lines can never be generated; no key in it', () => {
+  const raw = readFileSync(join(root, 'docs', 'elevenlabs-cues.json'), 'utf8'); const doc = JSON.parse(raw);
+  ok(!/api[_-]?key|xi-api|authorization|bearer |\bsk_[a-z0-9]{8,}|\b[a-f0-9]{32,}\b/i.test(raw), 'something that looks like an API key is in the file'); eq(doc.voice, 'Elder Rowan', 'voice');
+  eq(doc.cues.map((c) => c.id), Object.keys(A.SCRIPT), 'the same cues in the same order as the script'); ok(doc.cues.every((c) => c.text === A.SCRIPT[c.id]), 'a text differs from the script');
+  ok(doc.cues.every((c) => ['new', 're-record', 'unchanged'].includes(c.status)), 'a status is missing'); eq(doc.counts.new + doc.counts['re-record'] + doc.counts.unchanged, doc.cues.length, 'status counts');
+  const notSpoken = ['OPEN-03', 'SWAP-02', 'FINALE-12', 'FINALE-13', 'SYS-02', 'SYS-03', 'SYS-04', 'SYS-07', 'SYS-08']; const files = []; let fixed = 0;
+  for (const c of doc.cues) {
+    const keys = [...c.text.matchAll(/\{([a-z_]+)\}/g)].map((m) => m[1]); eq(c.generate, c.files.length > 0, `${c.id}: generate and files disagree`);
+    if (notSpoken.includes(c.id)) { eq(c.files, [], `${c.id} is not spoken and must not be generated`); continue; }
+    if (!keys.length) { eq(c.files, [{ text: c.text, file: `assets/audio/${c.id}.mp3` }], `${c.id}: a fixed line is one clip named after its id`); fixed++; }
+    for (const f of c.files) {
+      ok(!/[{}]/.test(f.text), `${c.id}: a placeholder is left in "${f.text}"`); files.push(f.file);
+      if (keys.length) { const l = A.line(c.id, f.values); eq([f.text, f.file.toLowerCase()], [l.speech, `assets/audio/${l.clipKeys[0]}.mp3`], `${c.id}: not the words or the file name the app uses for ${JSON.stringify(f.values)}`); ok(f.file.startsWith(`assets/audio/${c.id}__`), `${c.id}: file name case`); }
+    }
+    if (keys.length && !c.generate) ok(keys.some((k) => !['team', 'other_team', 'winning_team', 'losing_team', 'command', 'letter', 'supplies', 'game_title', 'game_number_words'].includes(k)), `${c.id} only takes fixed values and should have its variants listed`);
+  }
+  eq(new Set(files).size, files.length, 'two clips share a file name'); eq([doc.counts.files, doc.counts.cues, fixed], [files.length, 305, 223 - notSpoken.filter((id) => !A.SCRIPT[id].includes('{')).length], 'counts');
+  const count = (id) => doc.cues.find((c) => c.id === id).files.length;
+  eq([count('GAME5-RESULT-01'), count('APP-ROUND-SOLD-01'), count('APP-SANTA-TRAP-01'), count('APP-SANTA-SAYS-01'), count('APP-HUB-NEXT-01'), count('APP-HUB-SUPPLIES-01'), count('GAME3-LIVE-02')], [2, 0, G.SANTA_COMMANDS.length, G.SANTA_COMMANDS.length - 4, S.GAME_COUNT, S.GAME_COUNT, G.CUP_LETTERS.length], 'variants: both teams, every command, every game, every box');
+  for (const g of Object.values(G.GAMES)) ok(doc.cues.find((c) => c.id === 'APP-HUB-NEXT-01').files.some((f) => f.text.includes(g.title)), `${g.title} has no "up next" clip`);
+  // Removed lines: an id that is gone is not in the script; an id that was given to another game now says something else.
+  const texts = new Set(doc.cues.flatMap((c) => c.files.map((f) => f.text)));
+  for (const r of doc.removed) { ok(r.id_reused ? A.SCRIPT[r.id] !== undefined && A.SCRIPT[r.id] !== r.text : A.SCRIPT[r.id] === undefined, `${r.id}: removed, but still the same line in the script`); ok(!texts.has(r.text) || !/touchdown|inch/i.test(r.text), `${r.id}: a removed Touchdowns line would be generated`); }
+  ok(doc.removed.filter((r) => /Touchdowns/.test(r.was)).length >= 20, 'the Touchdowns lines are listed as removed'); ok(![...texts].some((t) => /touchdown|inches/i.test(t)), 'a clip to generate still mentions Touchdowns or inches');
+  console.log(`        ${doc.cues.length} cues: ${doc.counts.new} new, ${doc.counts['re-record']} re-record, ${doc.counts.unchanged} unchanged; ${files.length} clips to make from ${doc.cues.filter((c) => c.generate).length} cues; ${doc.removed.length} removed`);
+});
 
 head('11. AudioDirector (fake speech, virtual clock)');
 await test('caption appears with the line, before the voice starts; a new line interrupts, speech never overlaps', async () => {
@@ -655,13 +731,14 @@ await test('the style is a setting, not game state: no reducer action can carry 
   const s = locked(8, 'style'); ok(!JSON.stringify(s).includes('renderStyle') && !JSON.stringify(s).includes('players-pixel'), 'the saved show mentions a render style');
   const r = S.reduce(s, { type: 'SET_RENDER_STYLE', style: 'PIXEL', actionId: 'x', at: 1 }); ok(!r.ok && r.state === s && r.error.code === 'UNKNOWN_ACTION', 'the reducer accepted a render-style action');
 });
-await test('nine final backdrops, backdrop-01 to backdrop-09, mapped to the sixteen pages as approved; each falls back to the opening scene', () => {
+await test('nine final backdrops, backdrop-01 to backdrop-09, mapped to the nineteen pages; games 5, 7 and 8 reuse a room with no new art; each falls back to the opening scene', () => {
   eq(Object.values(G.BACKDROPS), Array.from({ length: 9 }, (_, i) => `assets/backdrops/backdrop-0${i + 1}.webp`), 'the nine file names');
   const scene = (page) => Number(G.backdropChain(page)[0].match(/backdrop-0(\d)\.webp$/)[1]);
-  eq(['start', 'entry', 'ready', 'countdown', 'intro', 'draft'].map(scene), [1, 1, 1, 1, 1, 1], 'scene 01'); eq(S.GAME_ORDER.map(scene), [2, 3, 4, 5, 6, 7], 'scenes 02 to 07 are games 1 to 6');
-  eq(['scoreboard', 'sell', 'swap'].map(scene), [8, 8, 8], 'scene 08'); eq(scene('winner'), 9, 'scene 09'); eq(Object.keys(G.PAGES).length, 16, 'sixteen pages');
+  eq(['start', 'entry', 'ready', 'countdown', 'intro', 'draft'].map(scene), [1, 1, 1, 1, 1, 1], 'scene 01'); eq(S.GAME_ORDER.map(scene), [2, 3, 4, 5, 3, 6, 4, 2, 7], 'games 1 to 4 keep scenes 02 to 05, Ping Pong Roll has 06, games 5, 7 and 8 borrow 03, 04 and 02, and Grab the Mic keeps 07');
+  ok(S.GAME_ORDER.every((t, i) => i === 0 || scene(t) !== scene(S.GAME_ORDER[i - 1])), 'no two games in a row share a room'); eq(S.GAME_ORDER.map((t) => G.sceneNumber(G.GAME_SCENE[t])), S.GAME_ORDER.map(scene), 'the music follows the room');
+  eq(['scoreboard', 'sell', 'swap'].map(scene), [8, 8, 8], 'scene 08'); eq(scene('winner'), 9, 'scene 09'); eq(Object.keys(G.PAGES).length, 19, 'nineteen pages');
   for (const key of Object.keys(G.PAGES)) { const chain = G.backdropChain(key); eq(new Set(chain).size, chain.length, `${key}: a file is listed twice`); ok(chain.includes(G.BACKDROPS.opening), `${key}: ends at the opening scene`); ok(chain.every((f) => /^assets\/backdrops\/backdrop-0\d(-[a-z-]+)?\.webp$/.test(f)), `${key}: ${chain}`); }
-  eq(G.backdropChain('SNIPER')[1], 'assets/backdrops/backdrop-05-candy-cane-sniper.webp', 'the long name from docs/backdrop-list.md is accepted too'); ok(G.backdropManifest().length === new Set(G.backdropManifest()).size && G.backdropManifest().includes(G.OPENING_ART) && G.backdropManifest().length === 19, 'manifest');
+  eq(G.backdropChain('SNIPER')[1], 'assets/backdrops/backdrop-05-candy-cane-sniper.webp', 'the long name from docs/backdrop-list.md is accepted too'); ok(G.backdropManifest().length === new Set(G.backdropManifest()).size && G.backdropManifest().includes(G.OPENING_ART) && G.backdropManifest().length === 18, 'manifest: the opening art, nine scenes, and a long name for every scene but 06');
 });
 
 /* ============================== 4. DESIGN TOKENS ============================== */

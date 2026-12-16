@@ -1,5 +1,7 @@
 # The North Pole Games: Milestone 2 handoff
 
+> **Historical record.** This is the handoff note for the build as it stood on the date below, when the show had six games and 60 points. It is kept as written. The show is now nine games and 90 points, and Christmas Touchdowns, which this note still describes, has been removed: see [`milestone-3.md`](milestone-3.md) for the current state, [`materials-and-setup.md`](materials-and-setup.md) for the props, and [`announcer-script.md`](announcer-script.md) for the script.
+
 Built Dec 14 to 15, 2026 for Kevin's review. Milestone 2: all six games playable end to end in the locked order, with the rules demos, sell offers, leaderboards, both swaps, sudden death and the winner's stage. Nothing here was pushed anywhere: peet saves and pushes.
 
 ## Files

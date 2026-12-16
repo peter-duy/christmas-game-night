@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /* The North Pole Games — docs/verify-m2.mjs
-   Milestone 2 proof suite: the six games, sold games, swaps, the leaderboard
-   steps, sudden death and the winner stage. Plain Node 20+, no dependencies.
+   Proof suite for the games: all nine of them, sold games, swaps, the
+   leaderboard steps, ending the night early, sudden death and the winner
+   stage. Plain Node 20+, no dependencies.
 
      npx -p typescript tsc
      node docs/verify-m1.mjs && node docs/verify-m2.mjs
@@ -82,31 +83,47 @@ function botInput(s, rng) {
   const pick = (arr) => arr[Math.floor(rng() * arr.length)];
   const r = rng();
   switch (p.kind) {
-    case 'SANTA': { const free = ctx.seats.filter((x) => !p.benchedNow.includes(x.id)); if (r < 0.12) return { t: 'SANTA_EARLY', playerId: pick(ctx.seats).id }; if (r < 0.2) return { t: 'SANTA_WRONG', playerId: pick(ctx.seats).id }; if (r < 0.27) return { t: 'SANTA_REPLAY' }; return { t: 'SANTA_WIN', playerId: pick(free).id }; }
+    case 'SANTA': return p.alive.length < 2 ? { t: 'SANTA_WALKOVER' } : { t: 'SANTA_OUT', playerId: pick(p.alive) };
     case 'RPS': return { t: 'RPS_THROW', win: r < 0.25 ? 'tie' : r < 0.62 ? 'a' : 'b' };
     case 'CUP': { if (p.turn === null) return { t: 'CUP_ORDER', first: r < 0.5 }; if (p.crediting) return { t: 'CUP_CREDIT', playerId: r < 0.3 ? null : pick(ctx.seats.filter((x) => x.teamId === p.crediting)).id }; if (p.picks.length === 2) return { t: 'CUP_RESOLVE' }; return { t: 'CUP_PICK', box: pick(p.owner.map((_, b) => b).filter((b) => p.owner[b] === null && !p.picks.includes(b))) }; }
     case 'SNIPER': return { t: 'SNIPER_THROW', r: r < 0.45 ? 'HIT' : r < 0.85 ? 'MISS' : 'FAULT' };
-    case 'TD': return G.tdCurrent(p) ? { t: 'TD_MARK', tenths: r < 0.2 ? null : 40 + Math.floor(rng() * 360), confirmFar: true } : { t: 'TD_REVEAL' };
+    case 'TTT': {
+      if (p.stage === 'READY') return { t: 'TTT_START' };
+      if (p.stage === 'BOARD_END') return { t: 'TTT_NEXT' };
+      return r < 0.84 ? { t: 'TTT_TURN' } : { t: 'TTT_BOARD', winner: r < 0.9 ? 'A' : r < 0.96 ? 'B' : 'DRAW' };
+    }
+    case 'PONG': return { t: 'PONG_ROLL', zone: Math.floor(rng() * 4) };
+    case 'HANDS': { if (p.stage === 'READY') return { t: 'HANDS_GO' }; if (p.stage === 'RUN') return { t: 'HANDS_TIME' }; const zero = r < 0.08; return { t: 'HANDS_COUNT', a: p.order.A[p.leg] && !zero ? Math.floor(rng() * 12) : 0, b: p.order.B[p.leg] && !zero ? Math.floor(rng() * 12) : 0 }; }
+    case 'WRAP': {
+      if (p.stage === 'RUN') return { t: 'WRAP_TIME' };
+      if (p.stage === 'JUDGE') return { t: 'WRAP_VERDICT', winner: r < 0.4 ? 'A' : r < 0.8 ? 'B' : 'TIE' };
+      const need = ['A', 'B'].find((t) => p.model[t] === null && ctx.seats.some((x) => x.teamId === t));
+      if (need) return { t: 'WRAP_MODEL', playerId: pick(ctx.seats.filter((x) => x.teamId === need)).id };
+      return r < 0.25 ? { t: 'WRAP_MODEL', playerId: pick(ctx.seats).id } : { t: 'WRAP_GO' };
+    }
     case 'MIC': {
-      const free = ctx.seats.filter((x) => !p.frozenNow.includes(x.id));
-      if (p.stage === 'READY') return r < 0.15 ? { t: 'MIC_EARLY', playerId: pick(ctx.seats).id } : { t: 'MIC_REVEAL' };
-      if (p.stage === 'LIVE') return r < 0.1 || !free.length ? { t: 'MIC_TIMEOUT' } : r < 0.18 ? { t: 'MIC_SIMUL' } : { t: 'MIC_GRAB', playerId: pick(free).id };
-      if (p.stage === 'SING') return r < 0.55 ? { t: 'MIC_VERDICT', v: 'CORRECT' } : r < 0.75 ? { t: 'MIC_VERDICT', v: 'WRONG' } : r < 0.9 ? { t: 'MIC_VERDICT', v: 'SLOW' } : { t: 'MIC_SIMUL' };
-      const thieves = ctx.seats.filter((x) => x.teamId !== ctx.seats.find((y) => y.id === p.grabber).teamId);
+      if (p.stage === 'READY') return { t: 'MIC_REVEAL' };
+      if (p.stage === 'SING') return r < 0.5 ? { t: 'MIC_VERDICT', v: 'CORRECT' } : r < 0.78 ? { t: 'MIC_VERDICT', v: 'WRONG' } : { t: 'MIC_VERDICT', v: 'SLOW' };
+      const singer = ctx.seats.find((y) => y.id === p.order[p.turn]);
+      const thieves = ctx.seats.filter((x) => x.teamId !== singer.teamId);
       return r < 0.5 ? { t: 'MIC_STEAL', ok: true, playerId: r < 0.15 ? null : pick(thieves).id } : { t: 'MIC_STEAL', ok: false, playerId: null };
     }
   }
+  throw new Error(`no bot for ${p.kind}`);
 }
 /** What the game is worth by its own rules, recomputed from the tallies without trusting play.raw. */
 function normalSplit(s) {
   const p = play(s), ctx = ctxOf(s); const team = (id) => ctx.seats.find((x) => x.id === id)?.teamId ?? null;
   switch (p.kind) {
-    case 'SANTA': return G.santaSaysPoints(p.wins.filter((w) => w.teamId === 'A').length, p.wins.filter((w) => w.teamId === 'B').length);
+    case 'SANTA': return G.santaSaysPoints(team(p.champion));
     case 'RPS': { const semis = p.rounds.length >= 2 ? p.rounds.at(-2).filter((m) => !m.bye).map((m) => team(m.winner === m.a ? m.b : m.a)) : []; return G.rpsPoints(team(p.champion), team(p.runnerUp), semis); }
     case 'CUP': return G.matchTheCupPoints(p.pairs.A, p.pairs.B);
     case 'SNIPER': { const a = G.sniperTally(p, ctx, 'A'), b = G.sniperTally(p, ctx, 'B'); return G.sniperPoints(a.hits, a.attempts, b.hits, b.attempts); }
-    case 'TD': return G.touchdownsPoints(G.tdAverage(p, ctx, 'A'), G.tdAverage(p, ctx, 'B'));
-    case 'MIC': return G.micPoints(p.words.A, p.words.B, p.finalWord);
+    case 'TTT': return G.ticTacToePoints(p.boards.A, p.boards.B);
+    case 'PONG': { const sum = (t) => p.order.filter((id) => team(id) === t).reduce((n, id) => n + p.rolls[id], 0), count = (t) => p.order.filter((id) => team(id) === t).length; return G.pingPongPoints(sum('A'), count('A'), sum('B'), count('B')); }
+    case 'HANDS': return G.cupHandsPoints(p.counts.A, p.order.A.length, p.counts.B, p.order.B.length);
+    case 'WRAP': return G.wrapPoints(p.winner === 'TIE' ? null : p.winner);
+    case 'MIC': return G.micPoints(p.words.A, p.words.B);
   }
 }
 /** Play the game on the table to its end. After EVERY step: ledger clean, pool respected, and (optionally) Undo exact. */
@@ -144,7 +161,7 @@ function tableFor(type, count, tag, sell = 'REFUSE', seed = 77) {
 }
 
 /* ============================== 1. EVERY GAME, EVERY WAY ============================== */
-head('1. All six games under a seeded bot: ledger, pool, double taps and Undo after every step');
+head('1. All nine games under a seeded bot: ledger, pool, double taps and Undo after every step');
 for (const type of S.GAME_ORDER) {
   await test(`${G.GAMES[type].title}: 4 to 14 contestants x 12 seeds, unsold: the ledger ends exactly on the rules`, () => {
     let games = 0, steps = 0; const totals = new Set();
@@ -153,6 +170,8 @@ for (const type of S.GAME_ORDER) {
       let s = tableFor(type, count, `u-${type}-${count}-${k}`, 'REFUSE', 31 + k);
       s = playOut(s, rng, { checkUndo: k % 3 === 0, onStep: () => steps++ });
       const want = normalSplit(s), row = roundRow(s); eq([row.A, row.B], [want.A, want.B], `${count} players seed ${k}: ledger vs rules`); eq(play(s).raw, want, 'play.raw agrees with the rules'); ok(want.A + want.B <= 10, 'more than 10');
+      // Every one of the nine games, played to its end and not sold, pays exactly ten.
+      eq(want.A + want.B, 10, `${count} players seed ${k}: ${type} must total exactly ten`);
       totals.add(want.A + want.B); games++; s = finish(s); eq(S.ledgerViolations(s), [], 'ledger after the game');
     }
     console.log(`        ${games} games, ${steps} steps, game totals seen: ${[...totals].sort((a, b) => a - b).join(', ')}`);
@@ -176,27 +195,42 @@ for (const type of S.GAME_ORDER.slice(1)) {
 }
 
 /* ============================== 2. RULES, ONE GAME AT A TIME ============================== */
-head('2. Santa Says');
-await test('sequences: hands on heads first, 4 to 7 more commands, never the same twice running, gaps 700-1800 ms, then the real grab', () => {
-  let traps = 0, trapGrabs = 0, n = 0;
-  for (let seed = 1; seed <= 400; seed++) for (let grab = 0; grab < 5; grab++) {
-    const item = G.SANTA_ITEMS[(seed + grab) % 3]; const q = G.santaSequence(seed, grab, seed % 3, item); n++;
-    eq([q[0].kind, q[0].command, q[0].says], ['MOVE', 0, true], 'opens with hands on heads'); ok(q.length >= 6 && q.length <= 9, `length ${q.length}`);
-    const last = q.at(-1); eq([last.kind, last.item, last.says], ['GRAB', item, true], 'ends on the real grab'); ok(q.filter((c) => c.kind === 'GRAB').length === 1, 'one real grab');
-    for (let i = 1; i < q.length; i++) { ok(q[i].gapMs >= 700 && q[i].gapMs <= 1800, `gap ${q[i].gapMs}`); if (q[i].kind === 'MOVE' && q[i - 1].kind === 'MOVE') ok(q[i].command !== q[i - 1].command, 'a command repeated'); if (!q[i].says) traps++; if (q[i].kind === 'TRAP_GRAB') trapGrabs++; }
-    eq(G.santaSequence(seed, grab, seed % 3, item), q, 'the same inputs give the same sequence'); ok(JSON.stringify(G.santaSequence(seed, grab, (seed % 3) + 1, item)) !== JSON.stringify(q), 'a replay must be a fresh sequence');
+head('2. Santa Says: two team heats and a final');
+await test('command bursts: hands on heads opens a stage, never the same command twice running, at least one trap a burst, the pace quickens', () => {
+  let traps = 0, n = 0;
+  for (let seed = 1; seed <= 300; seed++) for (const stage of ['HEAT_A', 'HEAT_B', 'FINAL']) for (let out = 0; out < 3; out++) for (let burst = 0; burst < 3; burst++) {
+    const q = G.santaSequence(seed, stage, out, burst); n++; eq(q.length, G.SANTA_BURST, 'burst length');
+    if (out === 0 && burst === 0) eq([q[0].command, q[0].says, q[0].gapMs], [0, true, 0], 'a stage opens with a true hands on heads');
+    for (let i = 1; i < q.length; i++) { ok(q[i].command !== q[i - 1].command, 'a command repeated'); ok(q[i].gapMs >= 450 && q[i].gapMs <= 1900, `gap ${q[i].gapMs}`); }
+    ok(q.every((c) => Number.isInteger(c.command) && c.command >= 0 && c.command < G.SANTA_COMMANDS.length), 'a command outside the pool'); ok(q.some((c) => !c.says), 'a burst with no trap in it catches nobody'); traps += q.filter((c) => !c.says).length;
+    eq(G.santaSequence(seed, stage, out, burst), q, 'the same inputs give the same burst'); ok(JSON.stringify(G.santaSequence(seed, stage, out, burst + 1)) !== JSON.stringify(q), 'the next burst must be fresh');
   }
-  ok(traps > n && trapGrabs > n / 4, 'too few traps to be a game'); console.log(`        ${n} sequences, ${traps} traps, ${trapGrabs} of them fake grabs`);
+  const slow = G.santaSequence(5, 'HEAT_A', 0, 0).slice(1).reduce((a, c) => a + c.gapMs, 0), fast = G.santaSequence(5, 'HEAT_A', 3, 4).slice(1).reduce((a, c) => a + c.gapMs, 0); ok(fast < slow, 'the commands do not get quicker');
+  console.log(`        ${n} bursts, ${traps} traps`);
 });
-await test('five grabs, two points each; items balanced 2-2-1; a false start sits out this grab, a wrong item the next one only', () => {
-  let s = tableFor('SANTA_SAYS', 8, 'santa'); const ctx = ctxOf(s); const [p1, p2, p3] = ctx.seats;
-  eq([...play(s).items].sort().join(), [...new Set(play(s).items)].length === 3 ? [...play(s).items].sort().join() : 'unbalanced', 'all three items appear'); ok(Math.max(...G.SANTA_ITEMS.map((i) => play(s).items.filter((x) => x === i).length)) === 2, 'no item more than twice');
-  s = step(s, { t: 'SANTA_EARLY', playerId: p1.id }); const r = act(s, { type: 'GAME_STEP', n: play(s).n, input: { t: 'SANTA_WIN', playerId: p1.id } }); ok(!r.ok && r.error.code === 'BENCHED', 'a benched contestant took the grab');
-  s = step(s, { t: 'SANTA_REPLAY' }); eq([play(s).grab, play(s).attempt, roundRow(s).awarded], [0, 1, 0], 'a replay scores nothing'); ok(play(s).benchedNow.includes(p1.id), 'the bench survives a replay');
-  s = step(s, { t: 'SANTA_WRONG', playerId: p2.id }); s = step(s, { t: 'SANTA_WIN', playerId: p3.id }); eq([play(s).benchedNow, roundRow(s)[p3.teamId]], [[p2.id], 2], 'p1 is back, p2 sits out grab two');
-  s = step(s, { t: 'SANTA_WIN', playerId: p1.id }); eq(play(s).benchedNow, [], 'p2 is back for grab three'); for (let i = 0; i < 3; i++) s = step(s, { t: 'SANTA_WIN', playerId: p2.id });
-  ok(play(s).done && roundRow(s).awarded === 10, 'ten points'); eq(S.mvpStandings(s).find((m) => m.playerId === p2.id).points, 3, 'one MVP credit a grab');
-  let t = tableFor('SANTA_SAYS', 4, 'amnesty'); for (const x of ctxOf(t).seats) t = step(t, { t: 'SANTA_EARLY', playerId: x.id }); eq(play(t).benchedNow, [], 'with everyone benched, Santa forgives');
+await test('each team plays its own heat to one player, the two winners meet in the final, the champion’s team takes 7 and the other 3', () => {
+  let s = tableFor('SANTA_SAYS', 9, 'santa'); const ctx = ctxOf(s); const teamOf = (id) => ctx.seats.find((x) => x.id === id).teamId;
+  eq([play(s).stage, play(s).alive], ['HEAT_A', ctx.seats.filter((x) => x.teamId === 'A').map((x) => x.id)], 'Team Santa’s heat first, with Team Santa only');
+  const outsider = ctx.seats.find((x) => x.teamId === 'B'); const wrongHeat = act(s, { type: 'GAME_STEP', n: play(s).n, input: { t: 'SANTA_OUT', playerId: outsider.id } }); ok(!wrongHeat.ok && wrongHeat.error.code === 'NOT_STANDING', 'a Grinch was knocked out of Santa’s heat');
+  const early = act(s, { type: 'GAME_STEP', n: play(s).n, input: { t: 'SANTA_WALKOVER' } }); ok(!early.ok, 'a heat with players in it was waved through');
+  while (play(s).stage === 'HEAT_A') { const victim = play(s).alive.at(-1); s = step(s, { t: 'SANTA_OUT', playerId: victim }); ok(!play(s).alive.includes(victim), 'still standing after being tapped out'); eq(roundRow(s).awarded, 0, 'a heat paid points'); }
+  const winnerA = play(s).winners.A; eq([play(s).stage, teamOf(winnerA), play(s).alive.every((id) => teamOf(id) === 'B'), play(s).out], ['HEAT_B', 'A', true, []], 'then Team Grinch’s heat, with a clean slate');
+  while (play(s).stage === 'HEAT_B') s = step(s, { t: 'SANTA_OUT', playerId: play(s).alive[0] });
+  const winnerB = play(s).winners.B; eq([play(s).stage, play(s).alive, teamOf(winnerB)], ['FINAL', [winnerA, winnerB], 'B'], 'the final is the two heat winners');
+  const twice = act(s, { type: 'GAME_STEP', n: play(s).n, input: { t: 'SANTA_OUT', playerId: play(s).out[0] ?? 'nobody' } }); ok(!twice.ok, 'someone not in the final was tapped out of it');
+  s = step(s, { t: 'SANTA_OUT', playerId: winnerA }); eq([play(s).done, play(s).champion, roundRow(s).A, roundRow(s).B], [true, winnerB, 3, 7], 'the Grinch finalist wins: 3 and 7');
+  const credit = (id) => S.mvpStandings(s).find((m) => m.playerId === id)?.points ?? 0; eq([credit(winnerA), credit(winnerB)], [1, 3], 'MVP credit: 1 for winning a heat, 2 more for the final');
+  const after = act(s, { type: 'GAME_STEP', n: play(s).n, input: { t: 'SANTA_OUT', playerId: winnerB } }); ok(!after.ok, 'a ruling after the final');
+});
+await test('a heat of one is a walkover: no ruling needed, no MVP credit for it, and the game still totals ten', () => {
+  // The show has no way to remove a contestant mid-night, so a heat of one cannot come up in normal play. The path is
+  // there in case one is ever added: here a Team Santa player is marked inactive by hand in a four-player night.
+  let s = JSON.parse(JSON.stringify(locked(4, 'walk'))); s.players.filter((p) => p.teamId === 'A')[1].active = false;
+  s = begin(s); eq(play(s).alive.length, 1, 'one player in the heat'); const sole = play(s).alive[0];
+  const tap = act(s, { type: 'GAME_STEP', n: play(s).n, input: { t: 'SANTA_OUT', playerId: sole } }); ok(!tap.ok, 'the only player in a heat was tapped out');
+  s = step(s, { t: 'SANTA_WALKOVER' }); eq([play(s).stage, play(s).winners.A], ['HEAT_B', sole], 'straight through to the other heat');
+  s = step(s, { t: 'SANTA_OUT', playerId: play(s).alive[0] }); eq(play(s).stage, 'FINAL', 'the final'); s = step(s, { t: 'SANTA_OUT', playerId: sole });
+  eq([play(s).done, roundRow(s).A + roundRow(s).B, S.mvpStandings(s).find((m) => m.playerId === sole)?.points ?? 0], [true, 10, 0], 'ten points, and no credit for a walkover');
 });
 
 head('3. Christmas Rock Paper Scissors');
@@ -274,7 +308,7 @@ await test('the results a table can reach: 3-1 is 8-2 either way round, 2-2 is 5
   eq(G.matchTheCupPoints(4, 0), { A: 10, B: 0 }, 'four pairs to none');
 });
 await test('the trailing team chooses the order', () => {
-  let s = locked(8, 'trail'); s = begin(s); s = step(s, { t: 'SANTA_WIN', playerId: ctxOf(s).seats.find((x) => x.teamId === 'B').id }); const rng = S.mulberry32(5); s = playOut(s, rng); const sb = S.scoreboard(s); const behind = sb.A < sb.B ? 'A' : 'B';
+  let s = locked(8, 'trail'); s = begin(s); const rng = S.mulberry32(5); s = playOut(s, rng); const sb = S.scoreboard(s); const behind = sb.A < sb.B ? 'A' : 'B';
   s = interlude(finish(s)); s = begin(s); s = playOut(s, S.mulberry32(6)); const sb2 = S.scoreboard(s); s = interlude(finish(s)); s = begin(s);
   eq(play(s).chooser, sb2.A === sb2.B ? play(s).chooser : sb2.A < sb2.B ? 'A' : 'B', 'chooser is whoever trails before game three'); ok(behind === 'A' || behind === 'B', 'sanity');
 });
@@ -292,64 +326,161 @@ await test('three canes each in snake order, one retry on a fault then it is a m
   eq(G.sniperPoints(5, 9, 4, 12), { A: 6, B: 4 }, 'rate, not count: 5 of 9 against 4 of 12'); eq(G.sniperPoints(3, 9, 3, 12), { A: 6, B: 4 }, 'same hits, smaller team has the better rate');
 });
 
-head('6. Christmas Touchdowns');
-await test('two attempts, second in reverse order, best counts; distances validated; averages decide 7-3 or 5-5 within an inch; placement credit 3-2-1', () => {
-  let s = tableFor('TOUCHDOWNS', 6, 'td'); const ctx = ctxOf(s), p0 = play(s), n = p0.order.length; const team = (id) => ctx.seats.find((x) => x.id === id).teamId;
-  for (const [bad, code] of [[0, 'BAD_DISTANCE'], [-5, 'BAD_DISTANCE'], [14.5, 'BAD_DISTANCE'], [1801, 'BAD_DISTANCE']]) { const r = act(s, { type: 'GAME_STEP', n: play(s).n, input: { t: 'TD_MARK', tenths: bad } }); ok(!r.ok && r.error.code === code && r.state === s, `${bad} was accepted`); }
-  const dist = Object.fromEntries(p0.order.map((id, i) => [id, 200 + i * 10])); const turns = [];
-  for (let i = 0; i < n; i++) { turns.push(G.tdCurrent(play(s))); s = step(s, { t: 'TD_MARK', tenths: i === 0 ? null : dist[p0.order[i]] }); }
-  eq(turns.map((t) => t.playerId), p0.order, 'first attempts in order'); const far = act(s, { type: 'GAME_STEP', n: play(s).n, input: { t: 'TD_MARK', tenths: 600 } }); ok(!far.ok && far.error.code === 'FAR', 'a distance two feet past the best needs a second look');
-  const second = []; for (let i = 0; i < n; i++) { const cur = G.tdCurrent(play(s)); second.push(cur.playerId); eq(cur.attempt, 2, 'second attempt'); s = step(s, { t: 'TD_MARK', tenths: cur.playerId === p0.order[0] ? dist[cur.playerId] : cur.playerId === p0.order[1] ? 100 : null }); }
-  eq(second, [...p0.order].reverse(), 'second attempts in reverse'); eq(G.tdBest(play(s), p0.order[1]), dist[p0.order[1]], 'the best of two counts'); eq(roundRow(s).awarded, 0, 'hidden until the reveal');
-  const shown = []; while (!play(s).done) { s = step(s, { t: 'TD_REVEAL' }); shown.push(G.tdRanking(play(s))[play(s).revealed - 1]); } eq(shown.map((id) => G.tdBest(play(s), id)), [...shown.map((id) => G.tdBest(play(s), id))].sort((x, y) => x - y), 'revealed shortest first');
-  const avg = (t) => { const ids = p0.order.filter((id) => team(id) === t); return ids.reduce((a, id) => a + dist[id], 0) / ids.length / 10; }; const want = G.touchdownsPoints(avg('A'), avg('B')); eq([roundRow(s).A, roundRow(s).B], [want.A, want.B], 'team averages');
-  const mvp = Object.fromEntries(S.mvpStandings(s).map((m) => [m.playerId, m.points])); const top = [...p0.order].sort((x, y) => dist[y] - dist[x]); eq([mvp[top[0]], mvp[top[1]], mvp[top[2]], mvp[top[3]] ?? 0], [3, 2, 1, 0], 'placement credit');
-  eq([G.touchdownsPoints(20, 19.2), G.touchdownsPoints(20, 18.9), G.touchdownsPoints(12, 30)], [{ A: 5, B: 5 }, { A: 7, B: 3 }, { A: 3, B: 7 }], 'within an inch is level');
+head('6. Team Tic Tac Toe (game 5): a real board in the room, the app runs the relay and takes the result');
+await test('the app keeps no board: it names the flipper, moves the relay on, and the host says who won each board', () => {
+  let s = tableFor('TIC_TAC_TOE', 8, 'ttt'); const p0 = play(s); const first = p0.turn, second = S.otherTeam(first);
+  eq([p0.stage, G.TTT_MARK.A, G.TTT_MARK.B, 'board' in p0, 'line' in p0], ['READY', 'X', 'O', false, false], 'ready to start, Santa is X and Grinch is O, and there is no board or line in the game state');
+  for (const input of [{ t: 'TTT_TURN' }, { t: 'TTT_BOARD', winner: 'A' }, { t: 'TTT_NEXT' }]) ok(!act(s, { type: 'GAME_STEP', n: p0.n, input }).ok, `${input.t} before the board was started`);
+  for (const gone of [{ t: 'TTT_PLACE', cell: 4 }, { t: 'TTT_FLIP', landed: true }, { t: 'TTT_DRAW' }]) ok(!act(s, { type: 'GAME_STEP', n: p0.n, input: gone }).ok, `${gone.t} belongs to the on-screen board, which is gone`);
+  s = step(s, { t: 'TTT_START' }); eq([play(s).stage, play(s).turn, play(s).flipped], ['FLIP', first, []], 'the board is on and the first team is up');
+  const f1 = G.tttFlipper(play(s)); s = step(s, { t: 'TTT_TURN' }); eq([play(s).turn, play(s).flipped, play(s).taken[first]], [second, [f1], 1], 'Next flipper: that flip is counted and the turn passes to the other team');
+  const f2 = G.tttFlipper(play(s)); s = step(s, { t: 'TTT_TURN' }); const f3 = G.tttFlipper(play(s)); ok(f3 !== f1 && play(s).turn === first, 'each team goes round its own players'); eq(roundRow(s).awarded, 0, 'turns pay nothing');
+  // The team whose flip it is wins the board: that flip is counted too, and the flipper earns the credit.
+  s = step(s, { t: 'TTT_BOARD', winner: first }); eq([play(s).stage, play(s).boards[first], play(s).boardNo, play(s).last, play(s).flipped.includes(f3)], ['BOARD_END', 1, 1, first, true], 'the host called the board for the team at the cup');
+  eq(S.mvpStandings(s).find((m) => m.playerId === f3)?.points ?? 0, 2, 'the winning flipper earns two MVP credits'); ok(f2 !== f3, 'sanity');
+  ok(!play(s).done && G.tttWaiting(play(s)).length > 0 && roundRow(s).awarded === 0, 'not everyone has flipped, so the game is not over and nothing is paid yet');
+  ok(!act(s, { type: 'GAME_STEP', n: play(s).n, input: { t: 'TTT_TURN' } }).ok, 'a flip on a finished board');
+  s = step(s, { t: 'TTT_NEXT' }); eq([play(s).stage, play(s).turn === play(s).starter], ['FLIP', true], 'a new board is on'); ok(Math.abs(play(s).taken.A - play(s).taken.B) <= 1 && (play(s).taken.A === play(s).taken.B || play(s).taken[play(s).starter] < play(s).taken[S.otherTeam(play(s).starter)]), 'the team with fewer flips starts the new board');
+  // A board called for the team that is NOT at the cup: nobody is credited and no extra flip is counted.
+  const before = play(s).flipped.length; const waitingTeam = S.otherTeam(play(s).turn); s = step(s, { t: 'TTT_BOARD', winner: waitingTeam }); eq([play(s).flipped.length, play(s).boards[waitingTeam] >= 1], [before, true], 'called for the other team: the board counts, no flip is added');
+});
+await test('boards are played until everyone has flipped at least once; most boards 7-3, level 5-5; both teams always take the same number of turns, give or take one', () => {
+  let games = 0; const seen = new Set();
+  for (let count = 4; count <= 16; count++) for (let k = 0; k < 10; k++) {
+    let s = tableFor('TIC_TAC_TOE', count, `ttt-${count}-${k}`, 'REFUSE', k); const rng = S.mulberry32(700 + count * 13 + k); const all = ctxOf(s).seats.map((x) => x.id);
+    s = playOut(s, rng, { onStep: (x) => ok(Math.abs(play(x).taken.A - play(x).taken.B) <= 1, `turns ${play(x).taken.A} v ${play(x).taken.B}: a team got extra flips`) }); const p = play(s); eq([...p.flipped].sort(), [...all].sort(), `${count} players: someone never flipped`);
+    eq(p.boards.A + p.boards.B + p.draws, p.boardNo, 'every board is won or drawn'); const row = roundRow(s); eq(row.A + row.B, 10, 'ten points'); eq([row.A, row.B], p.boards.A === p.boards.B ? [5, 5] : p.boards.A > p.boards.B ? [7, 3] : [3, 7], 'the split'); seen.add(`${row.A}-${row.B}`); games++;
+  }
+  eq([...seen].sort(), ['3-7', '5-5', '7-3'], 'all three results were reached'); console.log(`        ${games} games`);
+});
+await test('one board with everyone flipped is the whole game: the host taps Santa, Grinch or Draw for 7-3, 3-7 or 5-5', () => {
+  const flipAll = (tag) => { let s = tableFor('TIC_TAC_TOE', 6, tag); s = step(s, { t: 'TTT_START' }); while (G.tttWaiting(play(s)).length) s = step(s, { t: 'TTT_TURN' }); return s; };
+  const base = flipAll('ttt-one'); eq([play(base).stage, G.tttWaiting(play(base)).length, roundRow(base).awarded], ['FLIP', 0, 0], 'everyone has flipped and the board is still on');
+  const results = ['A', 'B', 'DRAW'].map((winner) => { const s = step(base, { t: 'TTT_BOARD', winner }); return [play(s).done, roundRow(s).A, roundRow(s).B]; });
+  eq(results, [[true, 7, 3], [true, 3, 7], [true, 5, 5]], 'the three calls');
+  const done = step(base, { t: 'TTT_BOARD', winner: 'A' }); ok(!act(done, { type: 'GAME_STEP', n: play(done).n, input: { t: 'TTT_NEXT' } }).ok, 'a new board after the game was over');
+  eq(G.TTT_BOARD_MS, 240000, 'four minutes a board');
 });
 
-head('7. Grab the Mic');
-await test('nine words: four easy, four medium, one hard worth two; no word twice; wrong or slow freezes the singer and offers a steal', () => {
-  for (let k = 0; k < 80; k++) { let s = tableFor('GRAB_THE_MIC', 6 + (k % 6), `mic-${k}`, 'REFUSE', k); const tiers = []; const rng = S.mulberry32(900 + k);
-    s = playOut(s, rng, { onStep: (x) => { const p = play(x); if (!p.done && p.stage === 'READY') tiers[p.round] = Object.keys(G.MIC_WORDS).find((t) => G.MIC_WORDS[t].includes(p.word)); } });
-    const p = play(s); eq(new Set(p.used).size, p.used.length, 'a word came up twice'); ok(p.used.length >= 9, 'nine words'); tiers.forEach((t, i) => { if (t) eq(t, G.micTier(i), `tier of round ${i + 1}`); }); ok(p.words.A + p.words.B <= 8 && roundRow(s).awarded <= 10, 'pool');
-    eq([roundRow(s).A, roundRow(s).B], [p.words.A + (p.finalWord === 'A' ? 2 : 0), p.words.B + (p.finalWord === 'B' ? 2 : 0)], 'a point a word, two for the last'); }
-  let s = tableFor('GRAB_THE_MIC', 8, 'mic-rules'); const ctx = ctxOf(s); const a1 = ctx.seats.find((x) => x.teamId === 'A'), b1 = ctx.seats.find((x) => x.teamId === 'B');
-  const early = act(s, { type: 'GAME_STEP', n: play(s).n, input: { t: 'MIC_GRAB', playerId: a1.id } }); ok(!early.ok, 'a grab before the word is not a grab');
-  s = step(s, { t: 'MIC_EARLY', playerId: b1.id }); s = step(s, { t: 'MIC_REVEAL' }); const frozen = act(s, { type: 'GAME_STEP', n: play(s).n, input: { t: 'MIC_GRAB', playerId: b1.id } }); ok(!frozen.ok && frozen.error.code === 'FROZEN', 'frozen this round');
-  s = step(s, { t: 'MIC_GRAB', playerId: a1.id }); s = step(s, { t: 'MIC_VERDICT', v: 'WRONG' }); eq([play(s).stage, play(s).frozenNext], ['STEAL', [a1.id]], 'wrong: steal for the other team, singer frozen next round');
-  const own = act(s, { type: 'GAME_STEP', n: play(s).n, input: { t: 'MIC_STEAL', ok: true, playerId: a1.id } }); ok(!own.ok, 'the singer stole from themselves'); s = step(s, { t: 'MIC_STEAL', ok: true, playerId: b1.id });
-  eq([roundRow(s).B, play(s).round, play(s).frozenNow], [1, 1, [a1.id]], 'stolen point, next round, a1 frozen now'); s = step(s, { t: 'MIC_REVEAL' }); const w1 = play(s).word; s = step(s, { t: 'MIC_SIMUL' }); ok(play(s).word !== w1 && play(s).stage === 'READY' && play(s).round === 1, 'both hands: same round, new word');
-  s = step(s, { t: 'MIC_REVEAL' }); s = step(s, { t: 'MIC_TIMEOUT' }); eq([play(s).round, play(s).frozenNow, roundRow(s).awarded], [2, [], 1], 'nobody moved: next word, the freeze has lifted');
+head('7. Ping Pong Roll (game 6): a real table, the host taps each roll');
+await test('one roll each, zones 0 to 3, the split follows the team average and ignores headcount', () => {
+  for (const count of [4, 5, 7, 9, 12, 13]) {
+    let s = tableFor('PING_PONG', count, `pong-${count}`); const ctx = ctxOf(s); const p0 = play(s); eq([...p0.order].sort(), ctx.seats.map((x) => x.id).sort(), 'everyone rolls exactly once'); eq(p0.order.length, ctx.seats.length, 'no one rolls twice');
+    const bad = act(s, { type: 'GAME_STEP', n: p0.n, input: { t: 'PONG_ROLL', zone: 4 } }); ok(!bad.ok && bad.error.code === 'NO_SUCH_ZONE', 'a zone worth 4'); const half = act(s, { type: 'GAME_STEP', n: p0.n, input: { t: 'PONG_ROLL', zone: 1.5 } }); ok(!half.ok, 'half a point');
+    // Every Santa rolls a 2, every Grinch rolls a 2: equal averages whatever the team sizes.
+    while (!play(s).done) { eq(roundRow(s).awarded, 0, 'paid before the last roll'); s = step(s, { t: 'PONG_ROLL', zone: 2 }); }
+    eq([roundRow(s).A, roundRow(s).B], [5, 5], `${count} players, everyone rolls 2: level averages are 5-5 even with unequal teams`);
+  }
+  let s = tableFor('PING_PONG', 7, 'pong-avg'); const ctx = ctxOf(s); const team = (id) => ctx.seats.find((x) => x.id === id).teamId; const sizes = { A: ctx.seats.filter((x) => x.teamId === 'A').length, B: ctx.seats.filter((x) => x.teamId === 'B').length }; ok(sizes.A !== sizes.B, 'seven players make unequal teams');
+  const big = sizes.A > sizes.B ? 'A' : 'B', small = S.otherTeam(big);
+  // The bigger team rolls 1 each, the smaller team 2 each: the smaller team has the better average and must win the split despite the lower total being possible.
+  while (!play(s).done) s = step(s, { t: 'PONG_ROLL', zone: team(play(s).order[play(s).cur]) === big ? 1 : 2 });
+  ok(roundRow(s)[small] > roundRow(s)[big] && roundRow(s).awarded === 10, 'the better average wins the split'); eq([roundRow(s)[big], roundRow(s)[small]], [3, 7], 'averages 1 and 2 split 3-7');
+  let z = tableFor('PING_PONG', 6, 'pong-zero'); while (!play(z).done) z = step(z, { t: 'PONG_ROLL', zone: 0 }); eq([roundRow(z).A, roundRow(z).B], [5, 5], 'nobody scores: 5-5');
+  let c = tableFor('PING_PONG', 6, 'pong-credit'); const roller = play(c).order[0]; c = step(c, { t: 'PONG_ROLL', zone: 3 }); eq(S.mvpStandings(c).find((m) => m.playerId === roller).points, 2, 'a 3 earns two MVP credits');
+});
+
+head('8. Cup Hands (game 7): a real relay, the app keeps the clock and takes the counts');
+await test('everyone gets one fifteen-second leg, both teams side by side; the host enters each count after the leg, the app keeps the tally and splits it per player', () => {
+  const runLeg = (s, a, b) => { s = step(step(s, { t: 'HANDS_GO' }), { t: 'HANDS_TIME' }); const p = play(s); return step(s, { t: 'HANDS_COUNT', a: p.order.A[p.leg] ? a : 0, b: p.order.B[p.leg] ? b : 0 }); };
+  for (const count of [4, 7, 9, 12]) {
+    let s = tableFor('CUP_HANDS', count, `hands-${count}`); const ctx = ctxOf(s); const p0 = play(s); const sizes = { A: ctx.seats.filter((x) => x.teamId === 'A').length, B: ctx.seats.filter((x) => x.teamId === 'B').length };
+    eq([[...p0.order.A, ...p0.order.B].sort(), G.handsLegs(p0), p0.counts, p0.got], [ctx.seats.map((x) => x.id).sort(), Math.max(sizes.A, sizes.B), { A: 0, B: 0 }, {}], 'everyone has exactly one leg; the number of legs is the larger team; the tally starts at zero');
+    for (const input of [{ t: 'HANDS_COUNT', a: 3, b: 3 }, { t: 'HANDS_TIME' }]) ok(!act(s, { type: 'GAME_STEP', n: p0.n, input }).ok, `${input.t} before the leg was started`);
+    s = step(s, { t: 'HANDS_GO' }); eq(play(s).stage, 'RUN', 'the leg is on'); ok(!act(s, { type: 'GAME_STEP', n: play(s).n, input: { t: 'HANDS_GO' } }).ok, 'the clock was started twice'); ok(!act(s, { type: 'GAME_STEP', n: play(s).n, input: { t: 'HANDS_COUNT', a: 1, b: 1 } }).ok, 'a count was taken while the clock was running');
+    s = step(s, { t: 'HANDS_TIME' }); eq([play(s).stage, play(s).leg], ['COUNT', 0], 'time: the app waits for the count of this leg');
+    for (const bad of [{ a: -1, b: 3 }, { a: 2.5, b: 3 }, { a: 3, b: 100 }]) { const r = act(s, { type: 'GAME_STEP', n: play(s).n, input: { t: 'HANDS_COUNT', ...bad } }); ok(!r.ok && r.error.code === 'BAD_COUNT', `count ${JSON.stringify(bad)} was accepted`); }
+    s = step(s, { t: 'HANDS_COUNT', a: 4, b: 4 }); const p1 = play(s); eq([p1.counts, p1.got[p1.order.A[0]], p1.got[p1.order.B[0]], p1.leg, p1.stage, roundRow(s).awarded], [{ A: 4, B: 4 }, 4, 4, 1, 'READY', 0], 'the count is on both tallies, the next pair is up, nothing is paid yet');
+    let legs = 1; while (!play(s).done) { const p = play(s); const solo = !p.order.A[p.leg] || !p.order.B[p.leg];
+      if (solo) { const t = step(step(s, { t: 'HANDS_GO' }), { t: 'HANDS_TIME' }); const r = act(t, { type: 'GAME_STEP', n: play(t).n, input: { t: 'HANDS_COUNT', a: 4, b: 4 } }); ok(!r.ok && r.error.code === 'BAD_COUNT', 'a count was taken for a team with nobody in the leg'); }
+      s = runLeg(s, 4, 4); legs++; }
+    // The same number of items per player on each side: level, whatever the team sizes.
+    eq([legs, play(s).counts, roundRow(s).A, roundRow(s).B], [Math.max(sizes.A, sizes.B), { A: sizes.A * 4, B: sizes.B * 4 }, 5, 5], `${count} players: four items each, the tally is four a player and the split is 5-5`);
+    eq(S.mvpStandings(s).filter((m) => m.points === 2).length, count, 'a shared best turn is shared: two credits each');
+  }
+  // Equal tallies from unequal teams: the smaller team carried more per player, so it takes the bigger share.
+  let s = tableFor('CUP_HANDS', 7, 'hands-size'); const sizes = { A: play(s).order.A.length, B: play(s).order.B.length }; const small = sizes.A < sizes.B ? 'A' : 'B'; const big = S.otherTeam(small);
+  while (!play(s).done) { const p = play(s); const want = { [small]: p.leg < 3 ? 4 : 0, [big]: p.leg < 4 ? 3 : 0 }; s = runLeg(s, want.A, want.B); }
+  eq([play(s).counts[small], play(s).counts[big]], [12, 12], 'twelve each'); ok(roundRow(s)[small] > roundRow(s)[big] && roundRow(s).awarded === 10, 'equal tallies from unequal teams: the smaller team wins the split');
+  const top = S.mvpStandings(s).filter((m) => m.points === 2).map((m) => m.playerId).sort(); eq(top, play(s).order[small].slice(0, 3).sort(), 'the best single turn earns two MVP credits');
+  let z = tableFor('CUP_HANDS', 6, 'hands-zero'); let z1 = z; while (!play(z).done) z = runLeg(z, 0, 0); eq([roundRow(z).A, roundRow(z).B, S.mvpStandings(z).length], [5, 5, 0], 'nothing carried by anyone: 5-5, no MVP credit');
+  while (!play(z1).done) z1 = runLeg(z1, 0, 3); eq([roundRow(z1).A, roundRow(z1).B], [0, 10], 'one team carried nothing: 0-10');
+  eq([G.HANDS_LEG_MS, G.HANDS_MAX_COUNT], [15000, 99], 'fifteen seconds a leg, two digits a count');
+});
+
+head('9. Wrap a Teammate (game 8): the app keeps the clock, the host judges');
+await test('each team names its gift, two minutes, then the host judges: 7-3 either way or 5-5; the winning gift earns the MVP credit', () => {
+  let s = tableFor('WRAP', 8, 'wrap'); const ctx = ctxOf(s); const a = ctx.seats.filter((x) => x.teamId === 'A'), b = ctx.seats.filter((x) => x.teamId === 'B');
+  const noGift = act(s, { type: 'GAME_STEP', n: play(s).n, input: { t: 'WRAP_GO' } }); ok(!noGift.ok && noGift.error.code === 'NO_MODEL', 'the clock started with nobody to wrap');
+  s = step(s, { t: 'WRAP_MODEL', playerId: a[0].id }); const half = act(s, { type: 'GAME_STEP', n: play(s).n, input: { t: 'WRAP_GO' } }); ok(!half.ok, 'the clock started with one gift');
+  s = step(s, { t: 'WRAP_MODEL', playerId: b[0].id }); s = step(s, { t: 'WRAP_MODEL', playerId: a[1].id }); eq(play(s).model, { A: a[1].id, B: b[0].id }, 'a second tap on a team changes its gift');
+  const stranger = act(s, { type: 'GAME_STEP', n: play(s).n, input: { t: 'WRAP_MODEL', playerId: 'nobody' } }); ok(!stranger.ok, 'someone who is not playing was named');
+  const judgeEarly = act(s, { type: 'GAME_STEP', n: play(s).n, input: { t: 'WRAP_VERDICT', winner: 'A' } }); ok(!judgeEarly.ok, 'a verdict before the wrapping');
+  s = step(s, { t: 'WRAP_GO' }); eq(play(s).stage, 'RUN', 'two minutes are on'); const change = act(s, { type: 'GAME_STEP', n: play(s).n, input: { t: 'WRAP_MODEL', playerId: a[0].id } }); ok(!change.ok, 'the gift changed mid-wrap');
+  s = step(s, { t: 'WRAP_TIME' }); eq([play(s).stage, roundRow(s).awarded], ['JUDGE', 0], 'hands off, nothing paid yet');
+  const verdict = (w) => step(s, { t: 'WRAP_VERDICT', winner: w }); const credit = (x, id) => S.mvpStandings(x).find((m) => m.playerId === id)?.points ?? 0;
+  const sa = verdict('A'), sb = verdict('B'), st = verdict('TIE');
+  eq([[roundRow(sa).A, roundRow(sa).B], [roundRow(sb).A, roundRow(sb).B], [roundRow(st).A, roundRow(st).B]], [[7, 3], [3, 7], [5, 5]], 'the three verdicts');
+  eq([credit(sa, a[1].id), credit(sa, b[0].id), credit(sb, b[0].id), credit(st, a[1].id), credit(st, b[0].id)], [2, 0, 2, 1, 1], 'MVP credit goes to the winning gift, or one each on a tie');
+  eq(G.WRAP_MS, 120000, 'two minutes');
+});
+
+head('10. Grab the Mic (game 9): the app names the singer');
+await test('twenty words shuffled once a night; teams alternate with the same number of turns each; everyone sings; a miss gives the other team one steal', () => {
+  eq([G.MIC_BANK.length, new Set(G.MIC_BANK).size], [20, 20], 'twenty different words');
+  for (let count = 4; count <= 16; count++) for (let k = 0; k < 6; k++) {
+    let s = tableFor('GRAB_THE_MIC', count, `mic-${count}-${k}`, 'REFUSE', k); const ctx = ctxOf(s); const p0 = play(s); const team = (id) => ctx.seats.find((x) => x.id === id).teamId; const sizes = { A: ctx.seats.filter((x) => x.teamId === 'A').length, B: ctx.seats.filter((x) => x.teamId === 'B').length };
+    eq([[...p0.bank].sort(), p0.bank.length], [[...G.MIC_BANK].sort(), 20], 'the bank is the twenty words, each once'); ok(k === 0 || JSON.stringify(p0.bank) !== JSON.stringify(G.MIC_BANK), 'the bank is shuffled');
+    const turns = G.micTurnsPerTeam(Math.max(sizes.A, sizes.B)); eq([p0.order.filter((id) => team(id) === 'A').length, p0.order.filter((id) => team(id) === 'B').length], [turns, turns], `${count} players: both teams get ${turns} turns`);
+    ok(p0.order.length <= 16 && p0.order.length <= p0.bank.length - 4, 'at most sixteen words, so sudden death always has a fresh one'); eq(new Set(p0.order).size, ctx.seats.length, 'everyone sings at least once');
+    for (let i = 1; i < p0.order.length; i++) ok(team(p0.order[i]) !== team(p0.order[i - 1]), 'two turns in a row for one team');
+    for (const t of ['A', 'B']) { const per = ctx.seats.filter((x) => x.teamId === t).map((x) => p0.order.filter((id) => id === x.id).length); ok(Math.max(...per) - Math.min(...per) <= 1, `team ${t}: turns are shared as evenly as the numbers allow`); if (sizes.A === sizes.B) ok(per.every((n) => n === per[0]), 'equal teams: the same number of words per person'); }
+    const rng = S.mulberry32(900 + count * 7 + k); const shown = []; s = playOut(s, rng, { onStep: (x, input) => { if (input.t === 'MIC_REVEAL') shown.push(play(x).bank[play(x).turn]); } });
+    const p = play(s); eq(new Set(shown).size, shown.length, 'a word came up twice'); eq(shown.length, p.order.length, 'one word a turn'); eq(G.micUsed(p), shown, 'the words seen tonight'); eq(p.log.length, p.order.length, 'every turn has a result');
+    eq([p.words.A + p.words.B, roundRow(s).A + roundRow(s).B], [p.log.filter((x) => x !== 'NONE').length, 10], 'every word that counted is one word, and the game is ten points');
+  }
+  let s = tableFor('GRAB_THE_MIC', 8, 'mic-rules'); const ctx = ctxOf(s); const singer = play(s).order[0]; const team = ctx.seats.find((x) => x.id === singer).teamId; const mate = ctx.seats.find((x) => x.teamId === team && x.id !== singer), rival = ctx.seats.find((x) => x.teamId !== team);
+  const blind = act(s, { type: 'GAME_STEP', n: play(s).n, input: { t: 'MIC_VERDICT', v: 'CORRECT' } }); ok(!blind.ok, 'a ruling before the word was shown');
+  s = step(s, { t: 'MIC_REVEAL' }); s = step(s, { t: 'MIC_VERDICT', v: 'WRONG' }); eq([play(s).stage, play(s).turn], ['STEAL', 0], 'wrong: the other team may steal');
+  const own = act(s, { type: 'GAME_STEP', n: play(s).n, input: { t: 'MIC_STEAL', ok: true, playerId: mate.id } }); ok(!own.ok && own.error.code === 'WRONG_TEAM', 'a teammate stole it');
+  s = step(s, { t: 'MIC_STEAL', ok: true, playerId: rival.id }); eq([play(s).words[rival.teamId], play(s).turn, play(s).stage, play(s).log, roundRow(s).awarded], [1, 1, 'READY', ['STEAL'], 0], 'the steal counts for the thief’s team; points are paid at the end');
+  eq(S.mvpStandings(s).find((m) => m.playerId === rival.id).points, 1, 'the thief earns the MVP credit');
+  s = step(s, { t: 'MIC_REVEAL' }); s = step(s, { t: 'MIC_VERDICT', v: 'SLOW' }); s = step(s, { t: 'MIC_STEAL', ok: false, playerId: null }); eq([play(s).log, play(s).words.A + play(s).words.B], [['STEAL', 'NONE'], 1], 'too slow and no steal: nobody scores');
+  eq([G.micTurnsPerTeam(2), G.micTurnsPerTeam(3), G.micTurnsPerTeam(4), G.micTurnsPerTeam(5), G.micTurnsPerTeam(6), G.micTurnsPerTeam(8)], [4, 6, 8, 5, 6, 8], 'turns per team by the larger team’s size');
 });
 
 /* ============================== 3. THE WHOLE NIGHT ============================== */
-head('8. Whole nights: six games, sell offers, two swaps, leaderboards, finale');
+head('11. Whole nights: nine games, sell offers, two swaps, leaderboards, finale');
 const nightLog = [];
 function night(count, k, { sellEvery = 0 } = {}) {
   const rng = S.mulberry32(5000 + count * 31 + k); let s = locked(count, `night-${count}-${k}`, 2000 + k); const perGame = [];
-  for (let g = 0; g < 6; g++) {
+  for (let g = 0; g < S.GAME_COUNT; g++) {
     s = begin(s, sellEvery && (g + k) % sellEvery === 0 ? 'ACCEPT' : 'REFUSE', 300 + k * 7 + g); s = playOut(s, rng, { checkUndo: k % 5 === 0 });
-    perGame.push(roundRow(s)); s = finish(s); if (g < 5) s = interlude(s, k % 2 ? 'NOMINATED' : 'RANDOM');
+    perGame.push(roundRow(s)); s = finish(s); if (g < S.GAME_COUNT - 1) s = interlude(s, k % 2 ? 'NOMINATED' : 'RANDOM');
   }
   return { s, perGame };
 }
-await test('120 nights of 4 to 14 contestants: never more than 10 a game or 60 a night, the ledger reconciles, swaps and offers happen where the rules put them', () => {
+await test('143 nights of 4 to 16 contestants, all nine games: never more than 10 a game or 90 a night, a night with nothing sold is exactly 90, the ledger reconciles, swaps and offers happen where the rules put them', () => {
   let ties = 0, sold = 0, full = 0;
-  for (let count = 4; count <= 14; count++) for (let k = 0; k < 11; k++) {
+  let offered = 0, dry = 0;
+  for (let count = 4; count <= 16; count++) for (let k = 0; k < 11; k++) {
     const { s, perGame } = night(count, k, { sellEvery: k % 3 === 0 ? 2 : 0 }); const sb = S.scoreboard(s);
-    eq([s.phase, s.session.status], ['FINALE', 'COMPLETE'], 'the night ends at the finale'); eq(S.ledgerViolations(s), [], 'ledger'); ok(perGame.every((r) => r.awarded <= 10), 'a game over 10'); ok(sb.A + sb.B <= 60, 'a night over 60');
-    eq(sb.rounds.reduce((a, r) => a + r.awarded, 0), sb.A + sb.B, 'per-game rows add up to the total'); eq(s.sellOffers.map((o) => o.roundIndex), [1, 2, 3, 4, 5], 'one sell offer before each of games 2 to 6');
-    eq(s.swapWindows.map((w) => w.afterRoundIndex), [1, 3], 'swap windows after games 2 and 4'); eq(s.leaderboardReveals.map((r) => r.afterRoundIndex), [0, 1, 2, 3, 4], 'a leaderboard after every game but the last');
+    eq([s.phase, s.session.status], ['FINALE', 'COMPLETE'], 'the night ends at the finale'); eq(S.ledgerViolations(s), [], 'ledger'); ok(perGame.every((r) => r.awarded <= 10), 'a game over 10'); ok(sb.A + sb.B <= 90, 'a night over 90');
+    eq(sb.rounds.reduce((a, r) => a + r.awarded, 0), sb.A + sb.B, 'per-game rows add up to the total'); eq(s.sellOffers.map((o) => o.roundIndex), [1, 2, 3, 4, 5, 6, 7, 8], 'one sell offer step before each of games 2 to 9');
+    // The offer runs through game 9. A trailing team whose players have all been asked once has nobody left to ask: that game is simply played for ten.
+    offered += s.sellOffers.filter((o) => o.playerId).length; dry += s.sellOffers.filter((o) => !o.playerId).length; const asked = s.sellOffers.filter((o) => o.playerId).map((o) => o.playerId); eq(new Set(asked).size, asked.length, 'someone was offered a sale twice');
+    if (!s.rounds.some((r) => r.sale)) { eq(sb.A + sb.B, 90, 'a night with nothing sold is exactly 90'); perGame.forEach((r, i) => eq(r.awarded, 10, `game ${i + 1} must total exactly ten`)); }
+    eq(s.swapWindows.map((w) => w.afterRoundIndex), [1, 3], 'swap windows after games 2 and 4'); eq(s.leaderboardReveals.map((r) => r.afterRoundIndex), [0, 1, 2, 3, 4, 5, 6, 7], 'a leaderboard after every game but the last');
     const moved = s.swapEvents.flatMap((e) => e.moves.map((m) => m.playerId)); eq(new Set(moved).size, moved.length, 'someone was swapped twice');
-    if (sb.A === sb.B) ties++; sold += s.rounds.filter((r) => r.sale).length; if (sb.A + sb.B === 60) full++;
+    if (sb.A === sb.B) ties++; sold += s.rounds.filter((r) => r.sale).length; if (sb.A + sb.B === 90) full++;
     if (count === 12 && k === 1) nightLog.push(`sample night, 12 contestants: ${perGame.map((r) => `${r.A}-${r.B}${r.sold ? '*' : ''}`).join('  ')}  =  ${sb.A}-${sb.B}`);
   }
-  console.log(`        121 nights, ${sold} games sold, ${ties} ended level, ${full} awarded all 60`); if (nightLog[0]) console.log(`        ${nightLog[0]}  (* sold)`);
+  console.log(`        143 nights, ${sold} games sold, ${ties} ended level, ${full} awarded all 90; ${offered} sell offers made, ${dry} games had nobody left to offer it to`); if (nightLog[0]) console.log(`        ${nightLog[0]}  (* sold)`);
 });
 await test('a level night goes to sudden death: one singer each, one word, the ruling decides the winner and the score stays level', () => {
-  let found = null; for (let k = 0; k < 400 && !found; k++) { const { s } = night(8, 1000 + k); if (S.scoreboard(s).A === S.scoreboard(s).B) found = s; }
-  ok(found, 'no level night in 400 seeds'); let s = found; const before = S.winnerStage(s); eq([before.ready, before.winner, before.decidedBy], [true, 'TIE', null], 'level and not yet ruled');
-  const used = s.rounds[5].play.used; const word = G.tiebreakWord(99, used); ok(!used.includes(word) && G.MIC_WORDS.hard.includes(word), 'a hard word not yet seen tonight');
+  let found = null; for (let k = 0; k < 600 && !found; k++) { const { s } = night(8, 1000 + k); if (S.scoreboard(s).A === S.scoreboard(s).B) found = s; }
+  ok(found, 'no level night in 600 seeds'); let s = found; const before = S.winnerStage(s); eq([before.ready, before.winner, before.decidedBy], [true, 'TIE', null], 'level and not yet ruled');
+  const used = G.micUsed(s.rounds[8].play); const word = G.tiebreakWord(99, used); ok(used.length >= 8 && !used.includes(word) && G.MIC_BANK.includes(word), 'a word from the bank that nobody has seen tonight');
   s = must(s, { type: 'TIEBREAK_OPEN', word }); const early = act(s, { type: 'TIEBREAK_REVEAL' }); ok(!early.ok && early.error.code === 'SINGERS_FIRST', 'the word showed before the singers were named');
   const a = S.activeTeamPlayers(s, 'A')[0], b = S.activeTeamPlayers(s, 'B')[0]; const cross = act(s, { type: 'TIEBREAK_NOMINATE', teamId: 'A', playerId: b.id }); ok(!cross.ok, 'a team named the other team\'s singer');
   s = must(must(s, { type: 'TIEBREAK_NOMINATE', teamId: 'A', playerId: a.id }), { type: 'TIEBREAK_NOMINATE', teamId: 'B', playerId: b.id }); s = must(s, { type: 'TIEBREAK_REVEAL' });
@@ -366,7 +497,7 @@ await test('winner stage after real play: winners only on the podium, MVP holds 
     eq(w.betrayals.filter((b) => b.kind === 'SELL' && b.sold).length, s.rounds.filter((r) => r.sale).length, 'sold games'); }
 });
 
-head('9. Refresh, old saves, and what the reducer refuses');
+head('12. Refresh, old saves, ending the night early, and what the reducer refuses');
 await test('a refresh in the middle of any game restores it exactly, and the rest of the game plays out the same', () => {
   for (const type of S.GAME_ORDER) for (let k = 0; k < 6; k++) {
     let s = tableFor(type, 9, `re-${type}-${k}`, 'REFUSE', 11 + k); const rngA = S.mulberry32(60 + k), rngB = S.mulberry32(60 + k); let a = s, b = s;
@@ -376,37 +507,69 @@ await test('a refresh in the middle of any game restores it exactly, and the res
     a = playOut(a, rngA); c = playOut(c, rngB); eq(play(c), play(a), `${type}: same ending`); eq([roundRow(c).A, roundRow(c).B], [roundRow(a).A, roundRow(a).B], `${type}: same points`);
   }
 });
-await test('a save from Milestone 1 (schema 1) migrates: every round gains an empty game slot, nothing else changes', () => {
-  const s = locked(8, 'old'); const v1 = JSON.parse(JSON.stringify(s)); v1.schemaVersion = 1; delete v1.tiebreak; for (const r of v1.rounds) delete r.play;
-  const m = S.migrate(v1); ok(m.ok, 'migrate'); const v = S.validateState(m.value); ok(v.ok, `validate: ${v.ok ? '' : v.errors.join()}`); eq([v.state.schemaVersion, v.state.tiebreak, v.state.rounds.map((r) => r.play)], [2, null, [null, null, null, null, null, null]], 'new fields'); eq(v.state.players, s.players, 'the cast is untouched');
+await test('older saves: a six-game save taken before the first game carries its cast and teams into nine games; one taken mid-night is set aside, never guessed at', () => {
+  const s = locked(8, 'old'); const six = (x) => { const v = JSON.parse(JSON.stringify(x)); v.rounds = v.rounds.slice(0, 6).map((r, i) => ({ ...r, gameType: i === 5 ? 'GRAB_THE_MIC' : r.gameType })); return v; };
+  const v1 = six(s); v1.schemaVersion = 1; delete v1.tiebreak; for (const r of v1.rounds) delete r.play;
+  const m = S.migrate(v1); ok(m.ok, 'migrate'); const v = S.validateState(m.value); ok(v.ok, `validate: ${v.ok ? '' : v.errors.join()}`);
+  eq([v.state.schemaVersion, v.state.tiebreak, v.state.rounds.map((r) => r.play), v.state.rounds.map((r) => r.gameType)], [3, null, Array(9).fill(null), S.GAME_ORDER], 'nine empty games in the new order'); eq(v.state.players, s.players, 'the cast and the teams are untouched');
+  eq(new Set(v.state.rounds.map((r) => r.id)).size, 9, 'every game has its own id'); let on = begin(v.state); ok(play(on) && play(on).kind === 'SANTA', 'the carried-over night plays');
+  const v2 = six(s); v2.schemaVersion = 2; v2.rounds[0].status = 'ACTIVE'; const mid = S.migrate(v2); ok(mid.ok && !S.validateState(mid.value).ok, 'a six-game night already under way was accepted as a nine-game one');
+  const st = memory(); st.setItem(S.KEYS.state, JSON.stringify(v2)); const loaded = S.loadState(st, clock); eq(loaded.kind, 'CORRUPT', 'it is reported, not silently dropped'); ok(loaded.quarantinedKey && st.getItem(loaded.quarantinedKey), 'and a copy of it is kept');
+});
+await test('End game: the host can end the night between the team lock and the finale; points already scored stay, nothing more is paid, and Undo brings the night back exactly', () => {
+  // Before the teams are locked there is no night to end.
+  const pre = S.createInitialState({ sessionId: 'end-pre', roundIds: S.GAME_ORDER.map((_, i) => `end-pre-${i}`) }, clock); ok(!act(pre, { type: 'NIGHT_END' }).ok, 'the night ended before it began');
+  const where = [];
+  // At the scoreboard before game 1, in a sell lobby, mid-game, at a result, and at a leaderboard.
+  let hub = locked(8, 'end-hub'); where.push(['HUB', hub]);
+  let afterTwo = locked(8, 'end-two'); const rng = S.mulberry32(41); for (let g = 0; g < 2; g++) { afterTwo = begin(afterTwo); afterTwo = playOut(afterTwo, rng); afterTwo = finish(afterTwo); if (g < 1) afterTwo = interlude(afterTwo); }
+  where.push(['INTERLUDE', afterTwo]);
+  let lobby = interlude(afterTwo); lobby = must(lobby, { type: 'ROUND_BEGIN' }); lobby = must(lobby, { type: 'SELL_OPEN', offerId: 'end-offer', seed: 3 }); where.push(['ROUND_INTRO', lobby]);
+  let mid = begin(interlude(afterTwo)); for (let i = 0; i < 5 && !play(mid).done; i++) mid = step(mid, botInput(mid, rng)); where.push(['ROUND_PLAY', mid]);
+  let res = begin(interlude(afterTwo)); res = playOut(res, rng); res = must(res, { type: 'ROUND_PHASE', to: 'ROUND_RESULT' }); where.push(['ROUND_RESULT', res]);
+  for (const [phase, s0] of where) {
+    eq(s0.phase, phase, 'the starting point'); const before = S.scoreboard(s0); const ended = must(s0, { type: 'NIGHT_END' }); const w = S.winnerStage(ended), sb = S.scoreboard(ended);
+    eq([ended.phase, ended.session.status, w.ready], ['FINALE', 'COMPLETE', true], `${phase}: the night is over and the winner stage is ready`); eq([sb.A, sb.B], [before.A, before.B], `${phase}: the score changed`); eq(ended.scoreEvents, s0.scoreEvents, `${phase}: the ledger changed`); eq(S.ledgerViolations(ended), [], 'ledger');
+    ok(ended.rounds.every((r) => r.status === 'COMPLETE' || r.status === 'SKIPPED') && ended.rounds.filter((r) => r.status === 'COMPLETE').length === s0.rounds.filter((r) => r.status === 'COMPLETE').length, `${phase}: every unfinished game is marked skipped, no finished game is touched`);
+    eq(w.winner, before.A === before.B ? 'TIE' : before.A > before.B ? 'A' : 'B', `${phase}: the winner is whoever leads`);
+    ok(!act(ended, { type: 'NIGHT_END' }).ok && !act(ended, { type: 'ROUND_BEGIN' }).ok, `${phase}: the night ended twice, or a game began after it`);
+    const back = must(ended, { type: 'UNDO' }); const strip = (x) => { const y = JSON.parse(JSON.stringify(x)); delete y.undo; delete y.savedAt; delete y.session.updatedAt; delete y.actionLog; delete y.recentActionIds; return y; };
+    eq([back.phase, back.session.status, back.interlude, back.rounds], [s0.phase, s0.session.status, s0.interlude, s0.rounds], `${phase}: Undo puts the night back where it was`); eq(S.validateState(JSON.parse(JSON.stringify(back))).ok, true, 'the restored night is a valid save'); ok(strip(back).phase === strip(s0).phase, 'same phase');
+    const saved = reload(ended); eq([saved.phase, S.winnerStage(saved).winner], ['FINALE', w.winner], `${phase}: an ended night survives a refresh`);
+  }
+  // A level night that is ended early still goes to sudden death, with a word from the bank.
+  const level = must(hub, { type: 'NIGHT_END' }); eq(S.winnerStage(level).winner, 'TIE', '0-0 is level'); const word = G.tiebreakWord(7, []); ok(G.MIC_BANK.includes(word), 'a word for sudden death even though the Mic was never played'); ok(must(level, { type: 'TIEBREAK_OPEN', word }).tiebreak, 'sudden death opens');
 });
 await test('refused: a step for another moment, a move from another game, leaving a game unfinished, an unknown input', () => {
-  let s = tableFor('SANTA_SAYS', 6, 'refuse'); const p1 = ctxOf(s).seats[0];
-  for (const [body, code] of [[{ type: 'GAME_STEP', n: 5, input: { t: 'SANTA_REPLAY' } }, 'STALE_STEP'], [{ type: 'GAME_STEP', n: 0, input: { t: 'RPS_THROW', win: 'a' } }, 'NOT_NOW'], [{ type: 'GAME_STEP', n: 0, input: { t: 'SANTA_WIN', playerId: 'nobody' } }, 'NOT_PLAYING'], [{ type: 'ROUND_PHASE', to: 'ROUND_RESULT' }, 'GAME_NOT_DONE']]) { const r = act(s, body); ok(!r.ok && r.error.code === code && r.state === s, `${JSON.stringify(body)}: wanted ${code}, got ${r.ok ? 'accepted' : r.error.code}`); }
+  let s = tableFor('SANTA_SAYS', 6, 'refuse'); const p1 = play(s).alive[0];
+  for (const [body, code] of [[{ type: 'GAME_STEP', n: 5, input: { t: 'SANTA_WALKOVER' } }, 'STALE_STEP'], [{ type: 'GAME_STEP', n: 0, input: { t: 'RPS_THROW', win: 'a' } }, 'NOT_NOW'], [{ type: 'GAME_STEP', n: 0, input: { t: 'SANTA_OUT', playerId: 'nobody' } }, 'NOT_STANDING'], [{ type: 'GAME_STEP', n: 0, input: { t: 'SANTA_WIN', playerId: p1 } }, 'NOT_NOW'], [{ type: 'ROUND_PHASE', to: 'ROUND_RESULT' }, 'GAME_NOT_DONE']]) { const r = act(s, body); ok(!r.ok && r.error.code === code && r.state === s, `${JSON.stringify(body)}: wanted ${code}, got ${r.ok ? 'accepted' : r.error.code}`); }
   const dup = act(s, { type: 'GAME_START', seed: 5 }); ok(dup.ok && dup.duplicate && dup.state === s, 'a second Begin re-dealt the game');
-  s = step(s, { t: 'SANTA_WIN', playerId: p1.id }); const stale = act(s, { type: 'GAME_STEP', n: 0, input: { t: 'SANTA_WIN', playerId: p1.id } }); ok(stale.ok && stale.duplicate && stale.state === s && roundRow(s).awarded === 2, 'a stale tap scored again');
+  s = step(s, { t: 'SANTA_OUT', playerId: p1 }); const stale = act(s, { type: 'GAME_STEP', n: 0, input: { t: 'SANTA_OUT', playerId: play(s).alive[0] } }); ok(stale.ok && stale.duplicate && stale.state === s && play(s).out.length === 1, 'a stale tap knocked out a second contestant');
 });
 
-head('10. The show around the games: rules demos, narration, seats, the swap, the secret');
-await test('rules demos: each game shows every instruction line of its script, in script order, one frame per line (44 frames)', () => {
+head('13. The show around the games: rules demos, narration, seats, the swap, the secret');
+await test('rules demos: each of the nine games shows every instruction line of its script, in script order, one frame per line (64 frames)', () => {
   let frames = 0;
   for (const [type, g] of Object.entries(G.GAMES)) {
-    const script = Object.keys(A.SCRIPT).filter((id) => id.startsWith(`${g.cuePrefix}-`) && /-(SETUP|POS|RULES|PEN|SCORE)-/.test(id));
+    const script = Object.keys(A.SCRIPT).filter((id) => id.startsWith(`${g.cuePrefix}-`) && /-(SETUP|POS|RULES|PEN|SAFE|SCORE)-/.test(id));
     eq(G.DEMOS[type].frames.map((f) => f.cue), script, `${type}: the frames are the script's instruction lines, none missing, none extra, same order`);
     ok(A.SCRIPT[`${g.cuePrefix}-TITLE-01`] && A.SCRIPT[`${g.cuePrefix}-READY-01`], `${type}: title and ready lines`); frames += script.length;
   }
-  eq(frames, 44, 'frames in all');
+  eq(frames, 64, 'frames in all'); eq(Object.keys(G.DEMOS).sort(), [...S.GAME_ORDER].sort(), 'a demo for every game');
+  ok(G.DEMOS.WRAP.frames.filter((f) => /-SAFE-/.test(f.cue)).length === 2 && /face/i.test(A.SCRIPT['GAME8-SAFE-01']) && /neck/i.test(A.SCRIPT['GAME8-SAFE-01']) && /skin/i.test(A.SCRIPT['GAME8-SAFE-02']) && /hair/i.test(A.SCRIPT['GAME8-SAFE-02']), 'Wrap a Teammate shows both safety lines: face and airway clear, tape never on skin or hair');
+  ok(/host/i.test(A.SCRIPT['GAME7-SETUP-01']) && /marshmallow/i.test(A.SCRIPT['GAME7-SETUP-01']), 'Cup Hands says the host chooses the item, with marshmallows as the example'); ok(G.GAMES.CUP_HANDS.supplies.some((x) => /host/i.test(x) && /marshmallow/i.test(x)), 'the Cup Hands props list says the same');
+  ok(G.GAMES.WRAP.supplies.some((x) => /paper/i.test(x)) && G.GAMES.WRAP.supplies.some((x) => /tape/i.test(x)) && G.GAMES.WRAP.supplies.some((x) => /no scissors/i.test(x)), 'Wrap a Teammate lists paper and tape, and no scissors');
 });
 await test('rules demos: every pose names a piece of that demo, stands inside the stage, and uses only known words', () => {
   const words = new Set(['heads', 'nose', 'reach', 'lean', 'knees', 'dim', 'open', 'gold', 'trap']);
-  const kinds = new Set(['figA', 'figB', 'cup', 'cane', 'ornament', 'box', 'bucket', 'mic', 'fist', 'antlers', 'elf', 'point', 'tape', 'ok', 'no', 'label', 'card', 'ring']);
+  const kinds = new Set(['figA', 'figB', 'cup', 'cane', 'ornament', 'box', 'bucket', 'mic', 'fist', 'antlers', 'elf', 'point', 'tape', 'ok', 'no', 'label', 'card', 'ring', 'grid', 'ball', 'lane', 'gift']);
   for (const [type, d] of Object.entries(G.DEMOS)) {
     ok(Object.values(d.els).every((k) => kinds.has(k)), `${type}: an unknown kind of piece`);
     const seen = new Set();
     d.frames.forEach((f, i) => { const ids = new Set();
       for (const pose of f.pose) { const [id, x, y, ...mods] = pose.split(' '); ok(d.els[id], `${type} frame ${i}: "${id}" is not a piece of this demo`); ok(!ids.has(id), `${type} frame ${i}: "${id}" posed twice`); ids.add(id); seen.add(id);
         ok(/^\d+$/.test(x) && /^\d+$/.test(y) && +x >= 4 && +x <= 96 && +y >= 8 && +y <= 92, `${type} frame ${i}: "${pose}" is off the stage`);
-        for (const m of mods) ok(/^s\d(\.\d+)?$/.test(m) || /^r-?\d+$/.test(m) || /^t:\S+$/.test(m) || /^i:(cup|cane|ornament)$/.test(m) || words.has(m), `${type} frame ${i}: unknown word "${m}"`);
+        for (const m of mods) ok(/^s\d(\.\d+)?$/.test(m) || /^r-?\d+$/.test(m) || /^t:\S+$/.test(m) || /^i:(cup|cane|ornament)$/.test(m) || /^b:[xoXO-]{9}$/.test(m) || words.has(m), `${type} frame ${i}: unknown word "${m}"`);
         if (d.els[id] === 'label' || d.els[id] === 'card' || d.els[id] === 'ring') ok(mods.some((m) => m.startsWith('t:')), `${type} frame ${i}: "${id}" has nothing written on it`);
         ok(!/\p{Extended_Pictographic}/u.test(pose), `${type} frame ${i}: an emoji in "${pose}"`); }
     });
@@ -434,10 +597,11 @@ await test('every line the app speaks gets every name it needs: no cue is called
   eq(bad, [], 'placeholders'); ok(checked >= 30, `only ${checked} calls with placeholders were found`);
   for (const [id, text] of Object.entries(A.APP_CUES)) ok(!/\p{Extended_Pictographic}/u.test(text), `${id}: an emoji in a spoken line`);
 });
-await test('a sold game never seats the seller: not in the bracket, the throwing order, the attempts or the grabs', () => {
+await test('a sold game never seats the seller, in any of the eight games that can be sold: not in a bracket, an order, a relay, a heat or the singers', () => {
   const sales = {};
   for (const [g, type] of S.GAME_ORDER.entries()) { if (g < S.RULES.sell.firstRoundIndex) continue;
-    for (const count of [5, 8, 11, 13]) for (const k of [0, 1, 2]) { let s = locked(count, `seat-${type}-${count}-${k}`, 600 + g + k * 17); for (let i = 0; i < g; i++) { s = finish(playOut(begin(s, 'REFUSE', 40 + i + k), S.mulberry32(i + 3 + k))); s = interlude(s); }
+    // Late in the night a small trailing team has nobody left who has not been asked once, so the later games are tried with bigger casts.
+    for (const count of [8, 11, 13, 16]) for (const k of [0, 1, 2, 3]) { let s = locked(count, `seat-${type}-${count}-${k}`, 600 + g + k * 17); for (let i = 0; i < g; i++) { s = finish(playOut(begin(s, 'REFUSE', 40 + i + k), S.mulberry32(i + 3 + k))); s = interlude(s); }
       s = begin(s, 'ACCEPT', 900 + g + k); const round = S.currentRound(s); if (!round.sale) continue; // level score: nobody trails, so there was no offer
       sales[type] = (sales[type] ?? 0) + 1; const seller = round.sale.sellerPlayerId;
       ok(!ctxOf(s).seats.some((x) => x.id === seller), `${type}: the seller has a seat`); ok(!JSON.stringify({ ...play(s), seed: 0 }).includes(seller), `${type}: the seller is somewhere in the game`);

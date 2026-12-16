@@ -11,7 +11,7 @@ Hard constraints:
 - Flat structure exactly: index.html, css/styles.css, src/main.ts, src/games.ts, src/announcer.ts, src/state.ts, docs/, assets/.
 - One iPhone runs the host app mirrored to a TV. No QR codes, no guest phones, no accounts.
 - Teams: Team Santa (red) vs Team Grinch (green), always name + icon + pattern, never color alone.
-- Six games, 60 points, 10 per game, rules and scoring exactly as specced. No rule changes after teams lock.
+- Nine games, 90 points, 10 per game, rules and scoring exactly as specced. Games 5 to 8 are played for real in the room: the app is rules, turn prompts, clock and score entry only, never a digital version of the game. No rule changes after teams lock.
 - Announcer narrates EVERY step with giant captions: setup, positions, rules, penalties, scoring, standings, countdown, play, result, points, next step.
 - Animated instructions: every step/game plays the instruction voiceover while an animation of the game being played renders on screen, beat-synced to narration, captions, and motion from one beat list.
 - Score ledger cannot double-award. Undo, Freeze, refresh recovery paused, Match the Cup secret never on the TV before reveal.
