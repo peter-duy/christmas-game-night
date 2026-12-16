@@ -22,7 +22,7 @@
    IndexedDB are only reached from the functions at the bottom, which the
    browser calls with real objects and the tests call with fakes.
    ========================================================================== */
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 export const KEYS = {
     state: 'christmas-game-night:state',
     backup: 'christmas-game-night:state:backup',
@@ -32,7 +32,7 @@ export const KEYS = {
 };
 export const IDB = { name: 'christmas-game-night', store: 'assets' };
 export const POOL_PER_GAME = 10;
-export const GAME_COUNT = 6;
+export const GAME_COUNT = 9;
 export const NIGHT_TOTAL = POOL_PER_GAME * GAME_COUNT;
 export const MIN_PLAYERS = 4;
 export const MAX_PLAYERS = 16;
@@ -45,7 +45,7 @@ export const RULES = {
         huddleMs: 30_000,
     },
     sell: {
-        /** Games 2 through 6. No sell in Game 1 and none in sudden death. */
+        /** Games 2 through 9: every game after the opener. No sell in Game 1 and none in sudden death. */
         firstRoundIndex: 1,
         lobbyMs: 20_000,
         bank: 4,
@@ -61,17 +61,27 @@ export const TEAMS = {
     B: { id: 'B', name: 'Team Grinch', short: 'Grinch', icon: 'i-heart', pattern: 'dots', hue: 'green' },
 };
 export const otherTeam = (t) => (t === 'A' ? 'B' : 'A');
+/**
+ * Nine games, ten points each. Games 1 to 4 are the original order. Games 5 to 8 are played for real in the
+ * room and the app only hosts them: 5 to 7 share one table (the roll zones are taped once, the flip cups become
+ * the hand cups), Game 8 is the big messy one, and Grab the Mic closes the night needing nothing but the microphone.
+ */
 export const GAME_ORDER = [
     'SANTA_SAYS',
     'RPS',
     'MATCH_THE_CUP',
     'SNIPER',
-    'TOUCHDOWNS',
+    'TIC_TAC_TOE',
+    'PING_PONG',
+    'CUP_HANDS',
+    'WRAP',
     'GRAB_THE_MIC',
 ];
 export const ROSTER = [
     { id: 'kevin-duy', fullName: 'Kevin Duy', nickname: 'Kev' },
-    { id: 'arwen-finn', fullName: 'Arwen Finn' },
+    // Arwen goes by one name. It is all the app shows, speaks or asks for. The id is only the key of her rendering
+    // files and of saved shows; it is never displayed and never typed.
+    { id: 'arwen-finn', fullName: 'Arwen' },
     { id: 'kayla-duy', fullName: 'Kayla Duy' },
     { id: 'natalia-padmore', fullName: 'Natalia Padmore', nickname: 'Tali' },
     { id: 'kaden-duy', fullName: 'Kaden Duy' },
@@ -165,6 +175,40 @@ export function editDistance(a, b, max) {
     }
     return prev[b.length];
 }
+/** True for a contestant the roster lists under a single name. */
+export const oneName = (r) => !normalizeName(r.fullName).includes(' ');
+/**
+ * Roster names follow this build. A saved show keeps its own copy of the roster and of each contestant's name;
+ * when a name on the built-in roster has been corrected since (Arwen is listed under one name), the saved copies
+ * are brought into line, so an older save never shows the old spelling. Ids, nicknames and everything else stay.
+ */
+export function refreshRosterNames(s, roster = ROSTER) {
+    for (const now of roster) {
+        const saved = s.roster.find((r) => r.id === now.id);
+        if (!saved || saved.fullName === now.fullName)
+            continue;
+        const old = saved.fullName;
+        saved.fullName = now.fullName;
+        for (const p of s.players) {
+            if (p.rosterId !== now.id)
+                continue;
+            if (p.displayName === old) {
+                p.displayName = now.fullName;
+                p.normalizedName = normalizeName(now.fullName);
+            }
+            if (p.nickname === old)
+                p.nickname = suggestNickname(now);
+        }
+        const pending = s.setup.pending;
+        if (pending && pending.rosterId === now.id) {
+            if (pending.fullName !== undefined)
+                pending.fullName = now.fullName;
+            if (pending.entered !== undefined)
+                pending.entered = now.fullName;
+        }
+    }
+    return s;
+}
 /** Typo budget by length of the typed name with spaces removed. */
 export const fuzzBudget = (len) => (len < 5 ? 0 : len < 10 ? 1 : 2);
 /**
@@ -172,6 +216,8 @@ export const fuzzBudget = (len) => (len < 5 ? 0 : len < 10 ? 1 : 2);
  *   1. FULL   the whole name, ignoring case, accents, punctuation and spacing
  *   2. ALIAS  the roster nickname, or the first name
  *   3. FUZZY  a small typo in the whole name (edit distance within fuzzBudget)
+ * A contestant listed under one name ("Arwen") is also found when more is typed after that name; what is
+ * shown is always the roster's name, never the extra words.
  * Anything else is a mismatch, which is what earns "You don't look like …?"
  */
 export function matchRoster(typed, roster) {
@@ -193,6 +239,12 @@ export function matchRoster(typed, roster) {
         return { kind: 'MATCH', rosterId: first[0].id, via: 'ALIAS', distance: 0 };
     if (first.length > 1)
         return { kind: 'MISMATCH', reason: 'AMBIGUOUS' };
+    const words = normalizeName(typed).split(' ');
+    if (words.length > 1) {
+        const solo = roster.filter((r) => oneName(r) && normalizeName(r.fullName) === words[0]);
+        if (solo.length === 1)
+            return { kind: 'MATCH', rosterId: solo[0].id, via: 'ALIAS', distance: 0 };
+    }
     const budget = fuzzBudget(key.length);
     if (budget === 0)
         return { kind: 'MISMATCH', reason: 'NO_MATCH' };
@@ -287,11 +339,12 @@ export const TRANSITIONS = {
     READY_CHECK: ['PLAYER_SETUP', 'COLD_OPEN'],
     COLD_OPEN: ['TEAM_DRAFT'],
     TEAM_DRAFT: ['HUB'],
-    HUB: ['TEAM_DRAFT', 'ROUND_INTRO'],
-    ROUND_INTRO: ['ROUND_PLAY'],
-    ROUND_PLAY: ['ROUND_RESULT'],
+    // FINALE from anywhere after the draft is the host ending the night early (NIGHT_END).
+    HUB: ['TEAM_DRAFT', 'ROUND_INTRO', 'FINALE'],
+    ROUND_INTRO: ['ROUND_PLAY', 'FINALE'],
+    ROUND_PLAY: ['ROUND_RESULT', 'FINALE'],
     ROUND_RESULT: ['INTERLUDE', 'FINALE'],
-    INTERLUDE: ['HUB'],
+    INTERLUDE: ['HUB', 'FINALE'],
     FINALE: [],
 };
 let engine = null;
@@ -881,9 +934,9 @@ function apply(s, a) {
                 return reject('ENTRY_BUSY', 'A contestant is still at the scanner.', 'Finish their nickname first.');
             const typed = tidyTyped(a.name);
             if (!typed)
-                return reject('EMPTY_NAME', 'No name was typed.', 'Type a full name, then scan.');
+                return reject('EMPTY_NAME', 'No name was typed.', 'Type a name, then scan.');
             if (typed.length > 40)
-                return reject('NAME_TOO_LONG', 'That name is longer than 40 characters.', 'Type just the full name.');
+                return reject('NAME_TOO_LONG', 'That name is longer than 40 characters.', 'Type just the name.');
             const shown = displayCase(typed).slice(0, NAME_MAX);
             const m = matchRoster(typed, s.roster);
             if (m.kind === 'MISMATCH') {
@@ -891,11 +944,13 @@ function apply(s, a) {
                 return {};
             }
             const entry = s.roster.find((r) => r.id === m.rosterId);
+            // Someone listed under one name is shown under that name, whatever else was typed after it.
+            const entered = oneName(entry) ? entry.fullName : shown;
             const existing = s.players.find((p) => p.rosterId === entry.id);
             if (existing) {
                 s.setup.pending = {
                     kind: 'ALREADY_IN',
-                    entered: shown,
+                    entered,
                     rosterId: entry.id,
                     playerId: existing.id,
                     nickname: existing.nickname,
@@ -906,7 +961,7 @@ function apply(s, a) {
                 return reject('LINEUP_FULL', `The lineup is full at ${MAX_PLAYERS}.`, 'Remove someone in Host Mode, or start the show.');
             s.setup.pending = {
                 kind: 'MATCH',
-                entered: shown,
+                entered,
                 rosterId: entry.id,
                 fullName: entry.fullName,
                 suggestedNickname: suggestNickname(entry),
@@ -1397,6 +1452,34 @@ function apply(s, a) {
             s.interlude = { id: a.actionId, afterRoundIndex: round.index, steps: interludeStepsAfter(round.index), index: 0 };
             return go(s, 'INTERLUDE') ?? {};
         }
+        case 'NIGHT_END': {
+            // The host ends the night early. Points already in the ledger stay exactly as they are; the game on the
+            // table and every game not yet played are marked skipped and score nothing more. Undo puts it all back.
+            if (s.phase !== 'HUB' && s.phase !== 'ROUND_INTRO' && s.phase !== 'ROUND_PLAY' && s.phase !== 'ROUND_RESULT' && s.phase !== 'INTERLUDE')
+                return wrongPhase(s, 'Ending the night');
+            const prev = JSON.stringify({
+                phase: s.phase,
+                status: s.session.status,
+                interlude: s.interlude,
+                rounds: s.rounds.map((r) => ({ status: r.status, completedAt: r.completedAt, resultSummary: r.resultSummary })),
+            });
+            for (const r of s.rounds) {
+                if (r.status === 'COMPLETE')
+                    continue;
+                if (r.status === 'ACTIVE') {
+                    r.completedAt = a.at;
+                    r.resultSummary = 'Ended early by the host';
+                }
+                r.status = 'SKIPPED';
+            }
+            s.interlude = null;
+            s.session.status = 'COMPLETE';
+            const moved = go(s, 'FINALE');
+            if (moved)
+                return moved;
+            pushUndo(s, { id: a.actionId, kind: 'NIGHT_END', label: 'ending the night', at: a.at, prev });
+            return {};
+        }
         /* ---------------- scoring ---------------- */
         case 'SCORE_AWARD': {
             const round = currentRound(s);
@@ -1538,6 +1621,21 @@ function apply(s, a) {
                     round.play = JSON.parse(entry.prevPlay);
                     s.undo.pop();
                     return result;
+                }
+                case 'NIGHT_END': {
+                    if (s.phase !== 'FINALE' || s.tiebreak)
+                        return gone;
+                    const prev = JSON.parse(entry.prev);
+                    s.phase = prev.phase;
+                    s.session.status = prev.status;
+                    s.interlude = prev.interlude;
+                    s.rounds.forEach((r, i) => {
+                        const was = prev.rounds[i];
+                        if (was)
+                            Object.assign(r, was);
+                    });
+                    s.undo.pop();
+                    return {};
                 }
                 case 'TIEBREAK': {
                     const tb = s.tiebreak;
@@ -1844,6 +1942,26 @@ export const MIGRATIONS = {
         tiebreak: null,
         rounds: Array.isArray(v['rounds']) ? v['rounds'].map((r) => ({ ...r, play: r['play'] ?? null })) : v['rounds'],
     }),
+    // 2 -> 3 (nine games): a save from the six-game show. If no game had started, the lineup, the teams and the
+    // settings carry over and the night is rebuilt with nine games. A night that was already under way cannot be
+    // continued under different games, so its rounds are left alone and validation sets the save aside.
+    2: (v) => {
+        const rounds = Array.isArray(v['rounds']) ? v['rounds'] : [];
+        const untouched = rounds.length > 0 && rounds.every((r) => r['status'] === 'PENDING' && (r['play'] ?? null) === null);
+        if (!untouched)
+            return { ...v, schemaVersion: 3 };
+        const session = v['session'];
+        return {
+            ...v,
+            schemaVersion: 3,
+            rounds: GAME_ORDER.map((gameType, index) => ({
+                ...rounds[0],
+                id: typeof rounds[index]?.['id'] === 'string' ? rounds[index]['id'] : `${String(session?.['id'] ?? 'night')}-game-${index + 1}`,
+                index,
+                gameType,
+            })),
+        };
+    },
 };
 export function migrate(raw, table = MIGRATIONS, target = SCHEMA_VERSION) {
     let v = raw;
@@ -1912,7 +2030,10 @@ function parseSaved(raw) {
     const moved = migrate(parsed);
     if (!moved.ok)
         return { ok: false, errors: [moved.error] };
-    return validateState(moved.value);
+    const valid = validateState(moved.value);
+    if (valid.ok)
+        refreshRosterNames(valid.state);
+    return valid;
 }
 /**
  * Load, validate, and never silently discard. A corrupt save is moved to a
@@ -2208,6 +2329,17 @@ export function selfTest() {
         }
         return true;
     });
+    check('Roster: Arwen is listed, found and shown under one name, whatever is typed after it', () => {
+        const entry = ROSTER.find((r) => r.id === 'arwen-finn');
+        if (!entry || entry.fullName !== 'Arwen' || !oneName(entry) || suggestNickname(entry) !== 'Arwen')
+            return 'the roster does not list her as Arwen';
+        for (const typed of ['Arwen', ' arwen ', 'ARWEN', `Arwen ${displayCase(entry.id.split('-')[1])}`, 'Arwen Anything']) {
+            const m = matchRoster(typed, ROSTER);
+            if (m.kind !== 'MATCH' || m.rosterId !== entry.id)
+                return `"${typed}" did not find Arwen`;
+        }
+        return matchRoster('Kevin Anything', ROSTER).kind === 'MISMATCH' ? true : 'extra words were ignored for someone with two names';
+    });
     check('Roster: a stranger and an ambiguous typo are both turned away', () => {
         if (matchRoster('Bob Smith', ROSTER).kind !== 'MISMATCH')
             return 'Bob Smith matched';
@@ -2402,31 +2534,36 @@ export function selfTest() {
             return 'a damaged setting did not fall back to 3D';
         return true;
     });
-    check('Games: Santa Says pays two a grab, once, and stops at ten; Undo takes a grab back exactly', () => {
+    check('Games: Santa Says runs two heats and a final, pays seven and three once, and Undo takes a ruling back exactly', () => {
         if (!engine)
             return 'the games have not loaded';
         let s = must(playTo(lockedNight(6)), { type: 'GAME_START', seed: 11 });
-        const seats = playCtx(s, currentRound(s)).seats;
-        const grab = (x, i) => run(x, { type: 'GAME_STEP', n: currentRound(x).play.n, input: { t: 'SANTA_WIN', playerId: seats[i % seats.length].id }, label: 'a grab' });
-        const first = grab(s, 0);
+        const heat = (x) => currentRound(x).play;
+        const out = (x) => run(x, { type: 'GAME_STEP', n: heat(x).n, input: { t: 'SANTA_OUT', playerId: heat(x).alive[0] ?? '' }, label: 'out' });
+        const first = out(s);
         if (!first.ok)
-            return `the first grab was refused: ${first.error.code}`;
-        const stale = run(first.state, { type: 'GAME_STEP', n: 0, input: { t: 'SANTA_WIN', playerId: seats[0].id }, label: 'a second tap' });
-        if (!stale.ok || !stale.duplicate || scoreboard(stale.state).A + scoreboard(stale.state).B !== 2)
-            return 'a second tap on the same grab was paid';
+            return `the first ruling was refused: ${first.error.code}`;
+        const stale = run(first.state, { type: 'GAME_STEP', n: 0, input: { t: 'SANTA_OUT', playerId: heat(first.state).alive[0] ?? '' }, label: 'a second tap' });
+        if (!stale.ok || !stale.duplicate || heat(stale.state).alive.length !== heat(first.state).alive.length)
+            return 'a second tap on the same ruling counted';
         const back = must(first.state, { type: 'UNDO' });
-        if (scoreboard(back).A + scoreboard(back).B !== 0 || currentRound(back).play.n !== 0)
-            return 'Undo did not take the grab back';
+        if (heat(back).alive.length !== heat(s).alive.length || heat(back).n !== 0)
+            return 'Undo did not put the contestant back';
         s = first.state;
-        for (let i = 1; i < 5; i++)
-            s = must(s, { type: 'GAME_STEP', n: currentRound(s).play.n, input: { t: 'SANTA_WIN', playerId: seats[i % seats.length].id }, label: 'a grab' });
-        if (!currentRound(s).play.done || scoreboard(s).rounds[0].awarded !== POOL_PER_GAME)
-            return `five grabs paid ${scoreboard(s).rounds[0].awarded}`;
-        if (grab(s, 0).ok)
-            return 'a sixth grab was accepted';
+        for (let guard = 0; !heat(s).done && guard < 40; guard++) {
+            const r = out(s);
+            if (!r.ok)
+                return `a ruling was refused: ${r.error.code}`;
+            s = r.state;
+        }
+        const row = scoreboard(s).rounds[0];
+        if (!heat(s).done || row.awarded !== POOL_PER_GAME || Math.max(row.A, row.B) !== 7)
+            return `Santa Says paid ${row.A} and ${row.B}`;
+        if (out(s).ok)
+            return 'a ruling was accepted after the final';
         return ledgerViolations(s).length ? `ledger: ${ledgerViolations(s)[0]}` : true;
     });
-    check('Games: all six deal from a seed, the same seed deals the same game, and a Milestone 1 save still opens', () => {
+    check('Games: all nine deal from a seed, the same seed deals the same game, and an older save is carried over or set aside, never guessed at', () => {
         if (!engine)
             return 'the games have not loaded';
         const s = playTo(lockedNight(8));
@@ -2435,15 +2572,25 @@ export function selfTest() {
             const a = JSON.stringify(engine.start(type, 99, ctx));
             if (a !== JSON.stringify(engine.start(type, 99, ctx)))
                 return `${type} dealt differently from the same seed`;
-            if (type !== 'SNIPER' && type !== 'TOUCHDOWNS' && a === JSON.stringify(engine.start(type, 100, ctx)))
+            if (a === JSON.stringify(engine.start(type, 100, ctx)))
                 return `${type} ignores its seed`;
         }
+        // A Milestone 1 save of the six-game show, taken before the first game.
         const old = { ...JSON.parse(JSON.stringify(lockedNight(6))), schemaVersion: 1 };
         delete old['tiebreak'];
-        for (const r of old['rounds'])
-            delete r['play'];
-        const up = MIGRATIONS[1](old);
-        return up.schemaVersion === SCHEMA_VERSION && up.tiebreak === null && up.rounds.every((r) => r.play === null) && validateState(up).ok ? true : 'the Milestone 1 save did not migrate cleanly';
+        old['rounds'] = old['rounds'].slice(0, 6).map((r, i) => {
+            const { play: _play, ...rest } = r;
+            return { ...rest, gameType: i === 5 ? 'GRAB_THE_MIC' : r['gameType'] };
+        });
+        const moved = migrate(JSON.parse(JSON.stringify(old)));
+        const up = moved.ok ? moved.value : null;
+        if (!up || up.schemaVersion !== SCHEMA_VERSION || up.tiebreak !== null || up.rounds.length !== GAME_COUNT || !up.rounds.every((r, i) => r.play === null && r.gameType === GAME_ORDER[i]) || !validateState(up).ok)
+            return 'a save from before the first game did not carry over to nine games';
+        // The same night once a game had started cannot be continued under nine games.
+        const started = JSON.parse(JSON.stringify(old));
+        started.rounds[0].status = 'ACTIVE';
+        const kept = migrate(started);
+        return kept.ok && validateState(kept.value).ok ? 'a six-game night already under way was accepted as a nine-game one' : true;
     });
     return rows;
 }

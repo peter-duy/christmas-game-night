@@ -9,7 +9,7 @@
         verifier that recognises that exact code on the TV.
      3b. The rules demos: for each game, the frames of its animated
         instructions, one per scripted line.
-     4. The six games: play state and one pure step function per move,
+     4. The nine games: play state and one pure step function per move,
         registered with the reducer in state.ts.
    ========================================================================== */
 import { GAME_ORDER, POOL_PER_GAME, RULES, mulberry32, otherTeam, registerPlayEngine, shuffle } from './state.js';
@@ -21,25 +21,42 @@ export const OPENING_ART = 'assets/opening.png';
 /**
  * Backdrops: nine distinct scenes, final names backdrop-01 to backdrop-09 (Kevin, Dec 14). One scene per page:
  *   01 start, contestant entry, host ready, countdown, opening speech, team draft
- *   02 to 07 games 1 to 6
+ *   02 to 05 games 1 to 4, 06 Ping Pong Roll (game 6), 07 Grab the Mic (game 9)
  *   08 scoreboard, sell offer, team swap
  *   09 winner podium
+ * Games 5, 7 and 8 were added without new art: each borrows the scene (and its music) of an earlier game, chosen
+ * so that no two games in a row share a room. GAME_SCENE is that mapping.
  * BACKDROPS is the whole mapping. Put a file at its path and the scene picks it up on the next load.
  * The longer names from docs/backdrop-list.md are accepted too, so files delivered under either name work.
  */
-const scene = (n, long) => ({ file: `assets/backdrops/backdrop-0${n}.webp`, alt: `assets/backdrops/backdrop-0${n}-${long}.webp` });
+const scene = (n, long) => ({ file: `assets/backdrops/backdrop-0${n}.webp`, alt: `assets/backdrops/backdrop-0${n}${long ? `-${long}` : ''}.webp` });
 const SCENES = {
     opening: scene(1, 'opening-selection'),
     SANTA_SAYS: scene(2, 'santa-says'),
     RPS: scene(3, 'rps'),
     MATCH_THE_CUP: scene(4, 'match-the-cup'),
     SNIPER: scene(5, 'candy-cane-sniper'),
-    TOUCHDOWNS: scene(6, 'touchdowns'),
+    // Scene 06, the snowy field with the glowing line. It has no long name: backdrop-06.webp is the file.
+    PING_PONG: scene(6),
     GRAB_THE_MIC: scene(7, 'grab-the-mic'),
     scoreboard: scene(8, 'scoreboard'),
     finale: scene(9, 'final-winner'),
 };
 export const BACKDROPS = Object.fromEntries(Object.entries(SCENES).map(([k, v]) => [k, v.file]));
+/** The room each game is played in. Three of the nine games reuse a room; none of them follows its twin. */
+export const GAME_SCENE = {
+    SANTA_SAYS: 'SANTA_SAYS',
+    RPS: 'RPS',
+    MATCH_THE_CUP: 'MATCH_THE_CUP',
+    SNIPER: 'SNIPER',
+    TIC_TAC_TOE: 'RPS',
+    PING_PONG: 'PING_PONG',
+    CUP_HANDS: 'MATCH_THE_CUP',
+    WRAP: 'SANTA_SAYS',
+    GRAB_THE_MIC: 'GRAB_THE_MIC',
+};
+/** 1 to 9: the number in a scene's file name, which is also the number of its music track. */
+export const sceneNumber = (key) => Number(/backdrop-0(\d)/.exec(SCENES[key].file)?.[1] ?? 1);
 /** Which of the nine scenes each page of the show uses. */
 export const PAGES = {
     start: 'opening',
@@ -51,12 +68,7 @@ export const PAGES = {
     scoreboard: 'scoreboard',
     sell: 'scoreboard',
     swap: 'scoreboard',
-    SANTA_SAYS: 'SANTA_SAYS',
-    RPS: 'RPS',
-    MATCH_THE_CUP: 'MATCH_THE_CUP',
-    SNIPER: 'SNIPER',
-    TOUCHDOWNS: 'TOUCHDOWNS',
-    GRAB_THE_MIC: 'GRAB_THE_MIC',
+    ...GAME_SCENE,
     winner: 'finale',
 };
 /**
@@ -71,15 +83,18 @@ export function backdropChain(key) {
 export const backdropManifest = () => [...new Set([OPENING_ART, ...Object.values(SCENES).flatMap((s) => [s.file, s.alt])])];
 const def = (type, title, supplies, scoring) => {
     const number = GAME_ORDER.indexOf(type) + 1;
-    return { type, number, title, supplies, scoring, backdrop: BACKDROPS[type], cuePrefix: `GAME${number}` };
+    return { type, number, title, supplies, scoring, backdrop: BACKDROPS[GAME_SCENE[type]], cuePrefix: `GAME${number}` };
 };
 export const GAMES = {
-    SANTA_SAYS: def('SANTA_SAYS', 'Santa Says', ['one cup', 'one candy cane', 'one ornament'], '5 grabs, 2 points each'),
+    SANTA_SAYS: def('SANTA_SAYS', 'Santa Says', ['an open floor, nothing else'], 'Team heats, then a final: winner 7, other 3'),
     RPS: def('RPS', 'Christmas Rock Paper Scissors', ['just your hands'], 'Champion 5, runner-up 3, semifinalists 1 each'),
-    MATCH_THE_CUP: def('MATCH_THE_CUP', 'Match the Cup', ['six boxes labeled A to F'], '3 points a pair, 1 bonus for most pairs'),
+    MATCH_THE_CUP: def('MATCH_THE_CUP', 'Match the Cup', ['eight boxes labeled A to H'], '2 points a pair, 2 bonus for most pairs, 5 each on a tie'),
     SNIPER: def('SNIPER', 'Candy Cane Sniper', ['mini candy canes', 'a bucket or stocking', 'tape for the throwing line'], '10 points split by team hit rate'),
-    TOUCHDOWNS: def('TOUCHDOWNS', 'Christmas Touchdowns', ['tape for the line', 'one ornament', 'a tape measure'], 'Best average 7, other team 3, within an inch 5 each'),
-    GRAB_THE_MIC: def('GRAB_THE_MIC', 'Grab the Mic', ['one microphone'], '8 words at 1 point, final word worth 2'),
+    TIC_TAC_TOE: def('TIC_TAC_TOE', 'Team Tic Tac Toe', ['the taped 3 by 3 floor grid', '5 X and 5 O markers', '2 flip cups'], 'Most boards 7, other 3, level 5 each'),
+    PING_PONG: def('PING_PONG', 'Ping Pong Roll', ['the table with its 3 taped zones', 'a ping pong ball'], '10 points split by average roll'),
+    CUP_HANDS: def('CUP_HANDS', 'Cup Hands', ['4 cups', '2 bowls', "the host's pick of small items, like marshmallows"], '10 points split by items per player'),
+    WRAP: def('WRAP', 'Wrap a Teammate', ['2 rolls of paper a team', '1 roll of tape a team', 'no scissors'], 'Host judges: 7 and 3, or 5 each'),
+    GRAB_THE_MIC: def('GRAB_THE_MIC', 'Grab the Mic', ['one microphone'], '10 points split by words sung'),
 };
 export const gameAt = (roundIndex) => {
     const type = GAME_ORDER[roundIndex];
@@ -115,11 +130,24 @@ export function largestRemainder(weightA, weightB, total) {
     }
     return [a, b];
 }
-/** Game 1. Five scoring grabs, 2 points each. */
-export function santaSaysPoints(grabsA, grabsB) {
-    if (!whole(grabsA) || !whole(grabsB) || grabsA + grabsB > 5)
-        throw new RangeError('Santa Says has exactly five scoring grabs');
-    return { A: grabsA * 2, B: grabsB * 2 };
+/** A game with one winner: 7 to the winning team and 3 to the other, or 5 each when nobody won. */
+export function winnerSplit(winner) {
+    return winner === null ? { A: 5, B: 5 } : winner === 'A' ? { A: 7, B: 3 } : { A: 3, B: 7 };
+}
+/**
+ * Ten points in proportion to two team totals, after each total is divided by its team's headcount. The division
+ * is done by cross-multiplying, so the weights stay whole numbers and equal averages are exactly equal. Level
+ * averages, and nothing scored by anyone, are 5 each. A team with nobody playing is treated as scoring nothing.
+ */
+export function perPlayerSplit(totalA, playersA, totalB, playersB) {
+    if (![totalA, playersA, totalB, playersB].every(whole))
+        throw new RangeError('totals and headcounts are whole numbers, zero or more');
+    const [a, b] = largestRemainder(playersA ? totalA * Math.max(1, playersB) : 0, playersB ? totalB * Math.max(1, playersA) : 0, POOL_PER_GAME);
+    return { A: a, B: b };
+}
+/** Game 1. Each team plays a heat down to one player; the two heat winners meet in a final. Winner's team 7, the other 3. */
+export function santaSaysPoints(champion) {
+    return winnerSplit(champion);
 }
 /** Game 2. Champion's team 5, runner-up's team 3, each losing semifinalist's team 1. */
 export function rpsPoints(champion, runnerUp, losingSemifinalists) {
@@ -133,13 +161,15 @@ export function rpsPoints(champion, runnerUp, losingSemifinalists) {
         out[t] += 1;
     return out;
 }
-/** Game 3. 3 points a pair, plus 1 to the team with the most pairs once all three are found. */
+/** Game 3. 2 points a pair. Once all four are found: 2 more to the team with the most pairs, or 1 each at two pairs apiece (5-5). */
 export function matchTheCupPoints(pairsA, pairsB) {
-    if (!whole(pairsA) || !whole(pairsB) || pairsA + pairsB > 3)
-        throw new RangeError('there are three pairs');
-    const out = { A: pairsA * 3, B: pairsB * 3 };
-    if (pairsA + pairsB === 3)
-        out[pairsA > pairsB ? 'A' : 'B'] += 1;
+    if (!whole(pairsA) || !whole(pairsB) || pairsA + pairsB > 4)
+        throw new RangeError('there are four pairs');
+    const out = { A: pairsA * 2, B: pairsB * 2 };
+    if (pairsA + pairsB === 4 && pairsA !== pairsB)
+        out[pairsA > pairsB ? 'A' : 'B'] += 2;
+    if (pairsA === 2 && pairsB === 2)
+        out.A = out.B = 5;
     return out;
 }
 /** Game 4. 10 points in proportion to team hit rate; nobody hitting anything is 5 each. */
@@ -151,22 +181,38 @@ export function sniperPoints(hitsA, attemptsA, hitsB, attemptsB) {
     const [a, b] = largestRemainder(rateA, rateB, POOL_PER_GAME);
     return { A: a, B: b };
 }
-/** Game 5. Better team average 7, the other 3; averages within 1 inch are 5 each. */
-export function touchdownsPoints(averageA, averageB) {
-    if (!(averageA >= 0) || !(averageB >= 0))
-        throw new RangeError('averages are zero or more inches');
-    if (Math.abs(averageA - averageB) <= 1)
-        return { A: 5, B: 5 };
-    return averageA > averageB ? { A: 7, B: 3 } : { A: 3, B: 7 };
+/**
+ * Game 5. Boards are played until everyone has flipped. More boards won is 7-3; level (including every board
+ * drawn) is 5 each. Both teams take the same number of flips, so headcount does not come into it.
+ */
+export function ticTacToePoints(boardsA, boardsB) {
+    if (!whole(boardsA) || !whole(boardsB))
+        throw new RangeError('boards won are whole numbers');
+    return winnerSplit(boardsA === boardsB ? null : boardsA > boardsB ? 'A' : 'B');
 }
-/** Game 6. Eight words at 1 point, then a final word worth 2. */
-export function micPoints(wordsA, wordsB, finalWord) {
-    if (!whole(wordsA) || !whole(wordsB) || wordsA + wordsB > 8)
-        throw new RangeError('there are eight regular words');
-    const out = { A: wordsA, B: wordsB };
-    if (finalWord)
-        out[finalWord] += 2;
-    return out;
+/** Game 6. One roll each into a zone worth 0 to 3. Ten points in proportion to each team's average roll. */
+export function pingPongPoints(pointsA, rollersA, pointsB, rollersB) {
+    if (pointsA > rollersA * 3 || pointsB > rollersB * 3)
+        throw new RangeError('a roll is worth 3 at most');
+    return perPlayerSplit(pointsA, rollersA, pointsB, rollersB);
+}
+/** Game 7. Fifteen seconds each. Ten points in proportion to items in the bowl per player. */
+export function cupHandsPoints(countA, playersA, countB, playersB) {
+    return perPlayerSplit(countA, playersA, countB, playersB);
+}
+/** Game 8. The host judges the wrapping: the better one 7-3, too close to call 5 each. */
+export function wrapPoints(winner) {
+    return winnerSplit(winner);
+}
+/**
+ * Game 9. Every word sung in time counts one for the singer's team, a steal counts one for the thief's. Both teams
+ * get the same number of turns, so the ten points are split by words alone. Level, or no word sung at all, is 5 each.
+ */
+export function micPoints(wordsA, wordsB) {
+    if (!whole(wordsA) || !whole(wordsB))
+        throw new RangeError('words sung are whole numbers');
+    const [a, b] = largestRemainder(wordsA, wordsB, POOL_PER_GAME);
+    return { A: a, B: b };
 }
 /**
  * A sold game. The seller's team holds its 4 banked points whatever happens;
@@ -827,20 +873,25 @@ export function toGray(rgba, out) {
         out[j] = (rgba[i] * 77 + rgba[i + 1] * 150 + rgba[i + 2] * 29) >> 8;
     return out;
 }
-const boxes = (open = {}, found = []) => [0, 1, 2, 3, 4, 5].map((i) => `x${i} ${15 + i * 14} 58 t:${'ABCDEF'[i]}${open[i] ? ` open i:${open[i]}` : ''}${found.includes(i) ? ' gold' : ''}`);
-const ITEMS3 = ['cup 40 78', 'cane 50 78', 'orn 60 78'];
+const boxes = (open = {}, found = []) => [0, 1, 2, 3, 4, 5, 6, 7].map((i) => `x${i} ${11 + i * 11} 58 s0.8 t:${'ABCDEFGH'[i]}${open[i] ? ` open i:${open[i]}` : ''}${found.includes(i) ? ' gold' : ''}`);
+/**
+ * A tic-tac-toe grid shows its nine squares with one word, b: and nine letters, row by row:
+ * x or o for a mark, a capital for a mark on the winning line, - for an empty square.
+ */
+/** The roll lane sits at 52,62 and is 70 wide: the three zones are centred on 61, 71 and 82. */
+const ROLL = ['lane 52 62', 'z1 61 44 t:1', 'z2 71 44 t:2', 'z3 82 44 gold t:3'];
 const LANE = ['tape 32 68', 'bucket 80 72 s1.6'];
 export const DEMOS = {
     SANTA_SAYS: {
-        els: { a: 'figA', b: 'figB', cup: 'cup', cane: 'cane', orn: 'ornament', lab: 'label', ok: 'ok', no: 'no' },
+        els: { a: 'figA', a2: 'figA', a3: 'figA', b: 'figB', b2: 'figB', lab: 'label', lab2: 'label', ok: 'ok', no: 'no' },
         frames: [
-            { cue: 'GAME1-SETUP-01', pose: [...ITEMS3] },
-            { cue: 'GAME1-POS-01', pose: [...ITEMS3, 'a 18 59 heads', 'b 82 59 heads'] },
-            { cue: 'GAME1-RULES-01', pose: [...ITEMS3, 'a 18 59 nose', 'b 82 59 nose', 'lab 50 13 t:Santa_says…_touch_your_nose'] },
-            { cue: 'GAME1-RULES-02', pose: [...ITEMS3, 'a 29 59 reach', 'b 82 59 heads', 'lab 50 13 trap t:Grab_the_cup!', 'no 22 26'] },
-            { cue: 'GAME1-RULES-03', pose: ['cup 40 78', 'cane 51 74 s1.3', 'orn 60 78', 'a 18 59 heads', 'b 64 59 reach', 'lab 50 13 t:Santa_says_grab…_the_candy_cane!', 'ok 72 30'] },
-            { cue: 'GAME1-PEN-01', pose: [...ITEMS3, 'a 14 59 dim', 'b 82 59 heads', 'lab 26 13 trap t:Sits_out_one_grab'] },
-            { cue: 'GAME1-SCORE-01', pose: [...ITEMS3, 'a 18 59 heads', 'b 82 59 heads', 'lab 50 14 gold s1.3 t:5_grabs_×_2_points'] },
+            { cue: 'GAME1-SETUP-01', pose: ['a 30 60', 'a2 44 60', 'b 58 60', 'b2 72 60'] },
+            { cue: 'GAME1-POS-01', pose: ['a 34 60 heads', 'a2 50 60 heads', 'a3 66 60 heads', 'b 90 62 s0.7 dim', 'b2 10 62 s0.7 dim', 'lab 50 13 gold t:Team_Santa’s_heat'] },
+            { cue: 'GAME1-RULES-01', pose: ['a 34 60 nose', 'a2 50 60 nose', 'a3 66 60 nose', 'lab 50 13 t:Santa_says…_touch_your_nose', 'ok 80 30'] },
+            { cue: 'GAME1-RULES-02', pose: ['a 34 60 heads', 'a2 50 60 reach', 'a3 66 60 heads', 'lab 50 13 trap t:Hands_in_the_air!', 'no 50 28'] },
+            { cue: 'GAME1-RULES-03', pose: ['a 34 60 heads', 'a2 12 64 s0.7 dim', 'a3 88 64 s0.7 dim', 'lab 50 13 gold t:Last_one_standing_wins_the_heat', 'ok 34 28'] },
+            { cue: 'GAME1-RULES-04', pose: ['a 36 60 heads', 'b 64 60 heads', 'lab 50 13 gold t:The_final', 'lab2 50 44 t:VS'] },
+            { cue: 'GAME1-SCORE-01', pose: ['a 36 60 heads', 'b 64 60 dim', 'lab 50 14 gold s1.3 t:Winner_7,_other_team_3'] },
         ],
     },
     RPS: {
@@ -858,14 +909,14 @@ export const DEMOS = {
         ],
     },
     MATCH_THE_CUP: {
-        els: { x0: 'box', x1: 'box', x2: 'box', x3: 'box', x4: 'box', x5: 'box', hand: 'point', lab: 'label', ok: 'ok', no: 'no' },
+        els: { x0: 'box', x1: 'box', x2: 'box', x3: 'box', x4: 'box', x5: 'box', x6: 'box', x7: 'box', hand: 'point', lab: 'label', ok: 'ok', no: 'no' },
         frames: [
             { cue: 'GAME3-SETUP-01', pose: [...boxes()] },
-            { cue: 'GAME3-RULES-01', pose: [...boxes({ 0: 'cane', 3: 'cane' }), 'hand 57 86', 'ok 36 27', 'lab 62 12 gold t:A_pair:_3_points'] },
-            { cue: 'GAME3-RULES-02', pose: [...boxes({ 1: 'cup', 4: 'ornament' }), 'hand 71 86', 'no 50 27', 'lab 50 87 trap t:No_match:_they_close'] },
+            { cue: 'GAME3-RULES-01', pose: [...boxes({ 0: 'cane', 3: 'cane' }), 'hand 44 86', 'ok 28 27', 'lab 62 12 gold t:A_pair:_2_points'] },
+            { cue: 'GAME3-RULES-02', pose: [...boxes({ 1: 'cup', 6: 'ornament' }), 'hand 77 86', 'no 50 27', 'lab 50 87 trap t:No_match:_they_close'] },
             { cue: 'GAME3-RULES-03', pose: [...boxes(), 'lab 50 12 t:Santa,_Grinch,_Santa,_Grinch…'] },
             { cue: 'GAME3-PEN-01', pose: [...boxes(), 'no 50 27', 'lab 50 87 trap t:No_peeking'] },
-            { cue: 'GAME3-SCORE-01', pose: [...boxes({ 0: 'cane', 3: 'cane', 2: 'cup', 5: 'cup' }, [0, 3, 2, 5]), 'lab 50 87 gold t:3_a_pair,_+1_for_most_pairs'] },
+            { cue: 'GAME3-SCORE-01', pose: [...boxes({ 0: 'cane', 3: 'cane', 2: 'cup', 5: 'cup' }, [0, 3, 2, 5]), 'lab 50 87 gold t:2_a_pair,_+2_for_most_pairs'] },
         ],
     },
     SNIPER: {
@@ -880,75 +931,137 @@ export const DEMOS = {
             { cue: 'GAME4-SCORE-01', pose: [...LANE, 'a 20 59', 'b 8 60 s0.85', 'lab 54 14 gold s1.15 t:10_points_split_by_hit_rate'] },
         ],
     },
-    TOUCHDOWNS: {
-        els: { a: 'figA', b: 'figB', tape: 'tape', orn: 'ornament', lab: 'label', ok: 'ok', no: 'no', ring: 'ring' },
+    TIC_TAC_TOE: {
+        els: { a: 'figA', b: 'figB', cup: 'cup', grid: 'grid', lab: 'label', ok: 'ok', no: 'no', ring: 'ring' },
         frames: [
-            { cue: 'GAME5-SETUP-01', pose: ['tape 30 68', 'orn 16 78'] },
-            { cue: 'GAME5-POS-01', pose: ['tape 30 68', 'a 20 59', 'b 7 61 s0.8 dim', 'orn 28 54 s0.8', 'lab 56 13 t:Both_feet_behind_the_line'] },
-            { cue: 'GAME5-RULES-01', pose: ['tape 30 68', 'a 24 58 lean', 'b 7 61 s0.8 dim', 'orn 62 78', 'lab 60 13 t:Place_it._Never_drop_it'] },
-            { cue: 'GAME5-RULES-02', pose: ['tape 30 68', 'a 24 58 lean', 'b 7 61 s0.8 dim', 'orn 62 78', 'ring 62 48 t:3', 'lab 60 13 t:Still_for_three_seconds'] },
-            { cue: 'GAME5-PEN-01', pose: ['tape 30 68', 'a 37 56 lean', 'orn 68 78', 'no 50 34', 'lab 62 13 trap t:Hand_on_the_floor:_no_count'] },
-            { cue: 'GAME5-RULES-03', pose: ['tape 30 68', 'a 20 59', 'orn 62 78', 'ok 72 56', 'lab 44 86 gold t:←_14.5_inches_→'] },
-            { cue: 'GAME5-SCORE-01', pose: ['tape 30 68', 'a 20 59', 'b 8 60 s0.85', 'orn 62 78', 'lab 58 14 gold s1.15 t:Best_average_7,_other_3'] },
+            { cue: 'GAME5-SETUP-01', pose: ['grid 50 54 b:x---o----', 'lab 50 12 t:A_real_grid_on_the_floor:_Santa_X,_Grinch_O'] },
+            { cue: 'GAME5-POS-01', pose: ['grid 50 54 b:---------', 'a 16 60', 'b 84 60', 'cup 26 50 s0.8'] },
+            { cue: 'GAME5-RULES-01', pose: ['grid 50 54 b:---------', 'a 16 60 reach', 'b 84 60', 'cup 27 32 s0.8 r180', 'lab 50 12 t:One_flip._Land_it_upside_down'] },
+            { cue: 'GAME5-RULES-02', pose: ['grid 50 54 b:----x----', 'a 16 60 reach', 'b 84 60', 'cup 28 54 s0.8 r180', 'ok 16 26', 'lab 50 12 gold t:Land_it,_place_your_mark'] },
+            { cue: 'GAME5-RULES-03', pose: ['grid 50 54 b:----x----', 'a 16 60', 'b 84 60 reach', 'cup 73 46 s0.8 r90', 'no 84 26', 'lab 50 12 trap t:Miss:_no_mark,_turn_passes'] },
+            { cue: 'GAME5-RULES-04', pose: ['grid 50 54 b:X-o-X-o-X', 'a 16 60', 'b 84 60 dim', 'lab 50 12 gold t:Three_in_a_row_wins_the_board'] },
+            { cue: 'GAME5-RULES-05', pose: ['grid 50 54 b:xo-ox----', 'a 16 60', 'b 84 60', 'ring 28 30 t:4', 'lab 50 12 t:4_minutes_a_board._No_line:_a_draw'] },
+            { cue: 'GAME5-SCORE-01', pose: ['grid 50 54 b:X-o-X-o-X', 'a 16 60', 'b 84 60', 'lab 50 12 gold s1.2 t:Most_boards_7,_other_team_3'] },
+        ],
+    },
+    PING_PONG: {
+        els: { a: 'figA', b: 'figB', lane: 'lane', ball: 'ball', z1: 'label', z2: 'label', z3: 'label', lab: 'label', ok: 'ok', no: 'no' },
+        frames: [
+            { cue: 'GAME6-SETUP-01', pose: [...ROLL] },
+            { cue: 'GAME6-POS-01', pose: [...ROLL, 'a 9 56', 'ball 20 62', 'b 92 30 s0.6 dim'] },
+            { cue: 'GAME6-RULES-01', pose: [...ROLL, 'a 9 56 reach', 'ball 71 62', 'ok 71 28', 'lab 34 13 gold t:Where_it_stops_is_the_score'] },
+            { cue: 'GAME6-RULES-02', pose: [...ROLL, 'a 9 56 reach', 'ball 94 82', 'no 93 60', 'lab 40 13 trap t:Short_or_off_the_table:_zero'] },
+            { cue: 'GAME6-PEN-01', pose: [...ROLL, 'a 9 56 reach', 'ball 34 40', 'no 34 22', 'lab 62 13 trap t:A_roll,_not_a_throw'] },
+            { cue: 'GAME6-SCORE-01', pose: [...ROLL, 'a 9 56', 'b 92 30 s0.6', 'ball 82 62', 'lab 34 13 gold t:Team_average_splits_10'] },
+        ],
+    },
+    CUP_HANDS: {
+        els: { a: 'figA', b: 'figB', ca: 'cup', cb: 'cup', ba: 'bucket', bb: 'bucket', i1: 'ball', i2: 'ball', i3: 'ball', i4: 'ball', ring: 'ring', lab: 'label', no: 'no' },
+        frames: [
+            { cue: 'GAME7-SETUP-01', pose: ['ba 14 74 s1.3', 'bb 86 74 s1.3', 'i1 46 76', 'i2 52 72', 'i3 54 79', 'i4 48 81', 'lab 50 13 t:Host_picks_the_items,_e.g._marshmallows'] },
+            { cue: 'GAME7-POS-01', pose: ['ba 14 74 s1.3', 'bb 86 74 s1.3', 'i1 46 76', 'i2 52 72', 'i3 54 79', 'i4 48 81', 'a 32 58', 'b 68 58', 'ca 40 62 s0.7 r180', 'cb 60 62 s0.7 r180', 'lab 50 13 t:A_cup_over_each_hand'] },
+            { cue: 'GAME7-RULES-01', pose: ['ba 14 74 s1.3', 'bb 86 74 s1.3', 'i1 16 62', 'i2 84 62', 'i3 54 79', 'i4 48 81', 'a 30 58 reach', 'b 70 58 reach', 'ca 22 58 s0.7 r180', 'cb 78 58 s0.7 r180', 'ring 50 34 t:15'] },
+            { cue: 'GAME7-RULES-02', pose: ['ba 14 74 s1.3', 'bb 86 74 s1.3', 'i1 16 62', 'i2 84 62', 'i3 54 79', 'i4 48 81', 'a 32 58 dim', 'b 68 58 dim', 'lab 50 13 gold t:Time:_cups_off,_the_host_counts'] },
+            { cue: 'GAME7-PEN-01', pose: ['ba 14 74 s1.3', 'bb 86 74 s1.3', 'i1 16 62', 'i2 84 62', 'i3 30 86', 'i4 48 81', 'a 32 58', 'b 68 58', 'no 30 70', 'lab 50 13 trap t:Dropped_stays_dropped'] },
+            { cue: 'GAME7-SCORE-01', pose: ['ba 26 68 s1.6', 'bb 74 68 s1.6', 'i1 26 52', 'i2 74 52', 'lab 50 13 gold t:Items_per_player_split_10'] },
+        ],
+    },
+    WRAP: {
+        els: { a: 'figA', a2: 'figA', a3: 'figA', b: 'figB', b2: 'figB', b3: 'figB', ga: 'gift', gb: 'gift', lab: 'label', no: 'no', ok: 'ok' },
+        frames: [
+            { cue: 'GAME8-SETUP-01', pose: ['ga 30 74', 'gb 70 74', 'lab 50 13 t:Paper_and_tape_for_each_team'] },
+            { cue: 'GAME8-POS-01', pose: ['a 26 58', 'b 74 58', 'a2 10 62 s0.8', 'a3 40 62 s0.8', 'b2 60 62 s0.8', 'b3 90 62 s0.8', 'lab 50 13 gold t:One_teammate_is_the_gift'] },
+            { cue: 'GAME8-RULES-01', pose: ['a 26 58', 'b 74 58', 'a2 14 62 s0.8 reach', 'a3 38 62 s0.8', 'b2 62 62 s0.8', 'b3 86 62 s0.8 reach', 'ga 26 70 s1.3', 'gb 74 70 s1.3', 'lab 50 13 gold t:2:00._The_whole_team_wraps'] },
+            { cue: 'GAME8-SAFE-01', pose: ['a 24 56 s1.3', 'ga 24 80 s1.1', 'no 37 22', 'lab 67 38 trap s1.1 t:Face_and_neck:_never_covered'] },
+            { cue: 'GAME8-SAFE-02', pose: ['a 24 56 s1.3', 'ga 24 80 s1.1', 'no 37 62', 'lab 67 38 trap s1.1 t:Tape_on_paper._Never_skin_or_hair'] },
+            { cue: 'GAME8-RULES-02', pose: ['a 26 58', 'b 74 58', 'ga 26 70 s1.3', 'gb 74 70 s1.3', 'a2 8 62 s0.8', 'b3 92 62 s0.8', 'lab 50 13 t:Hands_off._The_host_judges', 'ok 26 30'] },
+            { cue: 'GAME8-SCORE-01', pose: ['a 26 58', 'b 74 58 dim', 'ga 26 70 s1.3', 'gb 74 70 s1.3', 'lab 50 14 gold s1.2 t:Winner_7,_other_team_3,_tie_5_each'] },
         ],
     },
     GRAB_THE_MIC: {
         els: { a: 'figA', b: 'figB', mic: 'mic', card: 'card', lab: 'label', ok: 'ok', no: 'no', ring: 'ring' },
         frames: [
-            { cue: 'GAME6-SETUP-01', pose: ['mic 50 72 s1.6'] },
-            { cue: 'GAME6-POS-01', pose: ['mic 50 72 s1.6', 'a 22 61 knees', 'b 78 61 knees', 'card 50 18 t:?'] },
-            { cue: 'GAME6-RULES-01', pose: ['mic 41 66 s1.6', 'a 30 59 reach', 'b 78 61 knees', 'card 50 18 open t:LOVE', 'ok 22 26'] },
-            { cue: 'GAME6-RULES-02', pose: ['mic 41 66 s1.6', 'a 30 59 reach', 'b 78 61 knees', 'card 50 18 open t:LOVE', 'ring 60 60 t:5', 'lab 80 13 t:4_words_in_5_seconds'] },
-            { cue: 'GAME6-RULES-03', pose: ['mic 50 72 s1.6', 'a 22 61 knees', 'b 78 61 knees', 'card 50 18 open t:LOVE', 'lab 80 13 trap t:No_song_twice_tonight'] },
-            { cue: 'GAME6-PEN-01', pose: ['mic 59 66 s1.6', 'a 22 59 dim', 'b 70 59 reach', 'card 50 18 open t:LOVE', 'no 11 40', 'lab 21 13 trap t:Wrong:_frozen,_and_a_steal'] },
-            { cue: 'GAME6-PEN-02', pose: ['mic 50 72 s1.6', 'a 22 61 knees', 'b 63 59 reach', 'card 50 18 t:?', 'no 72 30', 'lab 80 13 trap t:Too_early:_sit_out'] },
-            { cue: 'GAME6-SCORE-01', pose: ['mic 50 72 s1.6', 'a 22 61 knees', 'b 78 61 knees', 'card 50 18 open gold t:×2', 'lab 21 13 gold t:8_words_×_1,_final_word_2'] },
+            { cue: 'GAME9-SETUP-01', pose: ['mic 50 72 s1.6', 'card 50 18 t:?'] },
+            { cue: 'GAME9-POS-01', pose: ['mic 41 66 s1.6', 'a 30 59 reach', 'b 80 62 s0.8 dim', 'card 50 18 t:?', 'lab 22 13 gold t:The_app_picks_the_singer'] },
+            { cue: 'GAME9-RULES-01', pose: ['mic 41 66 s1.6', 'a 30 59 reach', 'b 80 62 s0.8 dim', 'card 50 18 open t:LOVE', 'ok 18 30'] },
+            { cue: 'GAME9-RULES-02', pose: ['mic 41 66 s1.6', 'a 30 59 reach', 'b 80 62 s0.8 dim', 'card 50 18 open t:LOVE', 'ring 60 60 t:5', 'lab 80 13 t:4_words_in_5_seconds'] },
+            { cue: 'GAME9-RULES-03', pose: ['mic 41 66 s1.6', 'a 30 59 reach', 'b 80 62 s0.8 dim', 'card 50 18 open t:LOVE', 'lab 80 13 trap t:No_song_twice_tonight'] },
+            { cue: 'GAME9-PEN-01', pose: ['mic 59 66 s1.6', 'a 22 59 dim', 'b 70 59 reach', 'card 50 18 open t:LOVE', 'no 11 40', 'ring 86 60 t:5', 'lab 24 13 trap t:Miss:_the_other_team_can_steal'] },
+            { cue: 'GAME9-RULES-04', pose: ['mic 50 72 s1.6', 'a 22 61', 'b 78 61', 'card 50 18 t:?', 'lab 50 44 t:Same_turns_for_both_teams'] },
+            { cue: 'GAME9-SCORE-01', pose: ['mic 50 72 s1.6', 'a 22 61', 'b 78 61', 'card 50 18 open gold t:10', 'lab 50 44 gold t:Words_sung_split_the_10'] },
         ],
     },
 };
-export const SANTA_ITEMS = ['CUP', 'CANE', 'ORNAMENT'];
-export const ITEM_WORDS = { CUP: 'cup', CANE: 'candy cane', ORNAMENT: 'ornament' };
-export const SANTA_GRABS = 5;
-/** The command pool from the rules. Index 0 (hands on heads) opens every sequence. */
+/** The command pool from the rules. Index 0 (hands on heads) opens every heat. */
 export const SANTA_COMMANDS = ['hands on heads', 'hands on knees', 'touch your nose', 'touch your shoulders', 'hands in the air', 'touch the floor', 'spin around', 'clap twice', 'point at Santa', 'freeze'];
+export const SANTA_BURST = 6;
 /**
- * The commands leading to one scoring grab. A pure function of (seed, grab, attempt), so a refresh or a replay
- * of the narration shows the same sequence and nothing needs storing. Hands on heads first, then 4 to 7 more
- * commands with no command twice running, some of them traps, then "Santa says grab" for the grab's item.
+ * One burst of commands. A pure function of (seed, stage, how many are out, burst number), so a refresh or a
+ * replay of the narration shows the same commands and nothing needs storing. No command twice running, about one
+ * in three is a trap, and the very first command of a stage is always a true "hands on heads".
  */
-export function santaSequence(seed, grab, attempt, item) {
-    const rng = mulberry32((seed ^ Math.imul(grab + 1, 0x9e3779b1) ^ Math.imul(attempt + 1, 0x85ebca6b)) >>> 0);
-    const gap = () => 700 + Math.floor(rng() * 1101);
-    const out = [{ kind: 'MOVE', command: 0, item: null, says: true, gapMs: 0 }];
-    const count = 4 + Math.floor(rng() * 4);
-    const trapGrabAt = rng() < 0.55 ? 1 + Math.floor(rng() * (count - 1)) : -1;
-    let last = 0;
-    for (let i = 0; i < count; i++) {
-        if (i === trapGrabAt) {
-            out.push({ kind: 'TRAP_GRAB', command: -1, item: SANTA_ITEMS[Math.floor(rng() * 3)], says: false, gapMs: gap() });
+export function santaSequence(seed, stage, outCount, burst) {
+    const stageNo = stage === 'HEAT_A' ? 1 : stage === 'HEAT_B' ? 2 : 3;
+    const rng = mulberry32((seed ^ Math.imul(stageNo, 0x9e3779b1) ^ Math.imul(outCount + 1, 0x85ebca6b) ^ Math.imul(burst + 1, 0xc2b2ae35)) >>> 0);
+    const pace = Math.max(450, 1400 - 190 * (burst + outCount));
+    const out = [];
+    let last = -1;
+    for (let i = 0; i < SANTA_BURST; i++) {
+        if (i === 0 && burst === 0 && outCount === 0) {
+            out.push({ command: 0, says: true, gapMs: 0 });
+            last = 0;
             continue;
         }
-        let c = 1 + Math.floor(rng() * (SANTA_COMMANDS.length - 1));
+        let c = Math.floor(rng() * SANTA_COMMANDS.length);
         if (c === last)
-            c = (c % (SANTA_COMMANDS.length - 1)) + 1;
+            c = (c + 1) % SANTA_COMMANDS.length;
         last = c;
-        out.push({ kind: 'MOVE', command: c, item: null, says: rng() < 0.72, gapMs: gap() });
+        out.push({ command: c, says: rng() < 0.64, gapMs: pace + Math.floor(rng() * 500) });
     }
-    out.push({ kind: 'GRAB', command: -1, item, says: true, gapMs: gap() });
+    // A burst of nothing but true commands catches nobody: the last one becomes a trap.
+    if (out.every((c) => c.says))
+        out[out.length - 1].says = false;
     return out;
 }
-export const CUP_LETTERS = 'ABCDEF';
+export const CUP_LETTERS = 'ABCDEFGH';
 export const SNIPER_CANES = 3;
-export const TD_MAX_TENTHS = 1800;
-export const TD_FAR_TENTHS = 240;
-export const MIC_WORDS = {
-    easy: ['love', 'night', 'home', 'star', 'dance', 'heart', 'light', 'baby', 'dream', 'fire', 'blue', 'gold', 'free', 'run', 'sing', 'happy', 'world', 'girl', 'boy', 'day', 'rain', 'sun', 'moon', 'kiss', 'hold', 'stay', 'fall', 'shine', 'sweet', 'true'],
-    medium: ['forever', 'magic', 'winter', 'wonder', 'electric', 'gravity', 'memory', 'midnight', 'golden', 'falling', 'chasing', 'broken', 'lonely', 'beautiful', 'tonight', 'tomorrow', 'together', 'believe', 'remember', 'dancing', 'burning', 'higher', 'closer', 'secret', 'summer', 'thunder', 'wildfire', 'halo', 'angel', 'hero'],
-    hard: ['avalanche', 'kaleidoscope', 'serendipity', 'labyrinth', 'constellation', 'velvet', 'mercury', 'porcelain', 'hurricane', 'carousel', 'moonlight', 'evergreen', 'firefly', 'horizon', 'symphony', 'parachute', 'silhouette', 'ultraviolet', 'wanderlust', 'reverie', 'crimson', 'sapphire', 'twilight', 'echo', 'ember', 'willow', 'harbor', 'compass', 'lantern', 'jubilee'],
+/**
+ * Grab the Mic: twenty words, shuffled once a night. Every one is a word most people can find in a song they
+ * know. A game uses at most sixteen, so sudden death always has a word nobody has seen.
+ */
+export const MIC_BANK = ['love', 'night', 'heart', 'baby', 'dance', 'fire', 'dream', 'rain', 'star', 'home', 'light', 'world', 'girl', 'boy', 'time', 'eyes', 'snow', 'christmas', 'money', 'tonight'];
+/** Only if all twenty have somehow been used: words for one more sudden death. */
+const MIC_RESERVE = ['forever', 'midnight', 'angel', 'summer', 'crazy', 'kiss'];
+/**
+ * Turns each team gets. Every player sings at least once: a team of five or more goes round once, a smaller
+ * team goes round twice. Both teams get the same number of turns whatever their sizes, so a shorter team simply
+ * comes back round to its first singers.
+ */
+export const micTurnsPerTeam = (largestTeam) => (largestTeam >= 5 ? largestTeam : largestTeam * 2);
+/** Every word that has been face up tonight. */
+export const micUsed = (play) => play.bank.slice(0, Math.min(play.order.length, play.turn + (play.stage === 'READY' ? 0 : 1)));
+/** Team Santa plays X, Team Grinch plays O, on the real grid. The app only uses the letters in its prompts. */
+export const TTT_MARK = { A: 'X', B: 'O' };
+/** Each board of Team Tic Tac Toe has four minutes on the app's clock. */
+export const TTT_BOARD_MS = 240_000;
+/** Whose flip it is. */
+export const tttFlipper = (play) => {
+    const o = play.order[play.turn];
+    return o.length ? o[play.taken[play.turn] % o.length] : null;
 };
-export const MIC_ROUNDS = 9;
-export const micTier = (round) => (round < 4 ? 'easy' : round < 8 ? 'medium' : 'hard');
-export const micWorth = (round) => (round === MIC_ROUNDS - 1 ? 2 : 1);
+/** Players who have not flipped yet. */
+export const tttWaiting = (play) => [...play.order.A, ...play.order.B].filter((id) => !play.flipped.includes(id));
+export const PONG_MAX_ZONE = 3;
+export const pongTally = (play, ctx, t) => {
+    const ids = play.order.filter((id) => seatOf(ctx, id)?.teamId === t);
+    const done = ids.filter((id) => play.rolls[id] !== undefined);
+    return { points: done.reduce((sum, id) => sum + play.rolls[id], 0), rollers: ids.length, rolled: done.length };
+};
+export const HANDS_LEG_MS = 15_000;
+/** The most one player can be credited with for one fifteen-second turn. */
+export const HANDS_MAX_COUNT = 99;
+export const handsLegs = (play) => Math.max(play.order.A.length, play.order.B.length);
+export const WRAP_MS = 120_000;
 const refuse = (code, message, recovery) => ({ ok: false, code, message, recovery });
 const seatOf = (ctx, id) => ctx.seats.find((x) => x.id === id);
 const teamSeats = (ctx, t) => ctx.seats.filter((x) => x.teamId === t);
@@ -1014,53 +1127,89 @@ export function rpsCurrent(play) {
     return null;
 }
 export const rpsRoundName = (play, r) => (r === play.rounds.length - 1 ? 'FINAL' : r === play.rounds.length - 2 ? 'SEMI' : 'EARLY');
-function drawMicWord(tier, used, rng) {
-    const left = MIC_WORDS[tier].filter((w) => !used.includes(w));
-    const from = left.length ? left : [...MIC_WORDS.easy, ...MIC_WORDS.medium, ...MIC_WORDS.hard].filter((w) => !used.includes(w));
-    return from[Math.floor(rng() * from.length)] ?? 'encore';
+/** A team's players in a shuffled order. */
+const shuffledTeam = (ctx, t, rng) => shuffle(teamSeats(ctx, t), rng).map((x) => x.id);
+/** The team that is behind goes first; level, the seed decides. */
+const leadTeam = (ctx, rng) => (ctx.trailing === 'TIED' ? (rng() < 0.5 ? 'A' : 'B') : ctx.trailing);
+/**
+ * Santa Says moves on by itself whenever a stage is down to one player: the heat winner is recorded, the next
+ * heat (or the final) is set, and when the final is down to one the game is over.
+ */
+function santaAdvance(play, ctx, events, credits) {
+    for (;;) {
+        if (play.alive.length > 1)
+            return;
+        if (play.stage === 'FINAL') {
+            const champion = play.alive[0] ?? null;
+            const team = champion ? (seatOf(ctx, champion)?.teamId ?? null) : null;
+            play.champion = champion;
+            play.raw = santaSaysPoints(team);
+            play.done = true;
+            if (champion && play.out.length)
+                credits.push({ playerId: champion, points: 2, reasonCode: 'SANTA_CHAMPION' });
+            events.push({ e: 'SANTA_DONE', playerId: champion, teamId: team });
+            return;
+        }
+        const t = play.stage === 'HEAT_A' ? 'A' : 'B';
+        const winner = play.alive[0] ?? null;
+        play.winners[t] = winner;
+        if (winner) {
+            if (play.out.length)
+                credits.push({ playerId: winner, points: 1, reasonCode: 'SANTA_HEAT' });
+            events.push({ e: 'SANTA_HEAT_WON', playerId: winner, teamId: t, walkover: play.out.length === 0 });
+        }
+        play.out = [];
+        if (t === 'A') {
+            play.stage = 'HEAT_B';
+            play.alive = teamSeats(ctx, 'B').map((x) => x.id);
+            events.push({ e: 'SANTA_HEAT', teamId: 'B', count: play.alive.length });
+        }
+        else {
+            play.stage = 'FINAL';
+            play.alive = [play.winners.A, play.winners.B].filter((x) => x !== null);
+            events.push({ e: 'SANTA_FINAL', a: play.winners.A, b: play.winners.B });
+        }
+    }
 }
 export function startPlay(type, seed, ctx) {
     const rng = mulberry32(seed);
     switch (type) {
-        case 'SANTA_SAYS': {
-            const extra = shuffle(SANTA_ITEMS, rng).slice(0, 2);
-            return { ...base(seed), kind: 'SANTA', grab: 0, attempt: 0, items: shuffle([...SANTA_ITEMS, ...extra], rng), benchedNow: [], benchedNext: [], wins: [] };
-        }
+        case 'SANTA_SAYS':
+            return { ...base(seed), kind: 'SANTA', stage: 'HEAT_A', alive: teamSeats(ctx, 'A').map((x) => x.id), out: [], winners: { A: null, B: null }, champion: null };
         case 'RPS':
             return { ...base(seed), kind: 'RPS', rounds: rpsBracket(ctx, rng), champion: null, runnerUp: null };
         case 'MATCH_THE_CUP': {
             const chooser = ctx.trailing === 'TIED' ? (rng() < 0.5 ? 'A' : 'B') : ctx.trailing;
-            return { ...base(seed), kind: 'CUP', secret: shuffle(['CANE', 'CANE', 'ORNAMENT', 'ORNAMENT', 'CUP', 'CUP'], rng), chooser, turn: null, picks: [], owner: [null, null, null, null, null, null], pairs: { A: 0, B: 0 }, crediting: null, turns: 0 };
+            return { ...base(seed), kind: 'CUP', secret: shuffle(['CANE', 'CANE', 'ORNAMENT', 'ORNAMENT', 'CUP', 'CUP', 'GIFT', 'GIFT'], rng), chooser, turn: null, picks: [], owner: [null, null, null, null, null, null, null, null], pairs: { A: 0, B: 0 }, crediting: null, turns: 0 };
         }
         case 'SNIPER': {
             const order = alternating(ctx, rng, true);
             return { ...base(seed), kind: 'SNIPER', order, cur: 0, throws: Object.fromEntries(order.map((id) => [id, []])), faulted: [] };
         }
-        case 'TOUCHDOWNS': {
-            const order = alternating(ctx, rng, false);
-            return { ...base(seed), kind: 'TD', order, cur: 0, tries: Object.fromEntries(order.map((id) => [id, []])), revealed: 0 };
+        case 'TIC_TAC_TOE': {
+            const order = { A: shuffledTeam(ctx, 'A', rng), B: shuffledTeam(ctx, 'B', rng) };
+            const lead = leadTeam(ctx, rng);
+            const starter = order[lead].length ? lead : otherTeam(lead);
+            return { ...base(seed), kind: 'TTT', order, taken: { A: 0, B: 0 }, turn: starter, stage: 'READY', boardNo: 0, starter, boards: { A: 0, B: 0 }, draws: 0, flipped: [], last: null };
         }
+        case 'PING_PONG':
+            return { ...base(seed), kind: 'PONG', order: alternating(ctx, rng, false), cur: 0, rolls: {} };
+        case 'CUP_HANDS':
+            return { ...base(seed), kind: 'HANDS', order: { A: shuffledTeam(ctx, 'A', rng), B: shuffledTeam(ctx, 'B', rng) }, leg: 0, stage: 'READY', counts: { A: 0, B: 0 }, got: {} };
+        case 'WRAP':
+            return { ...base(seed), kind: 'WRAP', model: { A: null, B: null }, stage: 'PICK', winner: null };
         case 'GRAB_THE_MIC': {
-            const word = drawMicWord('easy', [], rng);
-            return { ...base(seed), kind: 'MIC', round: 0, word, used: [word], stage: 'READY', grabber: null, frozenNow: [], frozenNext: [], words: { A: 0, B: 0 }, finalWord: null };
+            const teams = { A: shuffledTeam(ctx, 'A', rng), B: shuffledTeam(ctx, 'B', rng) };
+            const lead = leadTeam(ctx, rng);
+            const turns = micTurnsPerTeam(Math.max(teams.A.length, teams.B.length));
+            const order = [];
+            for (let i = 0; i < turns; i++)
+                for (const t of [lead, otherTeam(lead)])
+                    if (teams[t].length)
+                        order.push(teams[t][i % teams[t].length]);
+            return { ...base(seed), kind: 'MIC', bank: shuffle(MIC_BANK, rng), order, turn: 0, stage: 'READY', words: { A: 0, B: 0 }, log: [] };
         }
     }
-}
-/** A contestant's best valid distance in tenths of an inch. No valid attempt is 0. */
-export const tdBest = (play, id) => Math.max(0, ...(play.tries[id] ?? []).map((x) => x ?? 0));
-/** Whose attempt it is. Second attempts run in reverse order. */
-export function tdCurrent(play) {
-    const n = play.order.length;
-    if (play.cur >= 2 * n)
-        return null;
-    return play.cur < n ? { playerId: play.order[play.cur], attempt: 1 } : { playerId: play.order[2 * n - 1 - play.cur], attempt: 2 };
-}
-/** Everyone, shortest best distance first: the order of the reveal. */
-export const tdRanking = (play) => [...play.order].sort((x, y) => tdBest(play, x) - tdBest(play, y) || play.order.indexOf(x) - play.order.indexOf(y));
-/** A team's average best distance in inches. */
-export function tdAverage(play, ctx, t) {
-    const ids = play.order.filter((id) => seatOf(ctx, id)?.teamId === t);
-    return ids.length ? ids.reduce((sum, id) => sum + tdBest(play, id), 0) / ids.length / 10 : 0;
 }
 export const sniperTally = (play, ctx, t) => {
     const all = play.order.filter((id) => seatOf(ctx, id)?.teamId === t).flatMap((id) => play.throws[id] ?? []);
@@ -1093,47 +1242,26 @@ export function stepPlay(before, n, input, ctx) {
     let scorer = null;
     const wrong = () => refuse('NOT_NOW', 'That does not fit this moment of the game.', 'Follow the prompt on screen.');
     if (play.kind === 'SANTA') {
-        reason = 'SANTA_GRAB';
-        if (input.t === 'SANTA_REPLAY') {
-            play.attempt += 1;
-            events.push({ e: 'SANTA_REPLAY' });
+        reason = 'SANTA_SAYS';
+        if (input.t === 'SANTA_OUT') {
+            if (!play.alive.includes(input.playerId))
+                return refuse('NOT_STANDING', 'That contestant is not standing in this heat.', 'Tap someone who is still in.');
+            if (play.alive.length < 2)
+                return wrong();
+            play.alive = play.alive.filter((id) => id !== input.playerId);
+            play.out.push(input.playerId);
+            events.push({ e: 'SANTA_OUT', playerId: input.playerId, left: play.alive.length });
+            santaAdvance(play, ctx, events, credits);
         }
-        else if (input.t === 'SANTA_WIN' || input.t === 'SANTA_EARLY' || input.t === 'SANTA_WRONG') {
-            const seat = seatOf(ctx, input.playerId);
-            if (!seat)
-                return refuse('NOT_PLAYING', 'That contestant is not playing this game.', 'Tap a contestant who is.');
-            if (input.t === 'SANTA_EARLY') {
-                if (!play.benchedNow.includes(seat.id))
-                    play.benchedNow.push(seat.id);
-                events.push({ e: 'SANTA_EARLY', playerId: seat.id });
-                // A grab with nobody left to take it cannot be played. Santa forgives the lot.
-                if (ctx.seats.every((x) => play.benchedNow.includes(x.id))) {
-                    play.benchedNow = [];
-                    events.push({ e: 'SANTA_AMNESTY' });
-                }
-            }
-            else if (input.t === 'SANTA_WRONG') {
-                if (!play.benchedNext.includes(seat.id))
-                    play.benchedNext.push(seat.id);
-                events.push({ e: 'SANTA_WRONG', playerId: seat.id });
-            }
-            else {
-                if (play.benchedNow.includes(seat.id))
-                    return refuse('BENCHED', `${seat.nickname} is sitting this grab out.`, 'Tap the first eligible hand, or replay the grab.');
-                play.wins.push({ playerId: seat.id, teamId: seat.teamId, item: play.items[play.grab] });
-                play.raw[seat.teamId] += 2;
-                play.grab += 1;
-                play.attempt = 0;
-                play.benchedNow = ctx.seats.every((x) => play.benchedNext.includes(x.id)) ? [] : play.benchedNext;
-                play.benchedNext = [];
-                play.done = play.grab >= SANTA_GRABS;
-                credits.push({ playerId: seat.id, points: 1, reasonCode: 'SANTA_GRAB' });
-                scorer = seat.id;
-                events.push({ e: 'SANTA_WIN', playerId: seat.id, teamId: seat.teamId });
-            }
+        else if (input.t === 'SANTA_WALKOVER') {
+            // A heat with one player in it (or none) has nobody to knock out: the host waves it through.
+            if (play.alive.length > 1)
+                return wrong();
+            santaAdvance(play, ctx, events, credits);
         }
         else
             return wrong();
+        scorer = play.champion;
     }
     else if (play.kind === 'RPS') {
         reason = 'RPS_PLACE';
@@ -1190,8 +1318,8 @@ export function stepPlay(before, n, input, ctx) {
         else if (input.t === 'CUP_PICK') {
             if (play.turn === null || play.crediting || play.picks.length >= 2)
                 return wrong();
-            if (!Number.isInteger(input.box) || input.box < 0 || input.box > 5)
-                return refuse('NO_BOX', 'There are six boxes, A to F.', 'Tap one of them.');
+            if (!Number.isInteger(input.box) || input.box < 0 || input.box >= play.owner.length)
+                return refuse('NO_BOX', 'There are eight boxes, A to H.', 'Tap one of them.');
             if (play.owner[input.box] !== null || play.picks.includes(input.box))
                 return refuse('BOX_TAKEN', `Box ${CUP_LETTERS[input.box]} is already open.`, 'Pick a closed box.');
             play.picks.push(input.box);
@@ -1207,7 +1335,7 @@ export function stepPlay(before, n, input, ctx) {
                 play.owner[x] = team;
                 play.owner[y] = team;
                 play.pairs[team] += 1;
-                play.raw[team] += 3;
+                play.raw[team] += 2;
                 play.crediting = team;
                 events.push({ e: 'CUP_MATCH', teamId: team });
             }
@@ -1230,13 +1358,13 @@ export function stepPlay(before, n, input, ctx) {
             play.crediting = null;
             play.turn = otherTeam(team);
             const found = play.pairs.A + play.pairs.B;
-            if (found >= 3) {
+            if (found >= play.owner.length / 2) {
                 play.done = true;
                 play.raw = matchTheCupPoints(play.pairs.A, play.pairs.B);
-                events.push({ e: 'CUP_DONE', bonus: play.pairs.A > play.pairs.B ? 'A' : 'B' });
+                events.push({ e: 'CUP_DONE', bonus: play.pairs.A === play.pairs.B ? null : play.pairs.A > play.pairs.B ? 'A' : 'B' });
             }
             else {
-                if (found === 2)
+                if (found === play.owner.length / 2 - 1)
                     events.push({ e: 'CUP_ONE_LEFT' });
                 events.push({ e: 'CUP_TURN', teamId: play.turn });
             }
@@ -1275,155 +1403,249 @@ export function stepPlay(before, n, input, ctx) {
             }
         }
     }
-    else if (play.kind === 'TD') {
-        reason = 'TD_AVERAGE';
-        if (input.t === 'TD_MARK') {
-            const cur = tdCurrent(play);
-            if (!cur)
+    else if (play.kind === 'TTT') {
+        reason = 'TTT_BOARDS';
+        const flipper = tttFlipper(play);
+        const turnDone = () => {
+            if (flipper && !play.flipped.includes(flipper))
+                play.flipped.push(flipper);
+            play.taken[play.turn] += 1;
+            if (play.order[otherTeam(play.turn)].length)
+                play.turn = otherTeam(play.turn);
+        };
+        if (input.t === 'TTT_START') {
+            if (play.stage !== 'READY')
                 return wrong();
-            if (input.tenths !== null) {
-                if (!Number.isInteger(input.tenths) || input.tenths < 1 || input.tenths > TD_MAX_TENTHS)
-                    return refuse('BAD_DISTANCE', `A distance is more than 0 and at most ${TD_MAX_TENTHS / 10} inches, to one decimal.`, 'Measure from the tape line to the nearest edge and enter it again.');
-                const best = Math.max(0, ...play.order.map((id) => tdBest(play, id)));
-                if (best > 0 && input.tenths > best + TD_FAR_TENTHS && !input.confirmFar)
-                    return refuse('FAR', `That is more than ${TD_FAR_TENTHS / 10} inches past the best so far.`, 'Check the tape. If it is right, confirm it.');
-            }
-            play.tries[cur.playerId].push(input.tenths);
-            play.cur += 1;
-            events.push({ e: input.tenths === null ? 'TD_INVALID' : 'TD_PLACED', playerId: cur.playerId, attempt: cur.attempt });
-            if (!tdCurrent(play))
-                events.push({ e: 'TD_ALL_IN' });
+            play.stage = 'FLIP';
+            events.push({ e: 'TTT_START', board: play.boardNo + 1 });
+            events.push({ e: 'TTT_TURN', playerId: flipper });
         }
-        else if (input.t === 'TD_REVEAL') {
-            if (tdCurrent(play) || play.revealed >= play.order.length)
+        else if (input.t === 'TTT_TURN') {
+            // The flipper has had their go. Landed or not is the room's business: the app only moves the relay on.
+            if (play.stage !== 'FLIP' || !flipper)
                 return wrong();
-            const id = tdRanking(play)[play.revealed];
-            play.revealed += 1;
-            events.push({ e: 'TD_SHOW', playerId: id, tenths: tdBest(play, id) });
-            if (play.revealed >= play.order.length) {
-                const a = tdAverage(play, ctx, 'A');
-                const b = tdAverage(play, ctx, 'B');
+            turnDone();
+            events.push({ e: 'TTT_FLIPPED', playerId: flipper });
+            events.push({ e: 'TTT_TURN', playerId: tttFlipper(play) });
+        }
+        else if (input.t === 'TTT_BOARD') {
+            if (play.stage !== 'FLIP')
+                return wrong();
+            const winner = input.winner === 'DRAW' ? null : input.winner;
+            // A board won by the team whose flip it is was won by that flip: it counts as taken, and earns the credit.
+            if (winner !== null && winner === play.turn && flipper) {
+                credits.push({ playerId: flipper, points: 2, reasonCode: 'TTT_LINE' });
+                scorer = flipper;
+                turnDone();
+            }
+            if (winner)
+                play.boards[winner] += 1;
+            else
+                play.draws += 1;
+            play.last = input.winner;
+            play.boardNo += 1;
+            play.stage = 'BOARD_END';
+            events.push({ e: 'TTT_BOARD', winner, playerId: scorer });
+            const waiting = tttWaiting(play).length;
+            if (waiting === 0) {
                 play.done = true;
-                play.raw = touchdownsPoints(a, b);
-                // Placement credit: 3, 2, 1 for the three longest. Equal distances share the higher place.
-                const top = [...tdRanking(play)].reverse().filter((x) => tdBest(play, x) > 0);
-                let place = 0;
-                top.forEach((x, i) => {
-                    if (i > 0 && tdBest(play, x) !== tdBest(play, top[i - 1]))
-                        place = i;
-                    if (place < 3)
-                        credits.push({ playerId: x, points: 3 - place, reasonCode: 'TD_PLACE' });
-                });
-                events.push({ e: 'TD_DONE', level: play.raw.A === play.raw.B });
+                play.raw = ticTacToePoints(play.boards.A, play.boards.B);
+                events.push({ e: 'TTT_DONE', a: play.boards.A, b: play.boards.B, level: play.boards.A === play.boards.B });
+            }
+            else
+                events.push({ e: 'TTT_MORE', waiting });
+        }
+        else if (input.t === 'TTT_NEXT') {
+            if (play.stage !== 'BOARD_END')
+                return wrong();
+            // The team that has had fewer flips starts the new board; level, the start changes hands. Either way no team
+            // is ever more than one flip ahead of the other.
+            const next = play.taken.A === play.taken.B ? otherTeam(play.starter) : play.taken.A < play.taken.B ? 'A' : 'B';
+            play.starter = play.order[next].length ? next : otherTeam(next);
+            play.turn = play.starter;
+            play.stage = 'FLIP';
+            events.push({ e: 'TTT_START', board: play.boardNo + 1 });
+            events.push({ e: 'TTT_TURN', playerId: tttFlipper(play) });
+        }
+        else
+            return wrong();
+    }
+    else if (play.kind === 'PONG') {
+        reason = 'PONG_ROLLS';
+        if (input.t !== 'PONG_ROLL')
+            return wrong();
+        const id = play.order[play.cur];
+        if (!id)
+            return wrong();
+        if (!Number.isInteger(input.zone) || input.zone < 0 || input.zone > PONG_MAX_ZONE)
+            return refuse('NO_SUCH_ZONE', 'A roll scores 0, 1, 2 or 3.', 'Tap the zone the ball stopped in.');
+        play.rolls[id] = input.zone;
+        play.cur += 1;
+        if (input.zone >= 2)
+            credits.push({ playerId: id, points: input.zone - 1, reasonCode: input.zone === PONG_MAX_ZONE ? 'PONG_BULLSEYE' : 'PONG_ZONE' });
+        events.push({ e: 'PONG_ROLLED', playerId: id, zone: input.zone });
+        if (play.cur >= play.order.length) {
+            const a = pongTally(play, ctx, 'A');
+            const b = pongTally(play, ctx, 'B');
+            play.done = true;
+            play.raw = pingPongPoints(a.points, a.rollers, b.points, b.rollers);
+            events.push({ e: 'PONG_DONE', a: a.points, b: b.points, none: a.points + b.points === 0, level: play.raw.A === play.raw.B });
+        }
+        else
+            events.push({ e: 'PONG_TURN', playerId: play.order[play.cur] });
+    }
+    else if (play.kind === 'HANDS') {
+        reason = 'HANDS_BOWLS';
+        if (input.t === 'HANDS_GO') {
+            if (play.stage !== 'READY')
+                return wrong();
+            play.stage = 'RUN';
+            events.push({ e: 'HANDS_GO', leg: play.leg, a: play.order.A[play.leg] ?? null, b: play.order.B[play.leg] ?? null });
+        }
+        else if (input.t === 'HANDS_TIME') {
+            if (play.stage !== 'RUN')
+                return wrong();
+            play.stage = 'COUNT';
+            events.push({ e: 'HANDS_TIME', leg: play.leg, a: play.order.A[play.leg] ?? null, b: play.order.B[play.leg] ?? null });
+        }
+        else if (input.t === 'HANDS_COUNT') {
+            // The count for the leg just run: what the Team Santa player carried, and what the Team Grinch player carried.
+            if (play.stage !== 'COUNT')
+                return wrong();
+            const a = play.order.A[play.leg] ?? null;
+            const b = play.order.B[play.leg] ?? null;
+            if (![input.a, input.b].every((x) => Number.isInteger(x) && x >= 0 && x <= HANDS_MAX_COUNT))
+                return refuse('BAD_COUNT', `A count is a whole number of items, 0 to ${HANDS_MAX_COUNT}.`, 'Count again and enter it.');
+            if ((a === null && input.a !== 0) || (b === null && input.b !== 0))
+                return refuse('BAD_COUNT', 'Nobody from that team carried in this leg.', 'Leave that count at zero.');
+            if (a)
+                play.got[a] = input.a;
+            if (b)
+                play.got[b] = input.b;
+            play.counts = { A: play.counts.A + input.a, B: play.counts.B + input.b };
+            events.push({ e: 'HANDS_LEG', leg: play.leg, a: input.a, b: input.b, playerA: a, playerB: b, totalA: play.counts.A, totalB: play.counts.B });
+            play.leg += 1;
+            if (play.leg >= handsLegs(play)) {
+                play.done = true;
+                play.raw = cupHandsPoints(play.counts.A, play.order.A.length, play.counts.B, play.order.B.length);
+                // MVP: the best single turn of the game. A shared best is shared.
+                const best = Math.max(0, ...Object.values(play.got));
+                if (best > 0)
+                    for (const [id, n] of Object.entries(play.got))
+                        if (n === best)
+                            credits.push({ playerId: id, points: 2, reasonCode: 'HANDS_TOP' });
+                events.push({ e: 'HANDS_DONE', a: play.counts.A, b: play.counts.B, best, none: play.counts.A + play.counts.B === 0, level: play.raw.A === play.raw.B });
+            }
+            else {
+                play.stage = 'READY';
+                events.push({ e: 'HANDS_NEXT', leg: play.leg, a: play.order.A[play.leg] ?? null, b: play.order.B[play.leg] ?? null });
             }
         }
         else
             return wrong();
     }
+    else if (play.kind === 'WRAP') {
+        reason = 'WRAP_VERDICT';
+        if (input.t === 'WRAP_MODEL') {
+            const seat = seatOf(ctx, input.playerId);
+            if (play.stage !== 'PICK')
+                return wrong();
+            if (!seat)
+                return refuse('NOT_PLAYING', 'That contestant is not playing this game.', 'Tap a contestant who is.');
+            play.model[seat.teamId] = seat.id;
+            events.push({ e: 'WRAP_MODEL', playerId: seat.id, teamId: seat.teamId });
+        }
+        else if (input.t === 'WRAP_GO') {
+            if (play.stage !== 'PICK')
+                return wrong();
+            const missing = ['A', 'B'].find((t) => teamSeats(ctx, t).length > 0 && play.model[t] === null);
+            if (missing)
+                return refuse('NO_MODEL', 'Each team needs someone to wrap.', 'Tap the teammate who is being wrapped.');
+            play.stage = 'RUN';
+            events.push({ e: 'WRAP_GO' });
+        }
+        else if (input.t === 'WRAP_TIME') {
+            if (play.stage !== 'RUN')
+                return wrong();
+            play.stage = 'JUDGE';
+            events.push({ e: 'WRAP_TIME' });
+        }
+        else if (input.t === 'WRAP_VERDICT') {
+            if (play.stage !== 'JUDGE')
+                return wrong();
+            play.winner = input.winner;
+            play.done = true;
+            play.raw = wrapPoints(input.winner === 'TIE' ? null : input.winner);
+            for (const t of ['A', 'B']) {
+                const model = play.model[t];
+                if (model && (input.winner === 'TIE' || input.winner === t))
+                    credits.push({ playerId: model, points: input.winner === 'TIE' ? 1 : 2, reasonCode: input.winner === 'TIE' ? 'WRAP_TIE' : 'WRAP_WIN' });
+            }
+            scorer = input.winner === 'TIE' ? null : play.model[input.winner];
+            events.push({ e: 'WRAP_DONE', winner: input.winner });
+        }
+        else
+            return wrong();
+    }
     else {
-        reason = 'MIC_WORD';
-        const worth = micWorth(play.round);
-        const rng = mulberry32((play.seed ^ Math.imul(play.n, 0x9e3779b1)) >>> 0);
-        const nextRound = () => {
-            play.round += 1;
-            play.grabber = null;
-            play.frozenNow = play.frozenNext;
-            play.frozenNext = [];
+        reason = 'MIC_WORDS';
+        const singer = play.order[play.turn];
+        const team = singer ? seatOf(ctx, singer)?.teamId : undefined;
+        if (!singer || !team)
+            return wrong();
+        const next = (how) => {
+            play.log.push(how);
+            play.turn += 1;
             play.stage = 'READY';
-            if (play.round >= MIC_ROUNDS) {
+            if (play.turn >= play.order.length) {
                 play.done = true;
-                play.raw = micPoints(play.words.A, play.words.B, play.finalWord);
-                events.push({ e: 'MIC_DONE' });
+                play.raw = micPoints(play.words.A, play.words.B);
+                events.push({ e: 'MIC_DONE', a: play.words.A, b: play.words.B, none: play.words.A + play.words.B === 0, level: play.words.A === play.words.B });
             }
-            else {
-                play.word = drawMicWord(micTier(play.round), play.used, rng);
-                play.used.push(play.word);
-                events.push({ e: 'MIC_NEXT', round: play.round });
-            }
-        };
-        const score = (t) => {
-            if (worth === 2)
-                play.finalWord = t;
             else
-                play.words[t] += 1;
-            play.raw[t] += worth;
+                events.push({ e: 'MIC_NEXT', turn: play.turn, playerId: play.order[play.turn] });
         };
         if (input.t === 'MIC_REVEAL') {
             if (play.stage !== 'READY')
                 return wrong();
-            play.stage = 'LIVE';
-            events.push({ e: 'MIC_LIVE' });
-        }
-        else if (input.t === 'MIC_EARLY') {
-            const seat = seatOf(ctx, input.playerId);
-            if (play.stage !== 'READY' || !seat)
-                return wrong();
-            if (!play.frozenNow.includes(seat.id))
-                play.frozenNow.push(seat.id);
-            events.push({ e: 'MIC_EARLY', playerId: seat.id });
-        }
-        else if (input.t === 'MIC_GRAB') {
-            const seat = seatOf(ctx, input.playerId);
-            if (play.stage !== 'LIVE' || !seat)
-                return wrong();
-            if (play.frozenNow.includes(seat.id))
-                return refuse('FROZEN', `${seat.nickname} is frozen this round.`, 'Tap the first contestant who is not frozen.');
-            play.grabber = seat.id;
             play.stage = 'SING';
-            events.push({ e: 'MIC_GRAB', playerId: seat.id });
-        }
-        else if (input.t === 'MIC_SIMUL') {
-            if (play.stage !== 'LIVE' && play.stage !== 'SING')
-                return wrong();
-            play.grabber = null;
-            play.stage = 'READY';
-            play.word = drawMicWord(micTier(play.round), play.used, rng);
-            play.used.push(play.word);
-            events.push({ e: 'MIC_SIMUL' });
-        }
-        else if (input.t === 'MIC_TIMEOUT') {
-            if (play.stage !== 'LIVE')
-                return wrong();
-            events.push({ e: 'MIC_TIMEOUT' });
-            nextRound();
+            events.push({ e: 'MIC_LIVE', playerId: singer, word: play.bank[play.turn] ?? '' });
         }
         else if (input.t === 'MIC_VERDICT') {
-            const seat = play.grabber ? seatOf(ctx, play.grabber) : undefined;
-            if (play.stage !== 'SING' || !seat)
+            if (play.stage !== 'SING')
                 return wrong();
             if (input.v === 'CORRECT') {
-                score(seat.teamId);
-                credits.push({ playerId: seat.id, points: worth, reasonCode: worth === 2 ? 'MIC_FINAL' : 'MIC_WORD' });
-                scorer = seat.id;
-                events.push({ e: 'MIC_CORRECT', playerId: seat.id, teamId: seat.teamId });
-                nextRound();
+                play.words[team] += 1;
+                credits.push({ playerId: singer, points: 1, reasonCode: 'MIC_WORD' });
+                events.push({ e: 'MIC_CORRECT', playerId: singer, teamId: team });
+                next('OWN');
             }
             else {
-                if (!play.frozenNext.includes(seat.id))
-                    play.frozenNext.push(seat.id);
-                play.stage = 'STEAL';
-                events.push({ e: 'MIC_WRONG', playerId: seat.id, teamId: otherTeam(seat.teamId), slow: input.v === 'SLOW' });
+                events.push({ e: 'MIC_WRONG', playerId: singer, slow: input.v === 'SLOW' });
+                // The other team gets one steal, if there is anyone on it to take it.
+                if (teamSeats(ctx, otherTeam(team)).length)
+                    play.stage = 'STEAL';
+                else
+                    next('NONE');
             }
         }
         else if (input.t === 'MIC_STEAL') {
-            const seat = play.grabber ? seatOf(ctx, play.grabber) : undefined;
-            if (play.stage !== 'STEAL' || !seat)
+            if (play.stage !== 'STEAL')
                 return wrong();
-            const thief = otherTeam(seat.teamId);
             if (input.ok) {
-                if (input.playerId !== null) {
-                    const who = seatOf(ctx, input.playerId);
-                    if (!who || who.teamId !== thief)
-                        return refuse('NOT_THEIR_PLAYER', 'The steal belongs to the other team.', 'Tap one of them, or Team steal.');
-                    credits.push({ playerId: who.id, points: worth, reasonCode: 'MIC_STEAL' });
-                    scorer = who.id;
-                }
-                score(thief);
-                events.push({ e: 'MIC_STOLEN', teamId: thief });
+                const thief = input.playerId ? seatOf(ctx, input.playerId) : undefined;
+                if (input.playerId && (!thief || thief.teamId === team))
+                    return refuse('WRONG_TEAM', 'Only the other team can steal.', 'Tap the singer who stole it.');
+                play.words[otherTeam(team)] += 1;
+                if (thief)
+                    credits.push({ playerId: thief.id, points: 1, reasonCode: 'MIC_STEAL' });
+                events.push({ e: 'MIC_STOLEN', playerId: thief?.id ?? null, teamId: otherTeam(team) });
+                next('STEAL');
             }
-            else
+            else {
                 events.push({ e: 'MIC_NO_STEAL' });
-            nextRound();
+                next('NONE');
+            }
         }
         else
             return wrong();
@@ -1431,9 +1653,12 @@ export function stepPlay(before, n, input, ctx) {
     const awards = settle(play, ctx, reason, scorer);
     return { ok: true, play, awards, credits, events };
 }
-/** The sudden-death word: a hard word nobody has seen tonight. */
+/** The sudden-death word: one from the bank that nobody has seen tonight. */
 export function tiebreakWord(seed, used) {
-    return drawMicWord('hard', used, mulberry32(seed >>> 0));
+    const rng = mulberry32(seed >>> 0);
+    const left = MIC_BANK.filter((w) => !used.includes(w));
+    const from = left.length ? left : MIC_RESERVE.filter((w) => !used.includes(w));
+    return from[Math.floor(rng() * from.length)] ?? 'encore';
 }
 /** How the game stands by its normal rules, and what the ledger will end up holding for it. */
 export function playSplit(play, ctx) {

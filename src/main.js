@@ -10,7 +10,7 @@
         BeatRunner. Beats only ever present; every change to the show goes
         through store.dispatch(), where the reducer can refuse it.
      4. Host controls: freeze, replay, skip, undo, mute, host menu
-     5. The six games: view state, the rules demo, flows for a round (title,
+     5. The nine games: view state, the rules demo, flows for a round (title,
         sell offer, rules, play, result), the leaderboard and swap, the
         finale and winner's stage. The rules of each game live in games.ts;
         this file only asks the host, tells the room and paints the table.
@@ -18,7 +18,7 @@
      7. Boot, refresh recovery, wake lock, service worker
    ========================================================================== */
 import { KEYS, MIN_PLAYERS, RULES, TEAMS, TEAM_IDS, GAME_ORDER, activeTeamPlayers, clearAssets, createInitialState, createStore, currentRound, deleteAsset, firstName, freshIds, getAsset, isForeignNewer, listAssetIds, listSnapshots, loadSettings, loadState, playerById, putAsset, randomNonce, randomSeed, readSnapshot, recover, renderPath, saveSettings, scoreboard, selfTest, teamPlayers, timerRemaining, undoLabel, uuid, clampSettings, RENDER_DIRS, RENDER_LABEL, RENDER_STYLES, ROSTER, renderManifest, renderStem, POOL_PER_GAME, otherTeam, playCtx, swappedPlayerIds, winnerStage, } from './state.js';
-import { GAMES, OPENING_ART, QR_SIZE, backdropChain, backdropManifest, findReadyCode, gameAt, qrEncode, readyPayload, runOfShow, toGray, CUP_LETTERS, ITEM_WORDS, MIC_ROUNDS, SANTA_COMMANDS, SANTA_ITEMS, SNIPER_CANES, micWorth, rpsCurrent, rpsRoundName, santaSequence, sniperTally, stepPlay, tdAverage, tdBest, tdCurrent, tdRanking, tiebreakWord, DEMOS, } from './games.js';
+import { GAMES, OPENING_ART, QR_SIZE, backdropChain, backdropManifest, findReadyCode, gameAt, qrEncode, readyPayload, runOfShow, toGray, CUP_LETTERS, GAME_SCENE, HANDS_LEG_MS, HANDS_MAX_COUNT, SANTA_COMMANDS, SNIPER_CANES, TTT_BOARD_MS, TTT_MARK, WRAP_MS, handsLegs, micUsed, pongTally, rpsCurrent, rpsRoundName, santaSequence, sceneNumber, sniperTally, stepPlay, tiebreakWord, tttFlipper, tttWaiting, DEMOS, } from './games.js';
 import { BeatRunner, MUSIC_BASE, MUSIC_CREDIT, MUSIC_FILES, STATUS_LABEL, VOICE_CLIP_BASE, browserClock, createBrowserAudio, line, listWords, numberWords, pointsWords, standingsLines } from './announcer.js';
 function h(tag, props = {}, ...children) {
     const el = document.createElement(tag);
@@ -507,7 +507,7 @@ function paintStage(s, screen) {
     app.classList.toggle('rm', reducedMotion());
     // Kaden's nine tracks follow the nine scenes: 1 opening, 2 to 7 the games, 8 between games, 9 the winner.
     if (view.unlocked)
-        audio.music.playBackdrop(screen === 'ROUND' ? s.session.currentRoundIndex + 2 : screen === 'HUB' || screen === 'INTERLUDE' ? 8 : screen === 'FINALE' ? 9 : 1);
+        audio.music.playBackdrop(screen === 'ROUND' ? sceneNumber(GAME_SCENE[game]) : screen === 'HUB' || screen === 'INTERLUDE' ? 8 : screen === 'FINALE' ? 9 : 1);
 }
 function paintHud() {
     const muted = settings.muted;
@@ -554,7 +554,7 @@ function paintSetup(s) {
     const pending = s.setup.pending;
     scr.dataset['step'] = view.setupStep === 'result' || view.setupStep === 'scan' ? (view.setupStep === 'scan' ? 'scan' : 'result') : 'entry';
     $('entryLabel').textContent = view.setupStep === 'nick' ? 'Your nickname' : 'Enter your name';
-    $('nameInput').placeholder = view.setupStep === 'nick' ? 'Nickname' : 'Full name';
+    $('nameInput').placeholder = view.setupStep === 'nick' ? 'Nickname' : 'Name';
     $('scanBtn').textContent = view.setupStep === 'nick' ? 'Join' : 'Scan';
     const result = $('entryResult');
     result.hidden = !(pending && (view.setupStep === 'result' || view.setupStep === 'scan'));
@@ -683,7 +683,9 @@ function paintHub(s) {
         $('nextTitle').textContent = g.title;
         $('nextScoring').textContent = `${g.scoring}`;
         $('nextSupplies').replaceChildren(...g.supplies.map((x) => h('li', { text: x })));
-        $('runOfShow').replaceChildren(...runOfShow().map((r, i) => h('li', { class: i < s.session.currentRoundIndex ? 'is-done' : i === s.session.currentRoundIndex ? 'is-now' : '', 'aria-label': `Game ${r.game.number}: ${r.game.title}${r.sellBefore ? ', sell offer before it' : ''}${r.swapAfter ? ', team swap after it' : ''}` }, r.sellBefore ? h('i', { class: 'sell', text: 'Sell' }) : h('i', { style: 'visibility:hidden', text: '.' }), h('b', { text: String(r.game.number) }), r.swapAfter ? h('i', { class: 'swap', text: 'Swap' }) : null)));
+        $('runOfShow').replaceChildren(...runOfShow().map((r, i) => h('li', { class: i < s.session.currentRoundIndex ? 'is-done' : i === s.session.currentRoundIndex ? 'is-now' : '', 'aria-label': `Game ${r.game.number}: ${r.game.title}${r.sellBefore ? ', sell offer before it' : ''}${r.swapAfter ? ', team swap after it' : ''}` }, 
+        // Every game in one row: a gift above a game means a sell offer before it, the arrows below mean a swap after it.
+        r.sellBefore ? h('i', { class: 'sell' }, icon('i-gift')) : h('i', { class: 'none' }), h('b', { text: String(r.game.number) }), r.swapAfter ? h('i', { class: 'swap' }, icon('i-swap')) : null)));
     }
     for (const t of TEAM_IDS) {
         const list = teamPlayers(s, t);
@@ -787,12 +789,15 @@ function roundDock(s) {
     if (p.done)
         return view.busy ? withPills(null) : withPills({ label: 'Show the result', run: () => void flowResult([]) });
     if (gv.pick)
-        return withPills(null, gv.pick.left ?? [], gv.pick.right ?? []);
+        return withPills(gv.pick.primary ?? null, gv.pick.left ?? [], gv.pick.right ?? []);
     switch (p.kind) {
         case 'SANTA':
-            if (gv.santa.phase === 'idle')
-                return view.busy ? withPills(null) : withPills({ label: 'Run the commands', run: santaRun });
-            return gv.santa.phase === 'run' ? withPills(null, [{ label: 'False start', kind: 'cream', run: () => santaFlag('EARLY') }]) : withPills(null);
+            // The commands roll by themselves; the host only taps who is out. Hold stops them, Run starts them again.
+            if (gv.santa.phase === 'run')
+                return withPills(null, [{ label: 'Hold commands', kind: 'cream', run: santaHold }]);
+            if (view.busy)
+                return withPills(null);
+            return p.alive.length < 2 ? withPills({ label: 'Continue', run: santaWalkover }) : withPills({ label: 'Run the commands', run: santaRun });
         case 'RPS': {
             const m = rpsCurrent(p)?.match;
             return m ? withPills({ label: 'Tie', kind: 'cream', run: () => rpsThrow('tie') }, [{ label: nick(m.a), kind: teamOfPlayer(m.a) === 'A' ? 'red' : 'green', run: () => rpsThrow('a') }], [{ label: nick(m.b), kind: teamOfPlayer(m.b) === 'A' ? 'red' : 'green', run: () => rpsThrow('b') }]) : withPills(null);
@@ -808,17 +813,39 @@ function roundDock(s) {
             return withPills(null);
         case 'SNIPER':
             return withPills({ label: 'Hit', icon: 'i-check', run: () => sniperThrow('HIT') }, [{ label: 'Miss', kind: 'cream', run: () => sniperThrow('MISS') }], [{ label: 'Fault', kind: 'cream', run: () => sniperThrow('FAULT') }]);
-        case 'TD':
-            if (tdCurrent(p))
-                return withPills({ label: gv.far ? 'Yes, lock it' : 'Lock it in', icon: 'i-lock', run: () => tdSubmit(document.getElementById('tdInput')?.value ?? '') }, [{ label: 'No count', kind: 'cream', run: () => tdSubmit(null) }], [{ label: 'Hold 3', kind: 'cream', run: tdHold }]);
-            return view.busy === 'g5.allin' ? withPills(null) : withPills({ label: p.revealed === 0 ? 'Reveal the shortest' : 'Reveal the next', run: tdReveal });
+        case 'TTT':
+            // The board is real and in the room. The host moves the relay on, and says who won the board.
+            if (p.stage === 'READY')
+                return view.busy ? withPills(null) : withPills({ label: 'Start the board', run: tttStart });
+            if (p.stage === 'BOARD_END')
+                return view.busy ? withPills(null) : withPills({ label: 'New board', icon: 'i-replay', run: tttNext });
+            return withPills({ label: 'Next flipper', run: tttTurn }, [{ label: `${TEAMS.A.short} board`, kind: 'red', run: () => tttBoard('A') }], [{ label: 'Draw', kind: 'cream', run: () => tttBoard('DRAW') }, { label: `${TEAMS.B.short} board`, kind: 'green', run: () => tttBoard('B') }]);
+        case 'PONG':
+            return withPills(null, [{ label: 'Off: 0', kind: 'cream', run: () => pongRoll(0) }, { label: '1 point', kind: 'cream', run: () => pongRoll(1) }], [{ label: '2 points', kind: 'cream', run: () => pongRoll(2) }, { label: '3 points', run: () => pongRoll(3) }]);
+        case 'HANDS':
+            if (p.done)
+                return withPills(null);
+            if (p.stage === 'READY')
+                return view.busy === 'g7.leg' ? withPills(null) : withPills({ label: 'Start 15 seconds', run: handsGo });
+            if (p.stage === 'RUN')
+                return gameClock(s) ? withPills(null, [{ label: 'Time now', kind: 'cream', run: () => handsTime(false) }]) : withPills({ label: 'Restart 15 seconds', run: handsRestart }, [{ label: 'Leg over', kind: 'cream', run: () => handsTime(false) }]);
+            return withPills({ label: 'Lock the count', icon: 'i-lock', run: handsCount });
+        case 'WRAP':
+            // PICK is a tap on a contestant: it lives in gv.pick. If that question was lost (an Undo, a Replay), bring it back.
+            if (p.stage === 'PICK')
+                return view.busy ? withPills(null) : withPills({ label: 'Choose the gifts', run: wrapPrompt });
+            if (p.stage === 'RUN')
+                return gameClock(s) ? withPills(null, [{ label: 'Stop: judge now', kind: 'cream', run: () => wrapTime(false) }]) : withPills({ label: 'Restart 2:00', run: wrapRestart }, [{ label: 'Judge now', kind: 'cream', run: () => wrapTime(false) }]);
+            if (view.busy === 'g8.time')
+                return withPills(null);
+            return withPills({ label: round.sale ? 'Tie' : 'Tie: 5 each', kind: 'cream', run: () => wrapVerdict('TIE') }, [{ label: round.sale ? `${TEAMS.A.short} wins` : `${TEAMS.A.short} wins 7-3`, kind: 'red', run: () => wrapVerdict('A') }], [{ label: round.sale ? `${TEAMS.B.short} wins` : `${TEAMS.B.short} wins 7-3`, kind: 'green', run: () => wrapVerdict('B') }]);
         case 'MIC':
             if (p.stage === 'READY')
-                return withPills({ label: 'Show the word', run: micReveal }, [{ label: 'Jumped early', kind: 'cream', run: micEarly }]);
+                return view.busy ? withPills(null) : withPills({ label: 'Show the word', run: micReveal });
             if (p.stage === 'SING')
-                return withPills({ label: 'Correct', icon: 'i-check', run: () => micVerdict('CORRECT') }, [{ label: 'Wrong', kind: 'cream', run: () => micVerdict('WRONG') }], [{ label: 'Too slow', kind: 'cream', run: () => micVerdict('SLOW') }]);
-            // Word up or steal pending, but the question is not on screen (an Undo, a Replay): bring it back.
-            return view.busy ? withPills(null) : withPills({ label: p.stage === 'STEAL' ? 'Rule the steal' : 'Who grabbed it?', run: micPrompt });
+                return withPills({ label: 'Correct', icon: 'i-check', run: () => micVerdict('CORRECT') }, [{ label: 'Wrong: steal', kind: 'cream', run: () => micVerdict('WRONG') }], [{ label: 'Too slow: steal', kind: 'cream', run: () => micVerdict('SLOW') }]);
+            // Steal pending, but the question is not on screen (an Undo, a Replay): bring it back.
+            return view.busy ? withPills(null) : withPills({ label: 'Rule the steal', run: micPrompt });
     }
 }
 function boardDock(s) {
@@ -898,6 +925,8 @@ function paintDock(s, screen) {
     $('dockLeft').classList.toggle('has-pill', dockNow.left.includes('pillA'));
     $('dockRight').classList.toggle('has-pill', dockNow.right.includes('pillB'));
     $('dockLeft').parentElement.classList.toggle('is-busy', dockNow.left.length > 1 || dockNow.right.length > 1);
+    // A main button with three rulings beside it (Tic Tac Toe: Santa board, Draw, Grinch board) has to fit a small phone too.
+    $('dockLeft').parentElement.classList.toggle('is-crowded', dockNow.primary !== null && dockNow.left.length + dockNow.right.length >= 5);
 }
 function paintRail(s) {
     const label = undoLabel(s);
@@ -925,6 +954,7 @@ function paintPause(s) {
     $('pauseStamp').textContent = stamp;
     $('pauseText').textContent = text;
     $('resumeBtn').textContent = go;
+    $('endGameBtn').hidden = !canEndNight(s) || s.pause.reason === 'TAB_CONFLICT';
     if (was)
         $('resumeBtn').focus({ preventScroll: true });
 }
@@ -979,8 +1009,12 @@ async function play(seq) {
         runner.resume();
     const outcome = await runner.run(seq, at);
     if (outcome === 'cancelled') {
-        if (view.busy === seq.id)
+        // Whatever cut the narration short (Hold in Santa Says, a ruling tapped over a line), the dock is repainted
+        // once the step is no longer busy, so the way forward it was hiding comes back.
+        if (view.busy === seq.id) {
             view.busy = null;
+            paint();
+        }
         return false;
     }
     view.busy = null;
@@ -1384,8 +1418,8 @@ async function flowCeremony(rerolled) {
                     none(); } },
             ...order.map((p, i) => ({ line: named(p.teamId === 'A' ? 'INTRO-08' : 'INTRO-09', 'nickname', p.nickname, p.rosterId), sfx: 'flip', holdMs: 450, enter: ({ instant }) => revealOne(i, instant) })),
             { line: line('INTRO-10'), sfx: 'success', holdMs: 250, enter: all },
-            { line: line('APP-DRAFT-ROSTER-A', { names: names('A') }) },
-            { line: line('APP-DRAFT-ROSTER-B', { names: names('B') }) },
+            { line: line('APP-DRAFT-ROSTER-01', { names: names('A') }) },
+            { line: line('APP-DRAFT-ROSTER-02', { names: names('B') }) },
             { line: line('APP-DRAFT-REVIEW-01') },
         ],
     });
@@ -1613,7 +1647,7 @@ function pauseShow(reason) {
     // Order matters: voice and clocks first, so everything has stopped well inside 100 ms of the tap.
     runner.pause();
     director.cancelAll('freeze');
-    // A table clock (the Mic's ten and five seconds, the Touchdowns hold) stops with everything else and keeps its time.
+    // A table clock (the Mic's five seconds) stops with everything else and keeps its time.
     if (gv.ring && gv.ring.frozen == null)
         gv.ring = { ...gv.ring, frozen: Math.max(0, gv.ring.until - Date.now()) };
     store.dispatch({ type: 'PAUSE', reason });
@@ -1718,6 +1752,17 @@ function undo() {
         return;
     const s = state();
     director.playSfx('whoosh');
+    if (before.phase === 'FINALE' && s.phase !== 'FINALE') {
+        // The night had been ended early and the host took it back: every screen is rebuilt from the saved show.
+        gv.finale = 'open';
+        gv.photo = false;
+        app.dataset['photo'] = 'off';
+        view.lastSeq = null;
+        syncGame();
+        syncTracker();
+        paint();
+        return resumeFlow(true);
+    }
     if (r.scoreEvent && s.phase !== 'ROUND_PLAY') {
         const sb = scoreboard(s);
         void play({ id: 'undo.score', settle: syncTracker, beats: [{ line: line('SYS-09'), holdMs: 300 }, ...standingsLines(sb.A, sb.B).map((l, i) => ({ line: l, enter: i === 0 ? syncTracker : undefined }))] });
@@ -1879,7 +1924,7 @@ function paintMenu() {
     if (view.menuTab === 'show') {
         const snaps = storage ? listSnapshots(storage) : [];
         const results = h('div', {});
-        out.push(tile('Stage', row(toggle('Reduce motion', view.reduceMotion, () => setSettings({ reduceMotion: !view.reduceMotion })), toggle('Dim stage', settings.dimStage, () => setSettings({ dimStage: !settings.dimStage })))), tile('Check this phone', row(mini('Run the self-test', () => { const rows = selfTest(); results.replaceChildren(h('p', { text: `${rows.filter((r) => r.pass).length} of ${rows.length} checks pass on this device.` }), ...rows.map((r) => h('div', { class: 'testrow' }, h('b', { class: r.pass ? '' : 'bad', text: r.pass ? 'pass' : 'fail' }), h('span', { text: r.pass ? r.name : `${r.name}: ${r.detail}` })))); menuTouched(); }, 'gold')), results), tile('Offline copy', h('p', { text: offline ? (offline.done < offline.total ? `Saving files for offline use: ${offline.done} of ${offline.total} checked, ${offline.stored} saved.` : `${offline.stored} of ${offline.total} files saved on this phone. The rest are placeholders that have not been delivered yet.`) : 'Not available here. It needs the https address and normal (not private) browsing.' })), tile('Save file', h('p', { text: `Saved to this phone after every action. Revision ${s.session.revision}.` }), row(mini('Copy the save', () => void copyText(JSON.stringify(s)), 'cream'), ...snaps.slice(-3).reverse().map((snap) => { const b = h('button', { class: 'btn btn--cream btn--small btn--hold', type: 'button' }, `Hold: restore “${snap.label}”`); bindHold(b, 1200, () => restoreSnapshot(snap.id)); return b; }))), tile('Start over', h('p', { text: 'Clears contestants, teams, scores and pictures on this phone.' }), row(mini('Start over…', () => confirmStartOver(), 'red'))));
+        out.push(tile('Stage', row(toggle('Reduce motion', view.reduceMotion, () => setSettings({ reduceMotion: !view.reduceMotion })), toggle('Dim stage', settings.dimStage, () => setSettings({ dimStage: !settings.dimStage })))), tile('Check this phone', row(mini('Run the self-test', () => { const rows = selfTest(); results.replaceChildren(h('p', { text: `${rows.filter((r) => r.pass).length} of ${rows.length} checks pass on this device.` }), ...rows.map((r) => h('div', { class: 'testrow' }, h('b', { class: r.pass ? '' : 'bad', text: r.pass ? 'pass' : 'fail' }), h('span', { text: r.pass ? r.name : `${r.name}: ${r.detail}` })))); menuTouched(); }, 'gold')), results), tile('Offline copy', h('p', { text: offline ? (offline.done < offline.total ? `Saving files for offline use: ${offline.done} of ${offline.total} checked, ${offline.stored} saved.` : `${offline.stored} of ${offline.total} files saved on this phone. The rest are placeholders that have not been delivered yet.`) : 'Not available here. It needs the https address and normal (not private) browsing.' })), tile('Save file', h('p', { text: `Saved to this phone after every action. Revision ${s.session.revision}.` }), row(mini('Copy the save', () => void copyText(JSON.stringify(s)), 'cream'), ...snaps.slice(-3).reverse().map((snap) => { const b = h('button', { class: 'btn btn--cream btn--small btn--hold', type: 'button' }, `Hold: restore “${snap.label}”`); bindHold(b, 1200, () => restoreSnapshot(snap.id)); return b; }))), ...(canEndNight(s) ? [tile('End the game', h('p', { text: 'Ends the night on the score as it stands and crowns the winners. Games not played yet score nothing.' }), row(mini('End game…', () => confirmEndNight(), 'red')))] : []), tile('Start over', h('p', { text: 'Clears contestants, teams, scores and pictures on this phone.' }), row(mini('Start over…', () => confirmStartOver(), 'red'))));
     }
     body.replaceChildren(...out);
 }
@@ -1936,6 +1981,45 @@ function ask(title, text, yes, no, onYes, onNo) {
     };
     $('confirm').hidden = false;
 }
+/** The host can end the night any time between the team lock and the finale. */
+const canEndNight = (s) => s.phase === 'HUB' || s.phase === 'ROUND_INTRO' || s.phase === 'ROUND_PLAY' || s.phase === 'ROUND_RESULT' || s.phase === 'INTERLUDE';
+function confirmEndNight() {
+    const s = state();
+    if (!canEndNight(s))
+        return;
+    const sb = scoreboard(s);
+    const round = currentRound(s);
+    const finished = s.rounds.filter((r) => r.status === 'COMPLETE').length + (round?.status === 'ACTIVE' && round.play?.done ? 1 : 0);
+    const live = round?.status === 'ACTIVE' && !round.play?.done ? ` ${GAMES[round.gameType].title} stops where it is and scores nothing more.` : '';
+    closeMenu();
+    ask('End the game now?', `The night ends on the score as it stands: ${TEAMS.A.name} ${sb.A}, ${TEAMS.B.name} ${sb.B}, after ${finished} of ${GAME_ORDER.length} games.${live} The winners are crowned next. Undo brings the night back.`, 'Hold to end the game', 'Keep playing', endNight);
+}
+function endNight() {
+    if (!canEndNight(state()))
+        return;
+    runner.cancel();
+    clearTimeout(idleTimer);
+    if (state().pause) {
+        store.dispatch({ type: 'RESUME' });
+        freezeMotion(false);
+    }
+    // A game whose result is already in counts in full: it is closed properly before the night is.
+    const round = currentRound(state());
+    if (round?.status === 'ACTIVE' && round.play?.done && (state().phase === 'ROUND_PLAY' || state().phase === 'ROUND_RESULT')) {
+        if (state().phase === 'ROUND_PLAY')
+            dispatch({ type: 'ROUND_PHASE', to: 'ROUND_RESULT' });
+        const row = scoreboard(state()).rounds[round.index];
+        dispatch({ type: 'ROUND_COMPLETE', summary: `${GAMES[round.gameType].title}: ${TEAMS.A.short} ${row.A}, ${TEAMS.B.short} ${row.B}` });
+    }
+    if (state().phase !== 'FINALE' && !dispatch({ type: 'NIGHT_END' }).ok)
+        return;
+    window.clearInterval(gv.demoLoop);
+    gv.pick = null;
+    gv.ring = null;
+    view.lastSeq = null;
+    syncTracker();
+    void flowFinale();
+}
 function confirmStartOver() {
     const s = state();
     const sb = scoreboard(s);
@@ -1972,7 +2056,8 @@ const gv = {
     demoLoop: 0,
     /** When set, the table gives way to the two team plaques and the host taps a contestant. */
     pick: null,
-    santa: { phase: 'idle', cmd: null },
+    /** Santa Says: whether the commands are rolling, the one on screen, and how many bursts this stretch has run. */
+    santa: { phase: 'idle', cmd: null, burst: 0 },
     /** Match the Cup: boxes face up at this moment. Only ever the two just chosen. */
     cupOpen: [],
     /** Boxes whose lid has already been seen coming off, so a repaint does not lift it a second time. */
@@ -1980,13 +2065,10 @@ const gv = {
     /** A countdown ring on the table: when it ends, how long it is, and what it is for. */
     ring: null,
     ringSaid: '',
-    /** Touchdowns: the last distance was far past the best and needs a second tap. */
-    far: false,
-    tdSaid: false,
-    /** Touchdowns: the three-second hold clock was started for this attempt. */
-    held: false,
     /** Grab the Mic: the word is face up. */
     wordUp: false,
+    /** Cup Hands: what the host has typed for each bowl, kept across repaints. */
+    bowls: { A: '', B: '' },
     photo: false,
     /** The scene last painted on the game stage, so an entrance plays once. */
     scene: '',
@@ -1997,7 +2079,7 @@ const gv = {
 };
 function resetGv(step) {
     window.clearInterval(gv.demoLoop);
-    Object.assign(gv, { step, demo: 0, demoLoop: 0, pick: null, santa: { phase: 'idle', cmd: null }, cupOpen: [], cupSeen: [], ring: null, ringSaid: '', far: false, tdSaid: false, held: false, wordUp: false });
+    Object.assign(gv, { step, demo: 0, demoLoop: 0, pick: null, santa: { phase: 'idle', cmd: null, burst: 0 }, cupOpen: [], cupSeen: [], ring: null, ringSaid: '', wordUp: false, bowls: { A: '', B: '' } });
 }
 /** After a reload: put the game view where the saved show says it stands, so what waits behind "Recovered" is the real table. */
 function syncGame() {
@@ -2028,7 +2110,7 @@ const startRing = (ms, label) => {
     gv.ringSaid = '';
 };
 /* ---- the rules demo: one small stage, posed frame by frame by the same beat list that speaks ---- */
-const DEMO_ICON = { cup: 'i-cup', cane: 'i-cane', ornament: 'i-ornament', bucket: 'i-bucket', mic: 'i-mic', fist: 'i-fist', antlers: 'i-antlers', elf: 'i-elf', point: 'i-point', ok: 'i-check', no: 'i-cross' };
+const DEMO_ICON = { gift: 'i-gift', cup: 'i-cup', cane: 'i-cane', ornament: 'i-ornament', bucket: 'i-bucket', mic: 'i-mic', fist: 'i-fist', antlers: 'i-antlers', elf: 'i-elf', point: 'i-point', ok: 'i-check', no: 'i-cross' };
 function buildDemo(type) {
     const stage = h('div', { class: 'demo', id: 'demo', 'data-game': type, 'aria-hidden': 'true' }, h('i', { class: 'demo__floor' }));
     for (const [id, kind] of Object.entries(DEMOS[type].els)) {
@@ -2039,6 +2121,8 @@ function buildDemo(type) {
             el.append(icon(DEMO_ICON[kind]));
         else if (kind === 'box')
             el.append(h('span', { class: 'd__text' }), h('span', { class: 'd__in' }));
+        else if (kind === 'grid')
+            el.append(...Array.from({ length: 9 }, () => h('span', { class: 'd__cell' })));
         else
             el.append(h('span', { class: 'd__text' }));
         stage.append(el);
@@ -2073,6 +2157,14 @@ function setDemo(index) {
                 el.querySelector('.d__text')?.replaceChildren(mod.slice(2).replace(/_/g, ' '));
             else if (mod.startsWith('i:'))
                 el.querySelector('.d__in')?.replaceChildren(icon(`i-${mod.slice(2)}`));
+            else if (mod.startsWith('b:'))
+                // Nine squares, row by row: x or o is a mark, a capital is a mark on the winning line, - is empty.
+                el.querySelectorAll('.d__cell').forEach((cell, i) => {
+                    const ch = mod[2 + i] ?? '-';
+                    const low = ch.toLowerCase();
+                    cell.textContent = low === 'x' ? 'X' : low === 'o' ? 'O' : '';
+                    cell.className = `d__cell${low === 'x' ? ' is-x' : low === 'o' ? ' is-o' : ''}${ch !== low ? ' is-line' : ''}`;
+                });
             else
                 el.classList.add(`is-${mod}`);
         }
@@ -2259,7 +2351,8 @@ function finishRound() {
         return void flowFinale();
     void flowBoard();
 }
-/* ---- the six games: what the host taps, what the announcer says ---- */
+/* ---- the nine games: what the host taps, what the announcer says. Games 5 to 8 are played for real in the room: the app
+   names whose turn it is, keeps the clock, and takes the score or the winner from the host. ---- */
 const tell = (id, beats, then, settle) => {
     void play({ id, beats, ...(settle ? { settle } : {}) }).then((ok) => {
         if (ok)
@@ -2268,8 +2361,29 @@ const tell = (id, beats, then, settle) => {
     // Replay after a move repeats the words only: it never opens a box again, runs a second scoring chance or pays twice.
     view.lastSeq = { id: `${id}.again`, beats: beats.filter((b) => b.line).map((b) => ({ line: b.line })) };
 };
-const inchesWords = (tenths) => `${numberWords(Math.floor(tenths / 10))}${tenths % 10 ? ` point ${numberWords(tenths % 10)}` : ''}`;
+/** A number kept to one decimal, in words: 18 is "one point eight". Used for a team's average roll. */
+const tenthsWords = (tenths) => `${numberWords(Math.floor(tenths / 10))}${tenths % 10 ? ` point ${numberWords(tenths % 10)}` : ''}`;
 const isSold = () => Boolean(roundNow()?.sale);
+/**
+ * The clock of the game on the table: four minutes a board in Team Tic Tac Toe, fifteen seconds a leg in Cup Hands,
+ * two minutes in Wrap a Teammate. It is one of the saved timers, so Freeze stops it, Resume starts it where it
+ * stopped, and a refresh brings it back paused.
+ */
+const gameClockId = (round) => `game:${round.id}`;
+const gameClock = (s) => {
+    const round = currentRound(s);
+    const p = round?.play;
+    if (!round || s.phase !== 'ROUND_PLAY' || !p || p.done || !(((p.kind === 'HANDS' || p.kind === 'WRAP') && p.stage === 'RUN') || (p.kind === 'TTT' && p.stage === 'FLIP')))
+        return undefined;
+    return s.timers[gameClockId(round)];
+};
+function startGameClock(ms) {
+    const id = gameClockId(roundNow());
+    dispatch({ type: 'TIMER_CLEAR', id });
+    dispatch({ type: 'TIMER_START', id, durationMs: ms / view.speed });
+    gv.ringSaid = '';
+}
+const clearGameClock = () => void dispatch({ type: 'TIMER_CLEAR', id: gameClockId(roundNow()) });
 /** Put the game on the table as saved state says it stands. Used at Begin, after Undo, and after a refresh. */
 function openGame(resumed) {
     const p = playNow();
@@ -2283,115 +2397,120 @@ function openGame(resumed) {
         return void flowResult([]);
     switch (p.kind) {
         case 'SANTA':
-            gv.santa = { phase: 'idle', cmd: null };
-            paint();
-            // After a refresh nothing runs by itself: the host starts the commands again.
-            if (resumed || p.grab > 0 || p.attempt > 0)
-                return director.showCaption(line('APP-SANTA-NEXT-01', { grab_words: numberWords(p.grab + 1) }));
-            return tell('g1.count', [{ line: line('GAME1-COUNT-01'), sfx: 'begin' }], santaRun);
+            // After a refresh or an Undo nothing runs by itself: the host starts the commands again.
+            return santaPrompt(!resumed);
         case 'RPS':
             return rpsOpen(resumed);
         case 'CUP':
             return cupPrompt();
         case 'SNIPER':
             return sniperPrompt();
-        case 'TD':
-            return tdPrompt();
+        case 'TTT':
+            return tttPrompt(resumed);
+        case 'PONG':
+            return pongPrompt();
+        case 'HANDS':
+            return handsPrompt();
+        case 'WRAP':
+            return wrapPrompt();
         case 'MIC':
             return micPrompt();
     }
 }
-/* Game 1: Santa Says */
+/* Game 1: Santa Says. Team Santa's heat, Team Grinch's heat, then the two heat winners in a final. */
 function santaLine(c) {
-    if (c.kind === 'GRAB')
-        return line(c.item === 'CANE' ? 'GAME1-LIVE-06' : c.item === 'CUP' ? 'GAME1-LIVE-07' : 'GAME1-LIVE-08');
-    if (c.kind === 'TRAP_GRAB')
-        return c.item === 'CUP' ? line('GAME1-LIVE-05') : line('APP-SANTA-FAKE-01', { item: ITEM_WORDS[c.item] });
     const text = SANTA_COMMANDS[c.command];
     if (!c.says)
         return line('APP-SANTA-TRAP-01', { command: text[0].toUpperCase() + text.slice(1) });
     const scripted = { 0: 'GAME1-LIVE-01', 2: 'GAME1-LIVE-02', 4: 'GAME1-LIVE-03', 7: 'GAME1-LIVE-04' };
     return scripted[c.command] ? line(scripted[c.command]) : line('APP-SANTA-SAYS-01', { command: text });
 }
-/** One run of commands up to the scoring grab. Each command appears on screen the moment its line starts. */
-function santaRun() {
-    const p = playNow();
-    if (p?.kind !== 'SANTA' || p.done)
-        return;
-    const seq = santaSequence(p.seed, p.grab, p.attempt, p.items[p.grab]);
-    gv.santa = { phase: 'run', cmd: null };
-    gv.pick = null;
-    paint();
-    const beats = [{ line: line('APP-SANTA-NEXT-01', { grab_words: numberWords(p.grab + 1) }), holdMs: 500 }];
-    for (const c of seq) {
-        if (c.gapMs)
-            beats.push({ waitMs: c.gapMs });
-        beats.push({ line: santaLine(c), sfx: c.kind === 'GRAB' ? 'pop' : undefined, enter: () => { gv.santa.cmd = c; paint(); } });
-    }
-    tell(`g1.run.${p.grab}.${p.attempt}`, beats, santaAsk, () => { gv.santa.cmd = seq[seq.length - 1]; });
-}
-function santaAsk() {
+/** Set the stage on the table and say what it is. Nothing rolls until the host starts the commands. */
+function santaPrompt(announce) {
     const p = playNow();
     if (p?.kind !== 'SANTA')
         return;
-    gv.santa.phase = 'grab';
-    gv.pick = { team: null, off: p.benchedNow, stamp: 'Sits out', onPick: santaWin, left: [{ label: 'Wrong item', kind: 'cream', run: () => santaFlag('WRONG') }], right: [{ label: 'Too close', kind: 'cream', run: santaReplay }] };
-    paint();
-    say(line('APP-SANTA-WHO-01'));
-}
-function santaWin(id) {
-    const ev = gameStep({ t: 'SANTA_WIN', playerId: id }, `${nick(id)}'s grab`);
-    if (!ev)
-        return;
+    gv.santa = { phase: 'idle', cmd: null, burst: 0 };
     gv.pick = null;
-    gv.santa = { phase: 'idle', cmd: null };
     paint();
-    const done = playNow().done;
-    tell('g1.win', [{ line: who('GAME1-RESULT-01', id, { team: teamWord(teamOfPlayer(id)) }), sfx: 'success', holdMs: 400, enter: pay }], () => (done ? void flowResult([line('GAME1-END-01')]) : tell('g1.reset', [{ line: line('GAME1-RESULT-05') }], santaRun)), syncTracker);
+    if (!announce)
+        return director.showCaption(line('APP-SANTA-PAUSE-01'));
+    if (p.stage === 'FINAL') {
+        if (p.alive.length < 2)
+            return;
+        return tell('g1.final', [{ line: line('GAME1-FINAL-01', { player_a: nick(p.alive[0]), player_b: nick(p.alive[1]) }), sfx: 'chime', holdMs: 300 }, { line: line('APP-SANTA-HOST-01') }]);
+    }
+    const t = p.stage === 'HEAT_A' ? 'A' : 'B';
+    // A heat of one has nobody to knock out. The host waves it through with Continue.
+    if (p.alive.length < 2)
+        return p.alive[0] ? tell('g1.walk', [{ line: who('GAME1-HEAT-02', p.alive[0], { team: teamWord(t) }), sfx: 'chime' }]) : undefined;
+    tell(`g1.heat.${p.stage}`, [{ line: line('GAME1-HEAT-01', { team: teamWord(t) }), sfx: 'chime', holdMs: 300 }, { line: line('APP-SANTA-HOST-01') }]);
 }
-function santaReplay() {
-    if (!gameStep({ t: 'SANTA_REPLAY' }, 'the replay'))
+/**
+ * One burst of commands, then the next, and the next: they only stop when the host taps someone out or holds them.
+ * Each command appears on screen the moment its line starts.
+ */
+function santaRun() {
+    const p = playNow();
+    if (p?.kind !== 'SANTA' || p.done || p.alive.length < 2 || state().pause)
         return;
+    const burst = gv.santa.burst;
+    const seq = santaSequence(p.seed, p.stage, p.out.length, burst);
+    gv.santa = { phase: 'run', cmd: null, burst };
     gv.pick = null;
-    gv.santa = { phase: 'idle', cmd: null };
     paint();
-    tell('g1.replay', [{ line: line('GAME1-RESULT-04'), sfx: 'buzzer' }], santaRun);
+    const beats = burst === 0 && p.out.length === 0 ? [{ line: line('GAME1-COUNT-01'), sfx: 'begin', holdMs: 300 }] : [];
+    for (const c of seq) {
+        if (c.gapMs)
+            beats.push({ waitMs: c.gapMs });
+        beats.push({ line: santaLine(c), enter: () => { gv.santa.cmd = c; paint(); } });
+    }
+    tell(`g1.run.${p.stage}.${p.out.length}.${burst}`, beats, () => {
+        if (gv.santa.phase !== 'run')
+            return;
+        gv.santa.burst = burst + 1;
+        santaRun();
+    });
 }
-/** A false start during the commands (sits out this grab) or a wrong item at the grab (sits out the next). */
-function santaFlag(kind) {
-    const running = runner.active;
-    if (running)
-        runner.pause();
-    const back = () => {
-        gv.pick = null;
-        if (running)
-            return runner.resume();
-        if (kind === 'WRONG')
-            santaAsk();
-        else
-            paint();
-    };
-    gv.pick = {
-        team: null,
-        off: [],
-        stamp: '',
-        right: [{ label: 'Never mind', kind: 'cream', run: () => { back(); paint(); } }],
-        onPick: (id) => {
-            const ev = gameStep({ t: kind === 'EARLY' ? 'SANTA_EARLY' : 'SANTA_WRONG', playerId: id }, `${nick(id)}'s penalty`);
-            gv.pick = null;
-            paint();
-            if (!ev)
-                return back();
-            director.playSfx('buzzer');
-            void director.speak(who(kind === 'EARLY' ? 'GAME1-RESULT-02' : 'GAME1-RESULT-03', id), { instruction: false }).then(() => {
-                if (happened(ev, 'SANTA_AMNESTY'))
-                    say(line('APP-SANTA-MERCY-01'));
-                back();
-            });
-        },
-    };
+function santaHold() {
+    runner.cancel();
+    view.busy = null;
+    gv.santa = { phase: 'idle', cmd: null, burst: gv.santa.burst };
     paint();
-    say(line('APP-SANTA-FLAG-01'));
+    director.showCaption(line('APP-SANTA-PAUSE-01'));
+}
+/** The host tapped someone out. The commands stop for the announcement and then carry on by themselves. */
+function santaOut(id) {
+    const ev = gameStep({ t: 'SANTA_OUT', playerId: id }, `${nick(id)} going out`, true);
+    if (ev)
+        santaAfter(ev);
+}
+function santaWalkover() {
+    const ev = gameStep({ t: 'SANTA_WALKOVER' }, 'the walkover', true);
+    if (ev)
+        santaAfter(ev);
+}
+function santaAfter(ev) {
+    gv.santa = { phase: 'idle', cmd: null, burst: 0 };
+    paint();
+    const beats = [];
+    let moved = false;
+    for (const e of ev) {
+        const id = e['playerId'];
+        if (e.e === 'SANTA_OUT' && Number(e['left']) >= 2)
+            beats.push({ line: who('GAME1-OUT-01', id, { count_words: numberWords(Number(e['left'])) }), sfx: 'buzzer' });
+        if (e.e === 'SANTA_HEAT_WON' && id) {
+            moved = true;
+            // A walkover into the next heat was already announced when that heat came up; after a knockout it is news.
+            beats.push({ line: who(e['walkover'] ? 'GAME1-HEAT-02' : 'GAME1-HEAT-03', id, { team: teamWord(e['teamId']) }), sfx: 'success', holdMs: 300 });
+        }
+        if (e.e === 'SANTA_DONE') {
+            if (id)
+                beats.push({ line: who('GAME1-FINAL-02', id, { team: teamWord(e['teamId']) }), sfx: 'success', holdMs: 400, enter: pay });
+            return tell('g1.last', beats, () => void flowResult([line('GAME1-END-01')]), syncTracker);
+        }
+    }
+    tell('g1.out', beats, moved ? () => santaPrompt(true) : santaRun);
 }
 /* Game 2: Christmas Rock Paper Scissors */
 function rpsOpen(resumed) {
@@ -2514,7 +2633,7 @@ function cupCredit(id) {
     paint();
     const done = happened(ev, 'CUP_DONE');
     if (done)
-        return void flowResult([line('GAME3-END-01'), ...(isSold() ? [] : [line('GAME3-END-02', { team: teamWord(done['bonus']) })])]);
+        return void flowResult([line('GAME3-END-01'), ...(isSold() ? [] : [done['bonus'] ? line('GAME3-END-02', { team: teamWord(done['bonus']) }) : line('APP-CUP-TIE-01')])]);
     if (happened(ev, 'CUP_ONE_LEFT'))
         return tell('g3.one', [{ line: line('GAME3-RESULT-03') }], cupPrompt);
     cupPrompt();
@@ -2559,198 +2678,327 @@ function sniperThrow(r) {
         return tell('g4.last', beats, () => void flowResult(done['none'] && !isSold() ? [line('GAME4-END-01'), line('GAME4-END-03')] : [line('GAME4-END-01')], isSold() || done['none'] ? undefined : 'GAME4-END-02'));
     tell('g4.throw', beats, end ? sniperPrompt : undefined);
 }
-/* Game 5: Christmas Touchdowns */
-/** The ornament has to stand still for three seconds. This clock is for the room; the host still rules. */
-function tdHold() {
-    gv.held = true;
-    startRing(3_000, 'hold');
-    director.playSfx('tick');
-    say(line('GAME5-LIVE-02'));
-}
-function tdPrompt() {
+/* Game 5: Team Tic Tac Toe. The grid, the cups and the markers are real. The app runs the relay and the board clock. */
+const tttCall = (id, team) => who('GAME5-LIVE-01', id, { team: teamWord(team) });
+function tttPrompt(resumed) {
     const p = playNow();
-    if (p?.kind !== 'TD')
+    if (p?.kind !== 'TTT')
         return;
-    const cur = tdCurrent(p);
-    gv.far = false;
-    gv.ring = null;
-    gv.held = false;
     paint();
-    if (!cur)
-        return;
-    const beats = [{ line: who('GAME5-LIVE-01', cur.playerId, { attempt_number_words: numberWords(cur.attempt) }) }];
-    if (!gv.tdSaid)
-        beats.push({ line: line('APP-TD-ENTER-01') });
-    gv.tdSaid = true;
-    tell('g5.turn', beats);
+    if (p.stage === 'BOARD_END')
+        return director.showCaption(line('GAME5-LIVE-04'));
+    const id = tttFlipper(p);
+    if (p.stage === 'READY')
+        return resumed ? director.showCaption(line('APP-TTT-HOST-01')) : tell('g5.host', [{ line: line('APP-TTT-HOST-01') }]);
+    // A board that came back with an Undo has lost its clock: it gets a fresh one. After a refresh the saved clock is still there, paused.
+    if (resumed && !gameClock(state()))
+        startGameClock(TTT_BOARD_MS);
+    if (id)
+        say(tttCall(id, p.turn));
 }
-/** raw is what the host typed, or null for an attempt that did not count. */
-function tdSubmit(raw) {
-    const s = state();
-    const round = roundNow();
-    const p = round.play;
-    const cur = p?.kind === 'TD' ? tdCurrent(p) : null;
-    if (p?.kind !== 'TD' || !cur)
+/** Start a board: its four minutes go on the clock and the first flipper is called. */
+function tttBegin() {
+    const p = playNow();
+    if (p?.kind !== 'TTT')
         return;
-    const text = (raw ?? '').trim().replace(',', '.');
-    if (raw !== null && !/^\d{1,3}(\.\d)?$/.test(text))
-        return notice('That is not a distance.', 'Enter inches with at most one decimal, like 14.5.');
-    const tenths = raw === null ? null : Math.round(parseFloat(text) * 10);
-    const input = { t: 'TD_MARK', tenths, confirmFar: gv.far };
-    const preview = stepPlay(p, p.n, input, playCtx(s, round));
-    if (!preview.ok && preview.code === 'FAR') {
-        gv.far = true;
-        paint();
-        return say(line('APP-TD-FAR-01'));
-    }
-    const ev = gameStep(input, `${nick(cur.playerId)}'s attempt`, true);
+    const id = tttFlipper(p);
+    startGameClock(TTT_BOARD_MS);
+    director.playSfx('begin');
+    paint();
+    tell('g5.go', [{ line: line('GAME5-LIVE-02'), holdMs: 200 }, ...(id ? [{ line: tttCall(id, p.turn) }] : [])]);
+}
+function tttStart() {
+    if (gameStep({ t: 'TTT_START' }, 'starting the board', true))
+        tttBegin();
+}
+function tttTurn() {
+    const p0 = playNow();
+    if (p0?.kind !== 'TTT')
+        return;
+    if (!gameStep({ t: 'TTT_TURN' }, `${nick(tttFlipper(p0))}'s flip`, true))
+        return;
+    const p = playNow();
+    paint();
+    const id = p?.kind === 'TTT' ? tttFlipper(p) : null;
+    if (p?.kind === 'TTT' && id)
+        say(tttCall(id, p.turn));
+}
+function tttBoard(winner) {
+    const ev = gameStep({ t: 'TTT_BOARD', winner }, winner === 'DRAW' ? 'the drawn board' : `${teamWord(winner)}'s board`, true);
     if (!ev)
         return;
-    gv.far = false;
-    const field = document.getElementById('tdInput');
-    if (field)
-        field.value = '';
-    field?.blur();
+    clearGameClock();
     paint();
-    // No count after the hold clock was started means it fell during the three seconds.
-    const beats = [{ line: line(tenths === null ? (gv.held ? 'GAME5-RESULT-03' : 'GAME5-RESULT-02') : 'GAME5-RESULT-01'), sfx: tenths === null ? 'fail' : 'stamp' }];
-    if (happened(ev, 'TD_ALL_IN'))
-        return tell('g5.allin', [...beats, { line: line('GAME5-END-01'), sfx: 'chime' }], paint);
-    tell('g5.mark', beats, tdPrompt);
+    const beats = [winner === 'DRAW' ? { line: line('GAME5-RESULT-02'), sfx: 'chime', holdMs: 300 } : { line: line('GAME5-RESULT-01', { team: teamWord(winner) }), sfx: 'success', holdMs: 300 }];
+    const done = happened(ev, 'TTT_DONE');
+    if (done)
+        return tell('g5.last', beats, () => void flowResult([line('GAME5-END-01'), done['level'] ? line('GAME5-END-03') : line('GAME5-END-02', { team: teamWord(Number(done['a']) > Number(done['b']) ? 'A' : 'B') })]));
+    beats.push({ line: line('GAME5-LIVE-04') });
+    tell('g5.board', beats);
 }
-function tdReveal() {
-    const ev = gameStep({ t: 'TD_REVEAL' }, 'the last reveal', true);
+function tttNext() {
+    if (gameStep({ t: 'TTT_NEXT' }, 'the new board', true))
+        tttBegin();
+}
+/* Game 6: Ping Pong Roll. The table is real; the host taps what each roll scored and the app keeps the tally. */
+function pongPrompt() {
+    const p = playNow();
+    if (p?.kind !== 'PONG')
+        return;
+    const id = p.order[p.cur];
+    paint();
+    if (!id)
+        return;
+    // The first roller's call also tells the host what to tap. After that the call alone is enough.
+    if (p.cur === 0)
+        return tell('g6.first', [{ line: who('GAME6-LIVE-01', id) }, { line: line('APP-PONG-HOST-01') }]);
+    say(who('GAME6-LIVE-01', id));
+}
+function pongRoll(zone) {
+    const p0 = playNow();
+    if (p0?.kind !== 'PONG')
+        return;
+    const id = p0.order[p0.cur];
+    if (!id)
+        return;
+    const ev = gameStep({ t: 'PONG_ROLL', zone }, `${nick(id)}'s roll`, true);
     if (!ev)
         return;
     paint();
-    const show = happened(ev, 'TD_SHOW');
-    const id = String(show['playerId']);
-    const tenths = Number(show['tenths']);
-    const beats = [{ line: tenths > 0 ? who('GAME5-RESULT-04', id, { distance_words: inchesWords(tenths) }) : who('APP-TD-ZERO-01', id), sfx: 'pop' }];
-    const done = happened(ev, 'TD_DONE');
+    const beats = [{ line: line(['GAME6-RESULT-04', 'GAME6-RESULT-03', 'GAME6-RESULT-02', 'GAME6-RESULT-01'][zone]), sfx: zone ? 'success' : 'fail' }];
+    const done = happened(ev, 'PONG_DONE');
     if (!done)
-        return tell('g5.show', beats);
+        return tell('g6.roll', beats, pongPrompt);
     const p = playNow();
     const ctx = playCtx(state(), roundNow());
-    const a = tdAverage(p, ctx, 'A');
-    const b = tdAverage(p, ctx, 'B');
-    const closing = [line('APP-TD-AVERAGE-01', { santa_inches_words: inchesWords(Math.round(a * 10)), grinch_inches_words: inchesWords(Math.round(b * 10)) })];
-    if (!isSold())
-        closing.push(done['level'] ? line('GAME5-END-03') : line('GAME5-END-02', { winning_team: teamWord(a > b ? 'A' : 'B'), losing_team: teamWord(a > b ? 'B' : 'A') }));
-    tell('g5.last', beats, () => void flowResult(closing));
+    const average = (t) => {
+        const x = p.kind === 'PONG' ? pongTally(p, ctx, t) : { points: 0, rollers: 0 };
+        return tenthsWords(x.rollers ? Math.round((x.points * 10) / x.rollers) : 0);
+    };
+    tell('g6.last', beats, () => void flowResult(done['none'] && !isSold() ? [line('GAME6-END-01'), line('GAME6-END-03')] : [line('GAME6-END-01'), line('GAME6-END-02', { santa_average_words: average('A'), grinch_average_words: average('B') })]));
 }
-/* Game 6: Grab the Mic */
+/* Game 7: Cup Hands. The relay is real; the app keeps the fifteen seconds, takes each player's count from the host and keeps the tally. */
+function handsPrompt() {
+    const p = playNow();
+    if (p?.kind !== 'HANDS')
+        return;
+    paint();
+    if (p.stage === 'COUNT')
+        return say(line('APP-HANDS-COUNT-01'));
+    if (p.stage === 'RUN')
+        return;
+    const a = p.order.A[p.leg];
+    const b = p.order.B[p.leg];
+    const leg = numberWords(p.leg + 1);
+    if (a && b)
+        return say(line('GAME7-LIVE-01', { leg_words: leg, player_a: nick(a), player_b: nick(b) }));
+    const solo = a ?? b;
+    if (solo)
+        say(who('GAME7-LIVE-02', solo, { leg_words: leg, team: teamWord(a ? 'A' : 'B') }));
+}
+function handsGo() {
+    if (!gameStep({ t: 'HANDS_GO' }, 'starting the fifteen seconds', true))
+        return;
+    startGameClock(HANDS_LEG_MS);
+    director.playSfx('begin');
+    paint();
+    say(line('GAME7-LIVE-03'));
+}
+/** The leg is back on the table without its clock (an Undo): give it a fresh fifteen seconds. */
+function handsRestart() {
+    startGameClock(HANDS_LEG_MS);
+    director.playSfx('begin');
+    say(line('GAME7-LIVE-03'));
+}
+function handsTime(auto) {
+    const ev = gameStep({ t: 'HANDS_TIME' }, 'time on the leg', true, auto);
+    if (!ev)
+        return;
+    clearGameClock();
+    director.playSfx('buzzer');
+    gv.bowls = { A: '', B: '' };
+    paint();
+    tell('g7.time', [{ line: line('GAME7-RESULT-01'), holdMs: 300 }, { line: line('APP-HANDS-COUNT-01') }]);
+}
+/** The host has counted what the two players carried. The app adds it to each team's tally. */
+function handsCount() {
+    const p = playNow();
+    if (p?.kind !== 'HANDS' || p.stage !== 'COUNT')
+        return;
+    const playerA = p.order.A[p.leg] ?? null;
+    const playerB = p.order.B[p.leg] ?? null;
+    const read = (t, here) => {
+        if (!here)
+            return 0;
+        const raw = (document.getElementById(`bowl${t}`)?.value ?? gv.bowls[t]).trim();
+        return /^\d{1,2}$/.test(raw) ? Number(raw) : NaN;
+    };
+    const a = read('A', playerA !== null);
+    const b = read('B', playerB !== null);
+    const ev = Number.isNaN(a) || Number.isNaN(b) || a > HANDS_MAX_COUNT || b > HANDS_MAX_COUNT ? null : gameStep({ t: 'HANDS_COUNT', a, b }, 'the count for this leg', true);
+    if (!ev)
+        return say(line('APP-HANDS-BAD-01'));
+    gv.bowls = { A: '', B: '' };
+    paint();
+    const leg = playerA && playerB
+        ? { line: line('GAME7-RESULT-03', { player_a: nick(playerA), santa_count_words: numberWords(a), player_b: nick(playerB), grinch_count_words: numberWords(b) }), sfx: 'chime', holdMs: 300 }
+        : { line: who('GAME7-RESULT-04', (playerA ?? playerB), { count_words: numberWords(playerA ? a : b) }), sfx: 'chime', holdMs: 300 };
+    const done = happened(ev, 'HANDS_DONE');
+    if (!done)
+        return tell('g7.leg', [leg], handsPrompt);
+    tell('g7.last', [leg, { line: line('GAME7-LIVE-05') }, { line: line('GAME7-RESULT-02', { santa_count_words: numberWords(Number(done['a'])), grinch_count_words: numberWords(Number(done['b'])) }), holdMs: 300 }], () => void flowResult(done['none'] && !isSold() ? [line('GAME7-END-01'), line('GAME7-END-02')] : [line('GAME7-END-01')]));
+}
+/* Game 8: Wrap a Teammate. The wrapping is real; the app keeps the two minutes and takes the host's verdict. */
+function wrapPrompt() {
+    const p = playNow();
+    if (p?.kind !== 'WRAP')
+        return;
+    if (p.stage === 'PICK')
+        return wrapAsk(true);
+    gv.pick = null;
+    paint();
+    if (p.stage === 'JUDGE')
+        say(line('GAME8-LIVE-06'));
+}
+/** Both team plaques: tap who is being wrapped. A second tap on the same team changes the choice. */
+function wrapAsk(speak) {
+    const p = playNow();
+    if (p?.kind !== 'WRAP')
+        return;
+    const ctx = playCtx(state(), roundNow());
+    const ready = TEAM_IDS.every((t) => p.model[t] !== null || !ctx.seats.some((x) => x.teamId === t));
+    const flag = {};
+    for (const t of TEAM_IDS)
+        if (p.model[t])
+            flag[p.model[t]] = 'The gift';
+    gv.pick = { team: null, off: [], stamp: '', flag, onPick: wrapModel, primary: ready ? { label: 'Start 2:00', run: wrapGo } : null };
+    paint();
+    if (speak)
+        say(line('GAME8-LIVE-01'));
+}
+function wrapModel(id) {
+    if (!gameStep({ t: 'WRAP_MODEL', playerId: id }, `${nick(id)} as the gift`, true))
+        return;
+    director.playSfx('lock');
+    wrapAsk(false);
+    say(who('GAME8-LIVE-02', id, { team: teamWord(teamOfPlayer(id)) }));
+}
+function wrapGo() {
+    if (!gameStep({ t: 'WRAP_GO' }, 'starting the two minutes', true))
+        return say(line('APP-WRAP-NEED-01'));
+    gv.pick = null;
+    startGameClock(WRAP_MS);
+    director.playSfx('begin');
+    paint();
+    say(line('GAME8-LIVE-03'));
+}
+function wrapRestart() {
+    startGameClock(WRAP_MS);
+    director.playSfx('begin');
+    say(line('GAME8-LIVE-03'));
+}
+function wrapTime(auto) {
+    if (!gameStep({ t: 'WRAP_TIME' }, 'time on the wrapping', true, auto))
+        return;
+    clearGameClock();
+    director.playSfx('buzzer');
+    paint();
+    tell('g8.time', [{ line: line('GAME8-RESULT-01'), holdMs: 300 }, { line: line('GAME8-LIVE-06') }]);
+}
+function wrapVerdict(winner) {
+    if (!gameStep({ t: 'WRAP_VERDICT', winner }, 'the wrapping verdict', true))
+        return;
+    paint();
+    tell('g8.last', [{ line: winner === 'TIE' ? line('GAME8-RESULT-03') : line('GAME8-RESULT-02', { team: teamWord(winner) }), sfx: 'success', holdMs: 400 }], () => void flowResult([line('GAME8-END-01')]));
+}
+/* Game 9: Grab the Mic. The app names the singer; the word comes off a shuffled bank of twenty. */
 function micPrompt() {
     const p = playNow();
     if (p?.kind !== 'MIC')
         return;
     gv.pick = null;
     gv.wordUp = p.stage !== 'READY';
-    if (p.stage === 'READY') {
-        gv.ring = null;
-        paint();
-        return tell('g6.ready', [...(p.round === MIC_ROUNDS - 1 ? [{ line: line('GAME6-LIVE-03'), sfx: 'chime' }] : []), { line: line('GAME6-LIVE-01', { round_number_words: numberWords(p.round + 1) }) }]);
+    // A steal that was waiting when the page reloaded, or came back with an Undo: put the question to the host again.
+    if (p.stage === 'STEAL') {
+        micAskThief();
+        return say(line('APP-MIC-THIEF-01'));
     }
-    if (p.stage === 'LIVE')
-        return micAskGrab();
-    if (p.stage === 'STEAL')
-        return micAskThief();
+    if (p.stage === 'SING')
+        return paint();
+    gv.ring = null;
     paint();
+    const id = p.order[p.turn];
+    if (!id)
+        return;
+    tell('g9.ready', [...(p.turn === p.order.length - 1 && p.order.length > 1 ? [{ line: line('GAME9-LIVE-03'), sfx: 'chime' }] : []), { line: who('GAME9-LIVE-01', id, { team: teamWord(teamOfPlayer(id)) }) }]);
 }
 function micReveal() {
     if (!gameStep({ t: 'MIC_REVEAL' }, 'showing the word', true))
         return;
-    // The word, the Go and the clock arrive in the same frame. The word itself is never spoken.
+    // The word and the clock arrive in the same frame. The word itself is never spoken.
     gv.wordUp = true;
-    startRing(10_000, 'grab');
-    director.playSfx('begin');
-    micAskGrab();
-    say(line('GAME6-LIVE-02'));
-}
-function micAskGrab() {
-    const p = playNow();
-    if (p?.kind !== 'MIC')
-        return;
-    gv.pick = { team: null, off: p.frozenNow, stamp: 'Frozen', onPick: micGrab, left: [{ label: 'Both at once', kind: 'cream', run: () => micOther('MIC_SIMUL') }], right: [{ label: 'Nobody', kind: 'cream', run: () => micOther('MIC_TIMEOUT') }] };
-    paint();
-}
-function micGrab(id) {
-    if (!gameStep({ t: 'MIC_GRAB', playerId: id }, `${nick(id)}'s grab`))
-        return;
-    gv.pick = null;
     startRing(5_000, 'sing');
+    director.playSfx('begin');
     paint();
-    say(who('GAME6-RESULT-01', id));
-}
-function micEarly() {
-    runner.cancel();
-    gv.pick = {
-        team: null,
-        off: [],
-        stamp: '',
-        right: [{ label: 'Never mind', kind: 'cream', run: micPrompt }],
-        onPick: (id) => {
-            const ev = gameStep({ t: 'MIC_EARLY', playerId: id }, `${nick(id)}'s early grab`);
-            gv.pick = null;
-            paint();
-            if (ev)
-                tell('g6.early', [{ line: who('GAME6-RESULT-07', id), sfx: 'buzzer' }]);
-        },
-    };
-    paint();
-    say(line('APP-SANTA-FLAG-01'));
+    say(line('GAME9-LIVE-02'));
 }
 function micVerdict(v) {
     const p0 = playNow();
-    if (p0?.kind !== 'MIC' || !p0.grabber)
+    if (p0?.kind !== 'MIC')
         return;
-    const id = p0.grabber;
+    const id = p0.order[p0.turn];
+    if (!id)
+        return;
     const ev = gameStep({ t: 'MIC_VERDICT', v }, `the ruling on ${nick(id)}`, true);
     if (!ev)
         return;
     if (v === 'CORRECT')
-        return micAfter(ev, [{ line: line(isSold() ? 'APP-MIC-RIGHT-01' : 'GAME6-RESULT-02', { team: teamWord(teamOfPlayer(id)) }), sfx: 'success', holdMs: 300, enter: pay }]);
+        return micAfter(ev, [{ line: line('GAME9-RESULT-01', { team: teamWord(teamOfPlayer(id)) }), sfx: 'success', holdMs: 300 }]);
+    // Nobody on the other side to steal it: the word simply wins.
+    if (happened(ev, 'MIC_NEXT') || happened(ev, 'MIC_DONE'))
+        return micAfter(ev, [{ line: line('GAME9-RESULT-05'), sfx: 'fail' }]);
     startRing(5_000, 'steal');
     micAskThief();
     director.playSfx('buzzer');
-    say(who(v === 'WRONG' ? 'GAME6-RESULT-03' : 'APP-MIC-SLOW-01', id, { other_team: teamWord(otherTeam(teamOfPlayer(id))) }));
+    say(line(v === 'WRONG' ? 'GAME9-RESULT-02' : 'GAME9-RESULT-03', { other_team: teamWord(otherTeam(teamOfPlayer(id))) }));
 }
 function micAskThief() {
     const p = playNow();
-    if (p?.kind !== 'MIC' || !p.grabber)
+    if (p?.kind !== 'MIC')
         return;
-    gv.pick = { team: otherTeam(teamOfPlayer(p.grabber)), off: [], stamp: '', onPick: (id) => micSteal(true, id), left: [{ label: 'Team steal', kind: 'cream', run: () => micSteal(true, null) }], right: [{ label: 'No steal', kind: 'cream', run: () => micSteal(false, null) }] };
+    const id = p.order[p.turn];
+    if (!id)
+        return;
+    gv.pick = { team: otherTeam(teamOfPlayer(id)), off: [], stamp: '', onPick: (x) => micSteal(true, x), left: [{ label: 'Team steal', kind: 'cream', run: () => micSteal(true, null) }], right: [{ label: 'No steal', kind: 'cream', run: () => micSteal(false, null) }] };
     paint();
 }
 function micSteal(ok, id) {
     const p0 = playNow();
-    if (p0?.kind !== 'MIC' || !p0.grabber)
+    if (p0?.kind !== 'MIC')
         return;
-    const thief = otherTeam(teamOfPlayer(p0.grabber));
+    const singer = p0.order[p0.turn];
+    if (!singer)
+        return;
+    const thief = otherTeam(teamOfPlayer(singer));
     const ev = gameStep({ t: 'MIC_STEAL', ok, playerId: id }, 'the steal', true);
     if (!ev)
         return;
-    micAfter(ev, [ok ? { line: line(isSold() ? 'APP-MIC-STOLEN-01' : 'GAME6-RESULT-04', { team: teamWord(thief) }), sfx: 'success', holdMs: 300, enter: pay } : { line: line('GAME6-RESULT-05'), sfx: 'fail' }]);
+    micAfter(ev, [ok ? { line: line('GAME9-RESULT-04', { team: teamWord(thief) }), sfx: 'success', holdMs: 300 } : { line: line('GAME9-RESULT-05'), sfx: 'fail' }]);
 }
-function micOther(t) {
-    const ev = gameStep({ t }, t === 'MIC_SIMUL' ? 'the double grab' : 'the timeout', true);
-    if (!ev)
-        return;
-    micAfter(ev, [{ line: line(t === 'MIC_SIMUL' ? 'GAME6-RESULT-06' : 'APP-MIC-TIME-01'), sfx: 'buzzer' }]);
-}
-/** A word is settled. The card turns face down at once: the next word must not be seen before its Go. */
+/** A word is settled. The card turns face down at once: the next word must not be seen before its singer is named. */
 function micAfter(ev, beats) {
     gv.wordUp = false;
     gv.ring = null;
     gv.pick = null;
     paint();
-    if (happened(ev, 'MIC_DONE'))
-        return tell('g6.last', beats, () => void flowResult([line('GAME6-END-01')]), syncTracker);
-    tell('g6.after', beats, micPrompt, syncTracker);
+    const done = happened(ev, 'MIC_DONE');
+    if (!done)
+        return tell('g9.after', beats, micPrompt);
+    tell('g9.last', beats, () => void flowResult(done['none'] && !isSold() ? [line('GAME9-END-01'), line('GAME9-END-03')] : [line('GAME9-END-01'), line('GAME9-END-02', { santa_count_words: numberWords(Number(done['a'])), grinch_count_words: numberWords(Number(done['b'])) })]));
 }
 /* ---- painting a game ---- */
 const token = (iconId, cls = '') => h('span', { class: `token ${cls}` }, icon(iconId));
-const ITEM_ICON = { CUP: 'i-cup', CANE: 'i-cane', ORNAMENT: 'i-ornament' };
+const CUP_ICON = { CUP: 'i-cup', CANE: 'i-cane', ORNAMENT: 'i-ornament', GIFT: 'i-gift' };
 const hero = (id, cls = '') => {
     const p = playerById(state(), id);
     const el = h('div', { class: `hero ${cls}` });
@@ -2768,9 +3016,25 @@ function tableOf(s, round, p) {
     const ctx = playCtx(s, round);
     switch (p.kind) {
         case 'SANTA': {
+            // The heat on the floor: everyone in it is a button. A tap means that contestant is out.
             const c = gv.santa.cmd;
-            const target = gv.santa.phase === 'grab' || c?.kind === 'GRAB' ? p.items[Math.min(p.grab, 4)] : null;
-            return h('div', { class: 'tbl tbl--santa' }, plate(c ? santaLine(c).caption : gv.santa.phase === 'idle' ? `Grab ${Math.min(p.grab + 1, 5)} of 5` : 'Hands on heads', c ? 'bigplate--cmd' : 'bigplate--quiet'), h('div', { class: 'props' }, ...SANTA_ITEMS.map((it) => token(ITEM_ICON[it], target === it ? 'is-target' : ''))), h('ol', { class: 'pips', 'aria-label': `${p.grab} of 5 grabs taken` }, ...[0, 1, 2, 3, 4].map((i) => h('li', { class: p.wins[i] ? `pip pip--${p.wins[i].teamId}` : 'pip' }, p.wins[i] ? icon(TEAMS[p.wins[i].teamId].icon) : String(i + 1)))));
+            const team = p.stage === 'HEAT_A' ? 'A' : p.stage === 'HEAT_B' ? 'B' : null;
+            const inStage = [...p.alive, ...p.out];
+            const chips = s.players.filter((x) => inStage.includes(x.id)).map((x) => {
+                const gone = p.out.includes(x.id);
+                const chip = playerChip(x, { button: true });
+                chip.disabled = gone || p.alive.length < 2;
+                if (gone) {
+                    chip.classList.add('is-benched');
+                    chip.append(h('span', { class: 'pchip__flag', text: 'Out' }));
+                }
+                else
+                    chip.setAttribute('aria-label', `${x.nickname}: tap if out`);
+                chip.addEventListener('click', () => santaOut(x.id));
+                return chip;
+            });
+            const through = TEAM_IDS.filter((t) => p.winners[t] !== null && p.stage !== 'FINAL');
+            return h('div', { class: 'tbl tbl--heat' }, plate(c ? santaLine(c).caption : team ? `${TEAMS[team].name}: the heat` : 'The final', c ? 'bigplate--cmd' : 'bigplate--quiet'), h('div', { class: 'heat', style: `--n:${Math.max(2, chips.length)}` }, ...chips), h('div', { class: 'tally' }, h('span', { class: 'tag', text: p.alive.length < 2 ? 'Straight through' : `${p.alive.length} standing. Tap whoever is out` }), ...through.map((t) => h('span', { class: `tally__t tally__t--${t}` }, icon(TEAMS[t].icon), `${nick(p.winners[t])} is through`))));
         }
         case 'RPS': {
             const cur = rpsCurrent(p);
@@ -2786,9 +3050,9 @@ function tableOf(s, round, p) {
             const showing = (i) => p.owner[i] !== null || gv.cupOpen.includes(i);
             const lifting = gv.cupOpen.filter((i) => !gv.cupSeen.includes(i));
             gv.cupSeen = [...gv.cupOpen];
-            return h('div', { class: 'tbl tbl--cup' }, plate(p.turn === null ? `${TEAMS[p.chooser].name} chooses the order` : p.crediting ? `A pair for ${TEAMS[p.crediting].name}` : `${TEAMS[p.turn].name}: pick ${p.picks.length === 0 ? 'two boxes' : p.picks.length === 1 ? 'one more' : 'made'}`, 'bigplate--quiet'), h('div', { class: 'vault' }, ...[0, 1, 2, 3, 4, 5].map((i) => {
+            return h('div', { class: 'tbl tbl--cup' }, plate(p.turn === null ? `${TEAMS[p.chooser].name} chooses the order` : p.crediting ? `A pair for ${TEAMS[p.crediting].name}` : `${TEAMS[p.turn].name}: pick ${p.picks.length === 0 ? 'two boxes' : p.picks.length === 1 ? 'one more' : 'made'}`, 'bigplate--quiet'), h('div', { class: 'vault' }, ...p.owner.map((_, i) => {
                 // The one place the secret is read, and only for a box that is face up.
-                const face = showing(i) ? icon(ITEM_ICON[p.secret[i]]) : null;
+                const face = showing(i) ? icon(CUP_ICON[p.secret[i]]) : null;
                 const b = h('button', { class: `gbox${p.owner[i] ? ` is-found gbox--${p.owner[i]}` : ''}${showing(i) ? ' is-open' : ''}${lifting.includes(i) ? ' is-new' : ''}${p.picks.includes(i) ? ' is-picked' : ''}`, type: 'button', disabled: p.owner[i] !== null || p.turn === null || p.crediting !== null || p.picks.length >= 2 || p.picks.includes(i), 'aria-label': `Box ${CUP_LETTERS[i]}${p.owner[i] ? `, found by ${TEAMS[p.owner[i]].name}` : ''}` }, h('span', { class: 'gbox__lid', text: CUP_LETTERS[i] }), h('span', { class: 'gbox__in' }, face));
                 b.addEventListener('click', () => cupPick(i));
                 return b;
@@ -2800,22 +3064,58 @@ function tableOf(s, round, p) {
             const next = p.order[p.cur + 1];
             return h('div', { class: 'tbl tbl--lane' }, hero(id), h('div', { class: 'lane' }, h('div', { class: 'canes', 'aria-label': `${mine.length} of 3 thrown` }, ...[0, 1, 2].map((i) => token('i-cane', mine[i] === 'H' ? 'is-hit' : mine[i] === 'M' ? 'is-miss' : ''))), h('div', { class: 'tally' }, ...TEAM_IDS.map((t) => { const x = sniperTally(p, ctx, t); return h('span', { class: `tally__t tally__t--${t}` }, icon(TEAMS[t].icon), `${x.hits} of ${x.attempts}`); })), h('span', { class: 'tag tag--quiet', text: `${Math.min(p.cur + 1, p.order.length)} of ${p.order.length}${next ? `, then ${nick(next)}` : ''}${p.faulted.includes(id) ? '. Retry used' : ''}` })), token('i-bucket', 'token--big'));
         }
-        case 'TD': {
-            const cur = tdCurrent(p);
-            if (cur) {
-                const input = h('input', { id: 'tdInput', class: 'entry__input td__input', type: 'text', inputmode: 'decimal', autocomplete: 'off', autocorrect: 'off', spellcheck: 'false', maxlength: 5, placeholder: 'inches', 'aria-label': `Distance for ${nick(cur.playerId)} in inches` });
-                const form = h('form', { class: 'td__form', autocomplete: 'off', novalidate: true }, input, button({ label: gv.far ? 'Yes, lock it' : 'Lock', kind: 'gold', run: () => undefined }, 'btn--small td__lock'));
-                form.addEventListener('submit', (e) => { e.preventDefault(); tdSubmit(input.value); });
-                form.querySelector('.td__lock').type = 'submit';
-                return h('div', { class: 'tbl tbl--lane' }, hero(cur.playerId), h('div', { class: 'lane' }, plate(`${nick(cur.playerId)}: attempt ${cur.attempt} of 2`, 'bigplate--quiet'), form, h('span', { class: 'tag tag--quiet', text: `${p.cur + 1} of ${p.order.length * 2}. Hidden until the reveal` })), h('div', { class: 'lane lane--prop' }, token('i-ornament', 'token--big'), ringEl()));
+        case 'TTT': {
+            // No board on screen: the board is on the floor. The table shows whose flip it is, the clock and the boards won.
+            const id = tttFlipper(p);
+            const waiting = tttWaiting(p).length;
+            const mark = TTT_MARK[p.turn];
+            const last = p.last === null ? '' : p.last === 'DRAW' ? 'Board drawn' : `${TEAMS[p.last].short} takes the board`;
+            return h('div', { class: 'tbl tbl--lane tbl--relay' }, id && p.stage !== 'BOARD_END' ? hero(id) : token('i-trophy', 'token--big'), h('div', { class: 'lane' }, plate(p.stage === 'BOARD_END' ? last : p.stage === 'READY' ? `${nick(id)} flips first, for ${mark}` : `${nick(id)} flips for ${mark}`, 'bigplate--quiet'), h('div', { class: 'tally' }, ...TEAM_IDS.map((t) => h('span', { class: `tally__t tally__t--${t}` }, icon(TEAMS[t].icon), `${TTT_MARK[t]}: ${p.boards[t]} ${p.boards[t] === 1 ? 'board' : 'boards'}`))), h('span', { class: 'tag tag--quiet', text: `Board ${p.boardNo + (p.stage === 'BOARD_END' ? 0 : 1)}. ${waiting ? `${waiting} still to flip` : 'Everyone has flipped'}` })), h('div', { class: 'lane lane--prop' }, p.stage === 'FLIP' ? ringEl() : token('i-cup', 'token--big')));
+        }
+        case 'PONG': {
+            // The table is real. The app is the tally: who rolls, what each team has, and what the last roll was worth.
+            const id = p.order[p.cur] ?? p.order[p.order.length - 1];
+            const before = p.cur > 0 ? p.rolls[p.order[p.cur - 1]] : undefined;
+            const next = p.order[p.cur + 1];
+            return h('div', { class: 'tbl tbl--lane tbl--relay' }, hero(id), h('div', { class: 'lane' }, plate(before === undefined ? `${nick(id)} rolls first` : `Last roll: ${before === 0 ? 'off, 0' : before === 1 ? '1 point' : `${before} points`}`, 'bigplate--quiet'), h('div', { class: 'tally' }, ...TEAM_IDS.map((t) => { const x = pongTally(p, ctx, t); return h('span', { class: `tally__t tally__t--${t}` }, icon(TEAMS[t].icon), `${x.points} from ${x.rolled} of ${x.rollers}`); })), h('span', { class: 'tag tag--quiet', text: `Roll ${Math.min(p.cur + 1, p.order.length)} of ${p.order.length}${next ? `, then ${nick(next)}` : ''}` })), token('i-point', 'token--big'));
+        }
+        case 'HANDS': {
+            // The relay is real. The table shows who is up, the clock, and each team's tally as the app adds it up.
+            const tally = (t) => h('span', { class: `tally__t tally__t--${t}` }, icon(TEAMS[t].icon), `${TEAMS[t].short}: ${p.counts[t]}`);
+            if (p.stage === 'COUNT' && !p.done) {
+                const field = (t) => {
+                    const id = p.order[t][p.leg];
+                    if (!id)
+                        return h('div', { class: `bowl bowl--${t}` }, h('span', { class: 'bowl__team' }, icon(TEAMS[t].icon), TEAMS[t].name), h('span', { class: 'tag tag--quiet', text: 'Nobody this leg' }), tally(t));
+                    const input = h('input', { id: `bowl${t}`, class: 'entry__input bowl__input', type: 'text', inputmode: 'numeric', pattern: '[0-9]*', autocomplete: 'off', autocorrect: 'off', spellcheck: 'false', maxlength: 2, placeholder: 'count', 'aria-label': `Items ${nick(id)} carried for ${TEAMS[t].name}` });
+                    input.value = gv.bowls[t];
+                    input.addEventListener('input', () => { gv.bowls[t] = input.value; });
+                    return h('label', { class: `bowl bowl--${t}` }, h('span', { class: 'bowl__team' }, icon(TEAMS[t].icon), `${nick(id)}, ${TEAMS[t].name}`), input, tally(t));
+                };
+                const lock = button({ label: 'Lock the count', kind: 'gold', run: () => undefined }, 'btn--small bowls__lock');
+                lock.type = 'submit';
+                const form = h('form', { class: 'bowls', autocomplete: 'off', novalidate: true }, field('A'), token('i-bucket', 'token--big'), field('B'), lock);
+                form.addEventListener('submit', (e) => { e.preventDefault(); handsCount(); });
+                return h('div', { class: 'tbl tbl--bowls' }, form);
             }
-            const order = tdRanking(p);
-            const perCol = order.length <= 12 ? 4 : Math.ceil(order.length / 3);
-            return h('div', { class: 'tbl tbl--reveal' }, h('ol', { class: 'ranks', style: `--rows:${perCol};--cols:${Math.ceil(order.length / perCol)}` }, ...order.map((id, i) => h('li', { class: `rank${i < p.revealed ? ' is-up' : ''}${i === p.revealed - 1 && !p.done ? ' is-new' : ''}`, 'data-team': i < p.revealed ? teamOfPlayer(id) : '', 'data-place': i < p.revealed ? String(1 + order.filter((o) => tdBest(p, o) > tdBest(p, id)).length) : '' }, h('span', { class: 'rank__n', text: i < p.revealed ? nick(id) : '?' }), h('span', { class: 'rank__d', text: i < p.revealed ? (tdBest(p, id) > 0 ? `${(tdBest(p, id) / 10).toFixed(1)} in` : 'no mark') : '' })))), p.done ? h('div', { class: 'tally' }, ...TEAM_IDS.map((t) => h('span', { class: `tally__t tally__t--${t}` }, icon(TEAMS[t].icon), `${tdAverage(p, ctx, t).toFixed(1)} in average`))) : null);
+            const side = (t) => {
+                const id = p.order[t][p.leg];
+                return h('div', { class: 'vs__side' }, id ? hero(id) : h('span', { class: 'tag tag--quiet', text: `${TEAMS[t].short}: all done` }), tally(t));
+            };
+            return h('div', { class: 'tbl tbl--vs' }, side('A'), h('div', { class: 'vs__mid' }, p.stage === 'RUN' ? ringEl() : token('i-cup', 'token--big'), h('span', { class: 'tag', text: `Leg ${Math.min(p.leg + 1, handsLegs(p))} of ${handsLegs(p)}` }), h('span', { class: 'tag tag--quiet', text: p.stage === 'RUN' ? 'Cup hands only' : p.done ? 'The tally is in' : '15 seconds each' })), side('B'));
+        }
+        case 'WRAP': {
+            const safe = h('span', { class: 'tag tag--safe', text: 'Face and neck stay clear. Tape on paper only.' });
+            // While the gifts are being chosen the two team plaques take the sides, so the table is just the prop and the rule.
+            if (p.stage === 'PICK')
+                return h('div', { class: 'tbl tbl--wrap' }, token('i-gift', 'token--big'), h('span', { class: 'tag', text: 'Tap who gets wrapped' }), safe);
+            const side = (t) => h('div', { class: 'vs__side' }, p.model[t] ? hero(p.model[t]) : token('i-gift', 'token--big'), h('span', { class: 'tag tag--quiet', text: `${TEAMS[t].short}'s gift` }));
+            return h('div', { class: 'tbl tbl--vs' }, side('A'), h('div', { class: 'vs__mid' }, p.stage === 'RUN' ? ringEl() : token('i-gift', 'token--big'), h('span', { class: 'tag', text: p.stage === 'RUN' ? 'The whole team wraps' : 'Hands off. The host judges' }), safe), side('B'));
         }
         case 'MIC': {
-            const worth = micWorth(p.round);
-            return h('div', { class: 'tbl tbl--mic' }, h('div', { class: `wordcard${gv.wordUp ? ' is-up' : ''}${worth === 2 ? ' wordcard--final' : ''}` }, h('span', { class: 'wordcard__w', style: `--len:${Math.max(4, gv.wordUp ? p.word.length : 1)}`, text: gv.wordUp ? p.word : '?' })), h('div', { class: 'lane' }, ringEl(), h('span', { class: 'tag', text: `Word ${Math.min(p.round + 1, MIC_ROUNDS)} of ${MIC_ROUNDS}` }), h('span', { class: 'tag tag--quiet', text: worth === 2 ? '2 points' : '1 point' })), p.grabber && (p.stage === 'SING' || p.stage === 'STEAL') ? hero(p.grabber, p.stage === 'STEAL' ? 'is-out' : '') : token('i-mic', 'token--big'));
+            const id = p.order[Math.min(p.turn, p.order.length - 1)];
+            const word = p.bank[p.turn] ?? '';
+            return h('div', { class: 'tbl tbl--mic' }, h('div', { class: `wordcard${gv.wordUp ? ' is-up' : ''}` }, h('span', { class: 'wordcard__w', style: `--len:${Math.max(4, gv.wordUp ? word.length : 1)}`, text: gv.wordUp ? word : '?' })), h('div', { class: 'lane' }, ringEl(), h('span', { class: 'tag', text: `Word ${Math.min(p.turn + 1, p.order.length)} of ${p.order.length}` }), h('div', { class: 'tally' }, ...TEAM_IDS.map((t) => h('span', { class: `tally__t tally__t--${t}` }, icon(TEAMS[t].icon), `${p.words[t]} sung`)))), id ? hero(id, p.stage === 'STEAL' ? 'is-out' : '') : token('i-mic', 'token--big'));
         }
     }
 }
@@ -2831,6 +3131,10 @@ function pickPlaque(s, round, t, ask) {
             c.classList.add('is-benched');
         if (out || ask.off.includes(p.id))
             c.append(h('span', { class: 'pchip__flag', text: out ? 'Sold' : ask.stamp }));
+        else if (ask.flag?.[p.id]) {
+            c.classList.add('is-chosen');
+            c.append(h('span', { class: 'pchip__flag pchip__flag--gold', text: ask.flag[p.id] }));
+        }
         c.addEventListener('click', () => ask.onPick(p.id));
         grid.append(c);
     }
@@ -2852,12 +3156,12 @@ function paintRound(s) {
     stage.dataset['step'] = step;
     stage.parentElement.dataset['step'] = step;
     const teams = s.players.map((x) => `${x.id}${x.teamId}${x.active ? '' : 'x'}`).join();
-    const key = step === 'rules' || step === 'ready' ? `demo|${round.id}` : [step, round.id, JSON.stringify(p), JSON.stringify(gv.santa), gv.cupOpen.join(), gv.wordUp, gv.far, offer?.status, gv.pick ? `${gv.pick.team}|${gv.pick.off.join()}|${gv.pick.stamp}` : '', teams, view.tracker.A, view.tracker.B].join('|');
+    const key = step === 'rules' || step === 'ready' ? `demo|${round.id}` : [step, round.id, JSON.stringify(p), JSON.stringify(gv.santa), gv.cupOpen.join(), gv.wordUp, offer?.status, gv.pick ? `${gv.pick.team}|${gv.pick.off.join()}|${gv.pick.stamp}|${JSON.stringify(gv.pick.flag ?? {})}` : '', teams, view.tracker.A, view.tracker.B].join('|');
     if (!changed('round', key))
         return;
     // Entrances play once per scene (a new match, a new thrower, a new word), not on every repaint of the same one.
     const cur = p?.kind === 'RPS' ? rpsCurrent(p) : null;
-    const scene = [step, round.id, !p ? '' : p.kind === 'RPS' ? `${cur?.r}.${cur?.m}` : p.kind === 'SNIPER' ? p.cur : p.kind === 'TD' ? `${p.cur}.${tdCurrent(p) ? '' : 'r'}` : p.kind === 'MIC' ? `${p.round}.${p.grabber ?? ''}` : p.kind === 'SANTA' ? p.grab : ''].join('|');
+    const scene = [step, round.id, !p ? '' : p.kind === 'RPS' ? `${cur?.r}.${cur?.m}` : p.kind === 'SNIPER' ? p.cur : p.kind === 'MIC' ? p.turn : p.kind === 'SANTA' ? p.stage : p.kind === 'TTT' ? `${p.boardNo}.${p.taken.A + p.taken.B}` : p.kind === 'PONG' ? p.cur : p.kind === 'HANDS' ? `${p.leg}.${p.stage === 'COUNT'}` : p.kind === 'WRAP' ? p.stage : ''].join('|');
     const fresh = scene !== gv.scene;
     gv.scene = scene;
     const row = scoreboard(s).rounds[round.index];
@@ -2883,7 +3187,7 @@ function paintRound(s) {
     if (fresh)
         stage.firstElementChild?.classList.add('is-fresh');
 }
-/** Countdown rings on the table: the sell lobby, the swap huddle, and the Mic clocks. Called every frame. */
+/** Countdown rings on the table: the sell lobby, the swap huddle, the room games' clocks and the Mic's five seconds. Called every frame. */
 function paintRings(s, now) {
     const el = document.getElementById('gameRing');
     if (!el)
@@ -2891,6 +3195,8 @@ function paintRings(s, now) {
     let left = 0;
     let total = 1;
     let on = false;
+    /** Clocks started by the page run faster with the test speed; the sell lobby and the huddle never do. */
+    let scale = 1;
     const round = currentRound(s);
     const offer = round ? s.sellOffers.find((o) => o.roundId === round.id) : undefined;
     const huddle = s.swapWindows.find((w) => w.status === 'HUDDLE');
@@ -2908,10 +3214,38 @@ function paintRings(s, now) {
             paint();
         }
     }
+    else if (gameClock(s)) {
+        // The room games run on a saved clock. At zero Cup Hands and Wrap a Teammate move on by themselves, once;
+        // a Tic Tac Toe board waits for the host's call.
+        const clock = gameClock(s);
+        const kind = round.play.kind;
+        left = timerRemaining(clock, now);
+        total = clock.durationMs;
+        on = true;
+        scale = view.speed;
+        const real = left * view.speed;
+        const call = left <= 0 ? 'done' : kind === 'TTT' ? (real <= 60_000 ? 'GAME5-LIVE-03' : '') : kind === 'HANDS' ? (real <= 5_000 ? 'GAME7-LIVE-04' : '') : real <= 10_000 ? 'GAME8-LIVE-05' : real <= 60_000 ? 'GAME8-LIVE-04' : '';
+        const key = `${clock.id}:${clock.startedAt}:${call}`;
+        if (call && !s.pause && gv.ringSaid !== key) {
+            gv.ringSaid = key;
+            if (call !== 'done')
+                say(line(call));
+            else if (kind === 'HANDS')
+                return handsTime(true);
+            else if (kind === 'WRAP')
+                return wrapTime(true);
+            else {
+                // A board's clock decides nothing by itself: the announcer calls time and the host says how the board ended.
+                director.playSfx('buzzer');
+                say(line('GAME5-RESULT-03'));
+            }
+        }
+    }
     else if (gv.ring) {
         left = gv.ring.frozen ?? Math.max(0, gv.ring.until - now);
         total = gv.ring.ms;
         on = true;
+        scale = view.speed;
         if (left <= 0 && gv.ringSaid !== gv.ring.label && !s.pause) {
             gv.ringSaid = gv.ring.label;
             director.playSfx('buzzer');
@@ -2920,9 +3254,11 @@ function paintRings(s, now) {
     el.hidden = !on;
     if (!on)
         return;
-    const secs = Math.ceil((left * (timer ? 1 : view.speed)) / 1000);
+    const secs = Math.ceil((left * scale) / 1000);
     el.classList.toggle('is-out', left <= 0);
-    $('gameRingNum').textContent = left <= 0 ? 'Time' : String(secs);
+    el.classList.toggle('is-long', total * scale > 60_000);
+    // A clock longer than a minute reads as minutes and seconds: 2:00, 1:59 …
+    $('gameRingNum').textContent = left <= 0 ? 'Time' : total * scale > 60_000 ? `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}` : String(secs);
     document.getElementById('gameRingFill').style.strokeDashoffset = String(326.7 * (1 - left / total));
 }
 /* ---- between games: the leaderboard, then the swap ---- */
@@ -3052,17 +3388,25 @@ async function flowFinale() {
     gv.pick = null;
     syncTracker();
     paint();
-    const ok = await play({ id: 'finale.open', beats: [{ line: line('FINALE-01'), sfx: 'chime', holdMs: 400 }, { line: line('FINALE-02', { santa_points_words: numberWords(sb.A), grinch_points_words: numberWords(sb.B) }), holdMs: 400 }] });
+    // Ended early by the host: say how many games were played instead of "nine games are done".
+    const playedGames = s.rounds.filter((r) => r.status === 'COMPLETE').length;
+    const opening = playedGames >= GAME_ORDER.length ? line('FINALE-01') : line('APP-END-01', { games_played: playedGames === 0 ? 'No games' : `${numberWords(playedGames)[0].toUpperCase()}${numberWords(playedGames).slice(1)} ${playedGames === 1 ? 'game' : 'games'}` });
+    const ok = await play({ id: 'finale.open', beats: [{ line: opening, sfx: 'chime', holdMs: 400 }, { line: line('FINALE-02', { santa_points_words: numberWords(sb.A), grinch_points_words: numberWords(sb.B) }), holdMs: 400 }] });
     if (!ok)
         return;
     if (winnerStage(state()).winner === 'TIE')
         return void flowSudden();
     void flowWinner();
 }
+/** Every Grab the Mic word that has been face up tonight. Empty if the night ended before the Mic. */
+const micWordsSeen = () => {
+    const mic = state().rounds[GAME_ORDER.length - 1].play;
+    return mic && mic.kind === 'MIC' ? micUsed(mic) : [];
+};
 async function flowSudden() {
     gv.finale = 'sudden';
     if (!state().tiebreak) {
-        const used = state().rounds[GAME_ORDER.length - 1].play?.used ?? [];
+        const used = micWordsSeen();
         if (!dispatch({ type: 'TIEBREAK_OPEN', word: tiebreakWord(randomSeed(), used) }).ok)
             return;
         paint();
@@ -3088,7 +3432,7 @@ function suddenAgain() {
     const tb = state().tiebreak;
     if (!tb)
         return;
-    const used = [...(state().rounds[GAME_ORDER.length - 1].play?.used ?? []), ...tb.used];
+    const used = [...micWordsSeen(), ...tb.used];
     if (!dispatch({ type: 'TIEBREAK_REPLAY', word: tiebreakWord(randomSeed(), used) }).ok)
         return;
     say(line('APP-SUDDEN-AGAIN-01'));
@@ -3390,6 +3734,7 @@ function wire() {
         photoMoment(); });
     $('resumeBtn').addEventListener('click', () => void resumeShow());
     $('newGameBtn').addEventListener('click', () => confirmStartOver());
+    $('endGameBtn').addEventListener('click', () => confirmEndNight());
     $('menuClose').addEventListener('click', closeMenu);
     bindHold($('hostBadge'), 800, openMenu);
     for (const t of document.querySelectorAll('.menu__tabs .tab[data-tab]'))
@@ -3549,7 +3894,20 @@ function boot() {
         notice('The last save was damaged, so the one before it was restored.', 'Check the score and carry on. The damaged save was kept for the developer.', 9000);
     if (loaded.kind === 'CORRUPT') {
         const raw = (loaded.quarantinedKey && storage?.getItem(loaded.quarantinedKey)) || '';
-        ask('The saved show could not be read', 'Nothing was thrown away: the unreadable save is still on this phone. Copy it for the developer, or begin a new show.', 'Hold to begin a new show', 'Copy the saved show', () => undefined, () => void copyText(raw));
+        // A night that was under way in an earlier version of the show (six games) cannot be carried into this one.
+        // It is not damaged, so it gets its own wording; either way the old save stays on the phone.
+        let older = false;
+        try {
+            const v = JSON.parse(raw);
+            older = typeof v.schemaVersion === 'number' && v.schemaVersion < state().schemaVersion;
+        }
+        catch {
+            older = false;
+        }
+        if (older)
+            ask('Older save found', `This phone had a night saved by an earlier version of the show, and its games were already under way. It cannot be carried on with ${GAME_ORDER.length} games, so a new show has begun. The old save is still on this phone.`, 'Hold to begin the new show', 'Copy the old save', () => undefined, () => void copyText(raw));
+        else
+            ask('The saved show could not be read', 'Nothing was thrown away: the unreadable save is still on this phone. Copy it for the developer, or begin a new show.', 'Hold to begin a new show', 'Copy the saved show', () => undefined, () => void copyText(raw));
     }
     // The offline copy (sw.js). Once the page is up, it is handed the list of optional files to save:
     // every backdrop and rendering path the app can ask for, the clip manifest, and the music last.
