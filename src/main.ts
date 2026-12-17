@@ -235,7 +235,7 @@ function clearWhiteSurround(ctx: CanvasRenderingContext2D, F: number): void {
   const data = ctx.getImageData(0, 0, F * 3, F);
   const d = data.data;
   const Wd = F * 3;
-  const white = (i: number): boolean => d[i + 3]! > 0 && d[i]! > 228 && d[i + 1]! > 228 && d[i + 2]! > 228;
+  const white = (i: number): boolean => d[i + 3]! > 0 && d[i]! > 214 && d[i + 1]! > 214 && d[i + 2]! > 214;
   for (let k = 0; k < 3; k++) {
     const stack: number[] = [];
     const seen = new Uint8Array(F * F);
@@ -287,11 +287,24 @@ function clearWhiteSurround(ctx: CanvasRenderingContext2D, F: number): void {
     }
     const keep = sizes.indexOf(Math.max(...sizes));
     for (let p = 0; p < F * F; p++) if (mark[p] && mark[p] !== keep) d[(Math.floor(p / F) * Wd + k * F + (p % F)) * 4 + 3] = 0;
+    // The edge of the figure keeps a thin pale rim where it was blended into the page: peel it, twice.
+    for (let pass = 0; pass < 2; pass++) {
+      const peel: number[] = [];
+      for (let y = 0; y < F; y++) {
+        for (let x = 0; x < F; x++) {
+          const i = (y * Wd + k * F + x) * 4;
+          if (d[i + 3] === 0 || !white(i)) continue;
+          const open = (nx: number, ny: number): boolean => nx < 0 || ny < 0 || nx >= F || ny >= F || d[(ny * Wd + k * F + nx) * 4 + 3] === 0;
+          if (open(x + 1, y) || open(x - 1, y) || open(x, y + 1) || open(x, y - 1)) peel.push(i);
+        }
+      }
+      for (const i of peel) d[i + 3] = 0;
+    }
   }
   ctx.putImageData(data, 0, 0);
 }
 /** Built sheets kept on the phone. The name carries the version, so a new build of the app rebuilds them once. */
-const SPRITE_STORE = 'npg-sprite-sheets-19';
+const SPRITE_STORE = 'npg-sprite-sheets-21';
 const spriteKey = (stem: string): string => `sprite-sheets/${stem}.png`;
 async function savedSprite(stem: string): Promise<Blob | null> {
   try {
