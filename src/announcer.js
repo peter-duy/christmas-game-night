@@ -685,6 +685,11 @@ export class AudioDirector {
     bags = new Map();
     async run(l, my) {
         const alive = () => my === this.token;
+        if (l.captionOnly) {
+            this.env.hooks.onCaption({ text: l.caption, cueId: l.cueId, spoken: false });
+            await this.wait(readingMs(l.caption), my);
+            return alive() ? 'ended' : 'cancelled';
+        }
         if (this.voiceWanted() && this.settings.voiceSource === 'AUTO') {
             const keys = this.picked.get(l) ?? this.pickClip(l);
             this.picked.delete(l);

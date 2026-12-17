@@ -324,6 +324,8 @@ export interface Line {
    * Fixed pieces are <cue-id>.s1, .s2 … and each placeholder is a value clip, val__name__<value> or val__say__<value>.
    */
   segments?: string[];
+  /** Shown as a caption and held long enough to read, never spoken: no clip, no device voice. */
+  captionOnly?: boolean;
 }
 
 const fill = (template: string, vars: Vars): string =>
@@ -808,6 +810,12 @@ export class AudioDirector {
 
   private async run(l: Line, my: number): Promise<SpeakOutcome> {
     const alive = (): boolean => my === this.token;
+
+    if (l.captionOnly) {
+      this.env.hooks.onCaption({ text: l.caption, cueId: l.cueId, spoken: false });
+      await this.wait(readingMs(l.caption), my);
+      return alive() ? 'ended' : 'cancelled';
+    }
 
     if (this.voiceWanted() && this.settings.voiceSource === 'AUTO') {
       const keys = this.picked.get(l) ?? this.pickClip(l);

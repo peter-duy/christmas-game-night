@@ -1879,8 +1879,8 @@ async function flowCeremony(rerolled: boolean): Promise<void> {
       { line: line('INTRO-07'), sfx: 'chime', holdMs: 200, enter: ({ instant }) => { if (!instant) none(); } },
       ...order.map((p, i): Beat => ({ line: named(p.teamId === 'A' ? 'INTRO-08' : 'INTRO-09', 'nickname', p.nickname, p.rosterId), sfx: 'flip', holdMs: 450, minMs: DRAFT_BEAT_MS, enter: ({ instant }) => revealOne(i, instant) })),
       { line: line('INTRO-10'), sfx: 'success', holdMs: 250, enter: all },
-      { line: line('APP-DRAFT-ROSTER-01', { names: names('A') }) },
-      { line: line('APP-DRAFT-ROSTER-02', { names: names('B') }) },
+      { line: { ...line('APP-DRAFT-ROSTER-01', { names: names('A') }), captionOnly: true } },
+      { line: { ...line('APP-DRAFT-ROSTER-02', { names: names('B') }), captionOnly: true } },
       { line: line('APP-DRAFT-REVIEW-01') },
     ],
   });
