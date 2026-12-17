@@ -287,6 +287,36 @@ function clearWhiteSurround(ctx: CanvasRenderingContext2D, F: number): void {
     }
     const keep = sizes.indexOf(Math.max(...sizes));
     for (let p = 0; p < F * F; p++) if (mark[p] && mark[p] !== keep) d[(Math.floor(p / F) * Wd + k * F + (p % F)) * 4 + 3] = 0;
+    // A pocket of page left shut in between the neck and the ponytail never touches the frame edge: clear it too.
+    // It is a small white patch on the right of the neck, in the rows just under the chin.
+    const pocketSeen = new Uint8Array(F * F);
+    for (let p = 0; p < F * F; p++) {
+      if (pocketSeen[p] || !white((Math.floor(p / F) * Wd + k * F + (p % F)) * 4)) continue;
+      const cells = [p];
+      const todo = [p];
+      pocketSeen[p] = 1;
+      let x0 = F, y0 = F, y1 = 0;
+      while (todo.length) {
+        const q = todo.pop()!;
+        const qx = q % F;
+        const qy = Math.floor(q / F);
+        x0 = Math.min(x0, qx);
+        y0 = Math.min(y0, qy);
+        y1 = Math.max(y1, qy);
+        for (const [nx, ny] of [[qx + 1, qy], [qx - 1, qy], [qx, qy + 1], [qx, qy - 1]] as const) {
+          if (nx < 0 || ny < 0 || nx >= F || ny >= F) continue;
+          const r = ny * F + nx;
+          if (!pocketSeen[r] && white((ny * Wd + k * F + nx) * 4)) {
+            pocketSeen[r] = 1;
+            todo.push(r);
+            cells.push(r);
+          }
+        }
+      }
+      if (cells.length <= F * F * 0.003 && y0 >= F * 0.25 && y1 <= F * 0.34 && x0 >= F * 0.52) {
+        for (const c of cells) d[(Math.floor(c / F) * Wd + k * F + (c % F)) * 4 + 3] = 0;
+      }
+    }
     // The edge of the figure keeps a thin pale rim where it was blended into the page: peel it, twice.
     for (let pass = 0; pass < 2; pass++) {
       const peel: number[] = [];
@@ -304,7 +334,7 @@ function clearWhiteSurround(ctx: CanvasRenderingContext2D, F: number): void {
   ctx.putImageData(data, 0, 0);
 }
 /** Built sheets kept on the phone. The name carries the version, so a new build of the app rebuilds them once. */
-const SPRITE_STORE = 'npg-sprite-sheets-21';
+const SPRITE_STORE = 'npg-sprite-sheets-22';
 const spriteKey = (stem: string): string => `sprite-sheets/${stem}.png`;
 async function savedSprite(stem: string): Promise<Blob | null> {
   try {
