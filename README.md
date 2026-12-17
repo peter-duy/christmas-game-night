@@ -47,8 +47,11 @@ Tie after Grab the Mic: one sudden-death Mic word. MVP is tracked separately fro
 | Kevin | Everything | Codebase, GitHub, final approval, host |
 | Kady | Design & Media | Renderings and backdrops |
 | Kaden | Planner & Product Management | Music, game instructions, rules, execution |
-| Eli | Developer | TypeScript files |
 | Arwen | Admin Assistant & Developer | Photo intake, doc, QA support (role still open) |
+
+## Cast
+
+Eli is in the cast: one of the contestants playing the games on the night.
 
 ## Stack
 
@@ -57,6 +60,7 @@ Tie after Grab the Mic: one sudden-death Mic word. MVP is tracked separately fro
 - **Sound effects:** WebAudio, generated in code, no audio files
 - **Game state:** localStorage (scores and round survive a refresh)
 - **Photos/renders:** IndexedDB + bundled WebP assets
+- **AI:** Google Gemini
 - **Backend:** None. No server, no sync failures, no join codes.
 
 ## Non-negotiables
@@ -92,7 +96,7 @@ Two of the four room games reuse a backdrop (Tic Tac Toe the versus arena of gam
 
 ## Repo layout
 
-Plain HTML/CSS/TypeScript, no framework, no component folders. Eli's "components" are just organized sections of the page and small TypeScript modules, not React.
+Plain HTML/CSS/TypeScript, no framework, no component folders. The "components" are just organized sections of the page and small TypeScript modules, not React.
 
 ```
 index.html                The whole stage: screens, captions, point tracker
